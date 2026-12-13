@@ -2,9 +2,11 @@
 
 #pragma once
 
+#include "clips.hpp"
 #include "editor.hpp"
 #include "find_files.hpp"
 #include "settings.hpp"
+#include "symbols.hpp"
 
 #include <gtkmm.h>
 
@@ -31,6 +33,7 @@ class MainWindow : public Gtk::Window {
     Encoding encoding = Encoding::Utf8;
     LineEnding ending = LineEnding::Lf;
     bool bom = false;
+    Language language = Language::Plain;
   };
 
   void build_menu();
@@ -76,6 +79,8 @@ class MainWindow : public Gtk::Window {
                          std::size_t limit);
   void open_hit(const std::string& path, int line);
   void show_find_page();
+  void refresh_symbols();
+  void refresh_clips();
   void set_status(const Glib::ustring& message);
   std::string suggest_folder();
   void open_path(const std::string& path);
@@ -123,6 +128,30 @@ class MainWindow : public Gtk::Window {
     Gtk::TreeModelColumn<Glib::ustring> path;
   };
 
+  class SymbolColumns : public Gtk::TreeModel::ColumnRecord {
+   public:
+    SymbolColumns()
+    {
+      add(name);
+      add(kind);
+      add(line);
+    }
+    Gtk::TreeModelColumn<Glib::ustring> name;
+    Gtk::TreeModelColumn<Glib::ustring> kind;
+    Gtk::TreeModelColumn<int> line;
+  };
+
+  class ClipColumns : public Gtk::TreeModel::ColumnRecord {
+   public:
+    ClipColumns()
+    {
+      add(name);
+      add(path);
+    }
+    Gtk::TreeModelColumn<Glib::ustring> name;
+    Gtk::TreeModelColumn<Glib::ustring> path;
+  };
+
   static constexpr int kFindNext = 1;
   static constexpr int kReplaceOne = 2;
   static constexpr int kReplaceAll = 3;
@@ -144,6 +173,13 @@ class MainWindow : public Gtk::Window {
   Gtk::Separator status_rule_{Gtk::ORIENTATION_HORIZONTAL};
   Gtk::Box status_{Gtk::ORIENTATION_HORIZONTAL, 0};
   Gtk::Label ready_;
+  Gtk::Label language_label_;
+  SymbolColumns symbol_columns_;
+  Glib::RefPtr<Gtk::ListStore> symbols_;
+  Gtk::TreeView symbol_list_;
+  ClipColumns clip_columns_;
+  Glib::RefPtr<Gtk::ListStore> clips_;
+  Gtk::TreeView clip_list_;
   Glib::RefPtr<Gtk::AccelGroup> accel_;
   Gtk::Menu* file_menu_ = nullptr;
   Gtk::SeparatorMenuItem* recent_top_ = nullptr;

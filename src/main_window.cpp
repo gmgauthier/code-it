@@ -3,6 +3,7 @@
 #include "main_window.hpp"
 
 #include "about_dialog.hpp"
+#include "highlight.hpp"
 
 #include <glibmm/miscutils.h>
 
@@ -52,6 +53,11 @@ bool is_dir(const std::string& path)
   return std::filesystem::is_directory(path, ec);
 }
 
+std::string clips_directory()
+{
+  return Glib::build_filename(Glib::get_user_config_dir(), "code-it", "clips");
+}
+
 bool write_bytes(const std::string& path, const std::string& bytes)
 {
   std::ofstream out(path, std::ios::binary | std::ios::trunc);
@@ -88,6 +94,12 @@ MainWindow::MainWindow()
   ready_.set_margin_bottom(4);
   ready_.set_halign(Gtk::ALIGN_START);
   status_.pack_start(ready_, Gtk::PACK_SHRINK);
+  language_label_.set_text("Plain");
+  language_label_.set_margin_end(10);
+  language_label_.set_margin_top(4);
+  language_label_.set_margin_bottom(4);
+  language_label_.set_halign(Gtk::ALIGN_END);
+  status_.pack_end(language_label_, Gtk::PACK_SHRINK);
 
   root_.pack_start(menubar_, Gtk::PACK_SHRINK);
   root_.pack_start(toolbar_, Gtk::PACK_SHRINK);
@@ -300,8 +312,62 @@ void MainWindow::build_panes()
   find_scroll->set_shadow_type(Gtk::SHADOW_IN);
   find_scroll->add(hit_list_);
   utility_.append_page(*find_scroll, "Find");
-  utility_.append_page(*blank_page(), "Symbols");
-  utility_.append_page(*blank_page(), "Clips");
+
+  symbols_ = Gtk::ListStore::create(symbol_columns_);
+  symbol_list_.set_model(symbols_);
+  symbol_list_.append_column("Name", symbol_columns_.name);
+  symbol_list_.append_column("Kind", symbol_columns_.kind);
+  symbol_list_.append_column("Line", symbol_columns_.line);
+  symbol_list_.set_headers_visible(true);
+  symbol_list_.set_enable_search(false);
+  symbol_list_.signal_row_activated().connect(
+      [this](const Gtk::TreeModel::Path& path, Gtk::TreeViewColumn*) {
+        const auto iter = symbols_->get_iter(path);
+        if (!iter)
+          return;
+        const int line = (*iter)[symbol_columns_.line];
+        if (Buffer* buffer = current()) {
+          buffer->editor->goto_line(line);
+          buffer->editor->focus();
+        }
+      });
+  auto* symbol_scroll = Gtk::manage(new Gtk::ScrolledWindow());
+  symbol_scroll->set_policy(Gtk::POLICY_AUTOMATIC, Gtk::POLICY_AUTOMATIC);
+  symbol_scroll->set_shadow_type(Gtk::SHADOW_IN);
+  symbol_scroll->add(symbol_list_);
+  utility_.append_page(*symbol_scroll, "Symbols");
+
+  clips_ = Gtk::ListStore::create(clip_columns_);
+  clip_list_.set_model(clips_);
+  clip_list_.append_column("Name", clip_columns_.name);
+  clip_list_.set_headers_visible(true);
+  clip_list_.set_enable_search(false);
+  clip_list_.signal_row_activated().connect(
+      [this](const Gtk::TreeModel::Path& path, Gtk::TreeViewColumn*) {
+        const auto iter = clips_->get_iter(path);
+        if (!iter)
+          return;
+        const Glib::ustring file = (*iter)[clip_columns_.path];
+        std::string body;
+        if (!read_clip(file, body)) {
+          set_status("That clip is missing.");
+          return;
+        }
+        if (Buffer* buffer = current()) {
+          buffer->editor->insert_text(body);
+          buffer->editor->focus();
+        }
+      });
+  auto* clip_scroll = Gtk::manage(new Gtk::ScrolledWindow());
+  clip_scroll->set_policy(Gtk::POLICY_AUTOMATIC, Gtk::POLICY_AUTOMATIC);
+  clip_scroll->set_shadow_type(Gtk::SHADOW_IN);
+  clip_scroll->add(clip_list_);
+  utility_.append_page(*clip_scroll, "Clips");
+  utility_.signal_switch_page().connect([this](Gtk::Widget*, guint page) {
+    if (page == 3)
+      refresh_clips();
+  });
+  refresh_clips();
   utility_.set_size_request(-1, 120);
 
   file_split_.pack1(file_scroll_, false, false);
@@ -518,6 +584,8 @@ void MainWindow::add_buffer(const TextFile& file, const std::string& path, const
   const int id = buffer->id;
   editor->set_on_change([this, editor] { on_editor_changed(editor); });
   editor->load(file.text, file.ending);
+  buffer->language = language_from_path(path);
+  editor->set_language(buffer->language);
 
   auto* tab = Gtk::manage(new Gtk::Box(Gtk::ORIENTATION_HORIZONTAL, 0));
   buffer->label = Gtk::manage(new Gtk::Label(name));
@@ -644,6 +712,8 @@ bool MainWindow::write_buffer(Buffer& buffer, const std::string& path)
   }
   buffer.path = canonical_path(path);
   buffer.name = Glib::path_get_basename(buffer.path);
+  buffer.language = language_from_path(buffer.path);
+  buffer.editor->set_language(buffer.language);
   buffer.editor->mark_saved();
   remember(buffer.path);
   paint(buffer);
@@ -772,8 +842,13 @@ void MainWindow::refresh_actions()
     column_item_->set_active(buffer->editor->column_select());
     column_guard_ = false;
   }
-  if (have)
+  if (have) {
     paint(*buffer);
+    language_label_.set_text(language_name(buffer->language));
+  } else {
+    language_label_.set_text("Plain");
+  }
+  refresh_symbols();
 }
 
 void MainWindow::on_editor_changed(Editor* editor)
@@ -1073,6 +1148,41 @@ void MainWindow::show_find_page()
 {
   if (utility_.get_n_pages() > 1)
     utility_.set_current_page(1);
+}
+
+void MainWindow::refresh_symbols()
+{
+  if (!symbols_)
+    return;
+  symbols_->clear();
+  Buffer* buffer = current();
+  if (buffer == nullptr)
+    return;
+  std::vector<Symbol> found;
+  if (!buffer->path.empty() && !buffer->editor->modified())
+    found = symbols_from_ctags(buffer->path);
+  if (found.empty()) {
+    const std::string body = buffer->editor->text();
+    found = scan_symbols(buffer->language, body, highlight(buffer->language, body));
+  }
+  for (const auto& symbol : found) {
+    auto row = *symbols_->append();
+    row[symbol_columns_.name] = symbol.name;
+    row[symbol_columns_.kind] = symbol.kind;
+    row[symbol_columns_.line] = symbol.line;
+  }
+}
+
+void MainWindow::refresh_clips()
+{
+  if (!clips_)
+    return;
+  clips_->clear();
+  for (const auto& clip : list_clips(clips_directory())) {
+    auto row = *clips_->append();
+    row[clip_columns_.name] = clip.name;
+    row[clip_columns_.path] = clip.path;
+  }
 }
 
 void MainWindow::set_status(const Glib::ustring& message)
