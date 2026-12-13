@@ -1,0 +1,458 @@
+/* SPDX-License-Identifier: Unlicense */
+
+#include "check.hpp"
+#include "main_window.hpp"
+
+#include "Scintilla.h"
+
+#include <gdk/gdk.h>
+#include <gtk/gtk.h>
+
+#include <filesystem>
+#include <fstream>
+#include <functional>
+#include <iostream>
+#include <memory>
+#include <string>
+#include <unistd.h>
+#include <vector>
+
+namespace codeit {
+
+class UiProbe {
+ public:
+  explicit UiProbe(MainWindow& window) : window_(window) {}
+
+  Editor& editor()
+  {
+    return *window_.current()->editor;
+  }
+  std::string title() const
+  {
+    return window_.get_title();
+  }
+  std::string status() const
+  {
+    return window_.ready_.get_text();
+  }
+  LineEnding ending() const
+  {
+    return window_.current()->ending;
+  }
+  int utility_page() const
+  {
+    return window_.utility_.get_current_page();
+  }
+  int page() const
+  {
+    return window_.editor_book_.get_current_page();
+  }
+  void set_page(int index)
+  {
+    window_.editor_book_.set_current_page(index);
+  }
+  void new_file()
+  {
+    window_.on_new();
+  }
+  void open_path(const std::string& path)
+  {
+    window_.open_path(path);
+  }
+  bool save()
+  {
+    return window_.save_buffer(*window_.current());
+  }
+  Gtk::MenuItem* find_item()
+  {
+    return window_.find_item_;
+  }
+  Gtk::MenuItem* replace_item()
+  {
+    return window_.replace_item_;
+  }
+  Gtk::MenuItem* find_in_files_item()
+  {
+    return window_.find_in_files_item_;
+  }
+  Gtk::MenuItem* goto_item()
+  {
+    return window_.goto_item_;
+  }
+  Gtk::CheckMenuItem* column_item()
+  {
+    return window_.column_item_;
+  }
+  Gtk::MenuItem* bookmark_item()
+  {
+    return window_.bookmark_item_;
+  }
+  Gtk::MenuItem* next_bookmark_item()
+  {
+    return window_.next_bookmark_item_;
+  }
+  Gtk::MenuItem* prev_bookmark_item()
+  {
+    return window_.prev_bookmark_item_;
+  }
+  void set_find(const std::string& text)
+  {
+    window_.find_entry_->set_text(text);
+  }
+  void set_replace(const std::string& text)
+  {
+    window_.replace_entry_->set_text(text);
+  }
+  void set_match_case(bool on)
+  {
+    window_.match_case_->set_active(on);
+  }
+  void find_next()
+  {
+    window_.find_dialog_->response(MainWindow::kFindNext);
+  }
+  void replace_one()
+  {
+    window_.find_dialog_->response(MainWindow::kReplaceOne);
+  }
+  void replace_all()
+  {
+    window_.find_dialog_->response(MainWindow::kReplaceAll);
+  }
+  int hit_count() const
+  {
+    return static_cast<int>(window_.hits_->children().size());
+  }
+  int hit_line(int row) const
+  {
+    return (*window_.hits_->children()[static_cast<std::size_t>(row)])[window_.hit_columns_.line];
+  }
+  std::string hit_text(int row) const
+  {
+    const Glib::ustring text =
+        (*window_.hits_->children()[static_cast<std::size_t>(row)])[window_.hit_columns_.text];
+    return text;
+  }
+  void activate_hit(int row)
+  {
+    const auto iter = window_.hits_->children()[static_cast<std::size_t>(row)];
+    window_.hit_list_.row_activated(window_.hits_->get_path(iter), *window_.hit_list_.get_column(0));
+  }
+  void search_folder(const std::string& folder, const std::string& query, bool match,
+                     std::size_t limit)
+  {
+    window_.run_find_in_files(folder, query, match, limit);
+  }
+
+ private:
+  MainWindow& window_;
+};
+
+}  // namespace codeit
+
+namespace {
+
+void flush()
+{
+  while (gtk_events_pending())
+    gtk_main_iteration_do(FALSE);
+}
+
+void set_text(codeit::Editor& editor, const std::string& text)
+{
+  editor.select_all();
+  editor.insert_text(text);
+}
+
+void expect_text(const std::string& got, const std::string& want, const char* what)
+{
+  if (got != want)
+    std::cerr << what << " got [" << got << "] want [" << want << "]\n";
+  CHECK(got == want);
+}
+
+void collect_entries(Gtk::Widget* widget, std::vector<Gtk::Entry*>& entries)
+{
+  if (widget == nullptr)
+    return;
+  if (auto* entry = dynamic_cast<Gtk::Entry*>(widget))
+    entries.push_back(entry);
+  if (auto* container = dynamic_cast<Gtk::Container*>(widget)) {
+    for (auto* child : container->get_children())
+      collect_entries(child, entries);
+  }
+}
+
+void fill_find_in_files(Gtk::Dialog& dialog, const std::string& query, const std::string& folder)
+{
+  std::vector<Gtk::Entry*> entries;
+  collect_entries(dialog.get_content_area(), entries);
+  Gtk::Entry* query_entry = nullptr;
+  Gtk::Entry* folder_entry = nullptr;
+  for (auto* entry : entries) {
+    if (entry->get_text().empty())
+      query_entry = entry;
+    else
+      folder_entry = entry;
+  }
+  CHECK(query_entry != nullptr);
+  CHECK(folder_entry != nullptr);
+  if (query_entry != nullptr)
+    query_entry->set_text(query);
+  if (folder_entry != nullptr)
+    folder_entry->set_text(folder);
+  dialog.response(Gtk::RESPONSE_ACCEPT);
+}
+
+void with_modal(Gtk::MenuItem& item, const char* title, const std::function<void(Gtk::Dialog&)>& fill)
+{
+  bool ran = false;
+  sigc::connection idle;
+  sigc::connection timeout;
+  idle = Glib::signal_idle().connect([&] {
+    for (auto* top : Gtk::Window::list_toplevels()) {
+      auto* dialog = dynamic_cast<Gtk::Dialog*>(top);
+      if (dialog == nullptr || !dialog->get_visible() || !dialog->get_modal())
+        continue;
+      if (dialog->get_title() != title)
+        continue;
+      if (ran)
+        return false;
+      ran = true;
+      fill(*dialog);
+      return false;
+    }
+    return true;
+  });
+  timeout = Glib::signal_timeout().connect(
+      [&] {
+        for (auto* top : Gtk::Window::list_toplevels()) {
+          auto* dialog = dynamic_cast<Gtk::Dialog*>(top);
+          if (dialog != nullptr && dialog->get_visible() && dialog->get_modal())
+            dialog->response(Gtk::RESPONSE_CANCEL);
+        }
+        return false;
+      },
+      2000);
+  item.activate();
+  idle.disconnect();
+  timeout.disconnect();
+  CHECK(ran);
+}
+
+std::string read_bytes(const std::filesystem::path& path)
+{
+  std::ifstream in(path, std::ios::binary);
+  std::string bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  return bytes;
+}
+
+}  // namespace
+
+int main(int argc, char** argv)
+{
+  char tmpl[] = "/tmp/code-it-m2-XXXXXX";
+  char* dir = mkdtemp(tmpl);
+  if (dir == nullptr)
+    return 1;
+  const std::filesystem::path root(dir);
+  setenv("XDG_CONFIG_HOME", dir, 1);
+  setenv("XDG_RUNTIME_DIR", dir, 1);
+  setenv("GDK_BACKEND", "x11", 1);
+  setenv("NO_AT_BRIDGE", "1", 1);
+
+  Gtk::Main kit(argc, argv);
+  auto window = std::make_unique<codeit::MainWindow>();
+  codeit::UiProbe probe(*window);
+  flush();
+
+  expect_text(probe.title(), "Code-It - Untitled", "title");
+  CHECK(probe.editor().margin_width(0) > 0);
+  CHECK(probe.editor().margin_width(1) > 0);
+  CHECK(probe.editor().margin_type(1) == SC_MARGIN_NUMBER);
+  CHECK(probe.editor().margin_width(2) == 0);
+  CHECK(probe.editor().edge_column() == 80);
+  CHECK(probe.editor().edge_mode() == EDGE_LINE);
+
+  probe.editor().insert_text("x");
+  expect_text(probe.title(), "Code-It - Untitled*", "dirty");
+  probe.editor().undo();
+  expect_text(probe.title(), "Code-It - Untitled", "clean");
+
+  set_text(probe.editor(), "a\nb\nc");
+  with_modal(*probe.goto_item(), "Go to Line", [](Gtk::Dialog& dialog) {
+    std::vector<Gtk::Entry*> entries;
+    collect_entries(dialog.get_content_area(), entries);
+    CHECK(entries.size() == 1);
+    entries[0]->set_text("3");
+    dialog.response(Gtk::RESPONSE_ACCEPT);
+  });
+  CHECK(probe.editor().current_line() == 3);
+  expect_text(probe.status(), "Ready", "goto");
+  with_modal(*probe.goto_item(), "Go to Line", [](Gtk::Dialog& dialog) {
+    std::vector<Gtk::Entry*> entries;
+    collect_entries(dialog.get_content_area(), entries);
+    entries[0]->set_text("0");
+    dialog.response(Gtk::RESPONSE_ACCEPT);
+  });
+  CHECK(probe.editor().current_line() == 3);
+  expect_text(probe.status(), "There is no such line.", "goto zero");
+  with_modal(*probe.goto_item(), "Go to Line", [](Gtk::Dialog& dialog) {
+    std::vector<Gtk::Entry*> entries;
+    collect_entries(dialog.get_content_area(), entries);
+    entries[0]->set_text("9999");
+    dialog.response(Gtk::RESPONSE_ACCEPT);
+  });
+  CHECK(probe.editor().current_line() == 3);
+  expect_text(probe.status(), "There is no such line.", "goto range");
+
+  set_text(probe.editor(), "one two one");
+  probe.find_item()->activate();
+  flush();
+  probe.set_find("one");
+  probe.find_next();
+  expect_text(probe.editor().selection_text(), "one", "find");
+  CHECK(probe.editor().selection_start() == 0);
+  expect_text(probe.status(), "Found.", "found");
+  probe.find_next();
+  CHECK(probe.editor().selection_start() == 8);
+  probe.find_next();
+  CHECK(probe.editor().selection_start() == 0);
+  probe.set_find("zzz");
+  probe.find_next();
+  expect_text(probe.status(), "Not found.", "miss");
+  CHECK(probe.editor().selection_start() == 0);
+  probe.set_find("");
+  probe.find_next();
+  expect_text(probe.status(), "Type the text to find.", "empty find");
+
+  set_text(probe.editor(), "One");
+  probe.set_find("one");
+  probe.set_match_case(false);
+  probe.find_next();
+  expect_text(probe.editor().selection_text(), "One", "fold");
+  probe.set_match_case(true);
+  probe.set_find("one");
+  probe.find_next();
+  expect_text(probe.status(), "Not found.", "case");
+  probe.set_match_case(false);
+
+  set_text(probe.editor(), "cat cat");
+  probe.replace_item()->activate();
+  flush();
+  probe.set_find("cat");
+  probe.set_replace("dog");
+  probe.find_next();
+  expect_text(probe.editor().selection_text(), "cat", "replace select");
+  probe.replace_one();
+  expect_text(probe.editor().text(), "dog cat", "replace one");
+  expect_text(probe.status(), "Replaced 1.", "replace status");
+  expect_text(probe.editor().selection_text(), "cat", "replace next");
+
+  set_text(probe.editor(), "a-a-a");
+  probe.set_find("a");
+  probe.set_replace("b");
+  probe.replace_all();
+  expect_text(probe.editor().text(), "b-b-b", "replace all");
+  expect_text(probe.status(), "Replaced 3.", "replace count");
+  probe.editor().undo();
+  expect_text(probe.editor().text(), "a-a-a", "undo replace");
+
+  set_text(probe.editor(), "abcd\nefgh\nijkl");
+  probe.column_item()->set_active(true);
+  CHECK(probe.editor().column_select());
+  probe.editor().set_selection(1, 12);
+  const std::string rect = probe.editor().selection_text();
+  const int slices = probe.editor().selection_count();
+  if (rect != "b\nf\nj\n" || slices != 3)
+    std::cerr << "rectangle [" << rect << "] slices " << slices << "\n";
+  expect_text(rect, "b\nf\nj\n", "column");
+  CHECK(slices == 3);
+  const int first = probe.page();
+  probe.new_file();
+  CHECK(!probe.editor().column_select());
+  CHECK(!probe.column_item()->get_active());
+  probe.set_page(first);
+  CHECK(probe.editor().column_select());
+  CHECK(probe.column_item()->get_active());
+  probe.column_item()->set_active(false);
+  probe.editor().set_selection(1, 12);
+  expect_text(probe.editor().selection_text(), "bcd\nefgh\nij", "stream");
+
+  set_text(probe.editor(), "(\n)");
+  CHECK(probe.editor().goto_line(1));
+  CHECK(probe.editor().brace_here() == 0);
+  CHECK(probe.editor().brace_match() == 2);
+  set_text(probe.editor(), "(");
+  CHECK(probe.editor().goto_line(1));
+  CHECK(probe.editor().brace_here() == 0);
+  CHECK(probe.editor().brace_match() == -1);
+
+  set_text(probe.editor(), "a\nb\nc\nd\ne\n");
+  CHECK(probe.editor().goto_line(2));
+  probe.bookmark_item()->activate();
+  CHECK(probe.editor().bookmark_on_line(2));
+  CHECK(probe.editor().goto_line(4));
+  probe.bookmark_item()->activate();
+  CHECK(probe.editor().bookmark_on_line(4));
+  CHECK(probe.editor().goto_line(1));
+  probe.next_bookmark_item()->activate();
+  CHECK(probe.editor().current_line() == 2);
+  probe.next_bookmark_item()->activate();
+  CHECK(probe.editor().current_line() == 4);
+  probe.next_bookmark_item()->activate();
+  CHECK(probe.editor().current_line() == 2);
+  probe.prev_bookmark_item()->activate();
+  CHECK(probe.editor().current_line() == 4);
+
+  const auto cafe = root / "cafe.txt";
+  const std::string latin = std::string("caf") + "\xE9" + "\r\nline\r\n";
+  {
+    std::ofstream out(cafe, std::ios::binary);
+    out.write(latin.data(), static_cast<std::streamsize>(latin.size()));
+  }
+  probe.open_path(cafe.string());
+  expect_text(probe.editor().text(), std::string("caf") + "\xC3\xA9" + "\r\nline\r\n", "latin");
+  CHECK(probe.ending() == codeit::LineEnding::Crlf);
+  CHECK(probe.save());
+  expect_text(read_bytes(cafe), latin, "latin bytes");
+  expect_text(probe.title(), "Code-It - cafe.txt", "latin title");
+
+  const auto files = root / "files";
+  std::filesystem::create_directories(files);
+  {
+    std::ofstream(files / "a.txt") << "alpha\nbeta\n";
+    std::ofstream(files / "b.txt") << "beta\ngamma\n";
+  }
+  with_modal(*probe.find_in_files_item(), "Find in Files", [&](Gtk::Dialog& dialog) {
+    fill_find_in_files(dialog, "beta", files.string());
+  });
+  expect_text(probe.status(), "2 matches.", "hits");
+  CHECK(probe.utility_page() == 1);
+  CHECK(probe.hit_count() == 2);
+  CHECK(probe.hit_line(0) == 2);
+  expect_text(probe.hit_text(0), "beta", "hit text");
+  probe.activate_hit(0);
+  CHECK(probe.editor().current_line() == 2);
+  expect_text(probe.title(), "Code-It - a.txt", "hit title");
+
+  with_modal(*probe.find_in_files_item(), "Find in Files", [](Gtk::Dialog& dialog) {
+    fill_find_in_files(dialog, "beta", "/tmp/code-it-no-such-folder");
+  });
+  expect_text(probe.status(), "That folder is missing.", "missing folder");
+
+  {
+    std::ofstream(files / "c.txt") << "needle\n";
+    std::ofstream(files / "d.txt") << "needle\n";
+    std::ofstream(files / "e.txt") << "needle\n";
+  }
+  probe.search_folder(files.string(), "needle", true, 2);
+  expect_text(probe.status(), "2 matches. The rest were left out.", "capped");
+  CHECK(probe.hit_count() == 2);
+
+  flush();
+  const int result = suite_test::done("m2-window");
+  window.reset();
+  std::filesystem::remove_all(root);
+  return result;
+}

@@ -3,6 +3,7 @@
 #pragma once
 
 #include "editor.hpp"
+#include "find_files.hpp"
 #include "settings.hpp"
 
 #include <gtkmm.h>
@@ -13,11 +14,14 @@
 
 namespace codeit {
 
+class UiProbe;
+
 class MainWindow : public Gtk::Window {
  public:
   MainWindow();
 
  private:
+  friend class UiProbe;
   struct Buffer {
     std::unique_ptr<Editor> editor;
     Gtk::Label* label = nullptr;
@@ -56,6 +60,24 @@ class MainWindow : public Gtk::Window {
   void on_paste();
   void on_clear();
   void on_select_all();
+  void on_column_select();
+  void on_toggle_bookmark();
+  void on_next_bookmark();
+  void on_previous_bookmark();
+  void on_find();
+  void on_replace();
+  void on_find_in_files();
+  void on_goto();
+  void ensure_find_dialog();
+  void show_find_dialog(bool replace);
+  void on_find_response(int response);
+  void apply_find(int response);
+  void run_find_in_files(const std::string& folder, const std::string& query, bool match_case,
+                         std::size_t limit);
+  void open_hit(const std::string& path, int line);
+  void show_find_page();
+  void set_status(const Glib::ustring& message);
+  std::string suggest_folder();
   void open_path(const std::string& path);
   void add_buffer(const TextFile& file, const std::string& path, const std::string& name);
   void close_id(int id);
@@ -86,6 +108,25 @@ class MainWindow : public Gtk::Window {
     Gtk::TreeModelColumn<Glib::ustring> name;
   };
 
+  class HitColumns : public Gtk::TreeModel::ColumnRecord {
+   public:
+    HitColumns()
+    {
+      add(file);
+      add(line);
+      add(text);
+      add(path);
+    }
+    Gtk::TreeModelColumn<Glib::ustring> file;
+    Gtk::TreeModelColumn<int> line;
+    Gtk::TreeModelColumn<Glib::ustring> text;
+    Gtk::TreeModelColumn<Glib::ustring> path;
+  };
+
+  static constexpr int kFindNext = 1;
+  static constexpr int kReplaceOne = 2;
+  static constexpr int kReplaceAll = 3;
+
   Gtk::Box root_{Gtk::ORIENTATION_VERTICAL, 0};
   Gtk::MenuBar menubar_;
   Gtk::Toolbar toolbar_;
@@ -97,6 +138,9 @@ class MainWindow : public Gtk::Window {
   Gtk::TreeView file_list_;
   Gtk::Notebook editor_book_;
   Gtk::Notebook utility_;
+  HitColumns hit_columns_;
+  Glib::RefPtr<Gtk::ListStore> hits_;
+  Gtk::TreeView hit_list_;
   Gtk::Separator status_rule_{Gtk::ORIENTATION_HORIZONTAL};
   Gtk::Box status_{Gtk::ORIENTATION_HORIZONTAL, 0};
   Gtk::Label ready_;
@@ -112,17 +156,30 @@ class MainWindow : public Gtk::Window {
   Gtk::MenuItem* paste_item_ = nullptr;
   Gtk::MenuItem* delete_item_ = nullptr;
   Gtk::MenuItem* select_all_item_ = nullptr;
+  Gtk::CheckMenuItem* column_item_ = nullptr;
+  Gtk::MenuItem* bookmark_item_ = nullptr;
+  Gtk::MenuItem* next_bookmark_item_ = nullptr;
+  Gtk::MenuItem* prev_bookmark_item_ = nullptr;
+  Gtk::MenuItem* find_item_ = nullptr;
+  Gtk::MenuItem* replace_item_ = nullptr;
+  Gtk::MenuItem* find_in_files_item_ = nullptr;
+  Gtk::MenuItem* goto_item_ = nullptr;
   Gtk::ToolButton* save_tool_ = nullptr;
   Gtk::ToolButton* cut_tool_ = nullptr;
   Gtk::ToolButton* copy_tool_ = nullptr;
   Gtk::ToolButton* paste_tool_ = nullptr;
   Gtk::ToolButton* undo_tool_ = nullptr;
   Gtk::ToolButton* redo_tool_ = nullptr;
+  std::unique_ptr<Gtk::Dialog> find_dialog_;
+  Gtk::Entry* find_entry_ = nullptr;
+  Gtk::Entry* replace_entry_ = nullptr;
+  Gtk::CheckButton* match_case_ = nullptr;
   std::vector<std::unique_ptr<Buffer>> buffers_;
   Settings settings_;
   sigc::connection place_timer_;
   std::vector<sigc::connection> close_idles_;
   bool placed_ = false;
+  bool column_guard_ = false;
   int next_id_ = 1;
 };
 
