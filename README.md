@@ -1,0 +1,35 @@
+# Code-It
+
+**Vended by Grok Build**
+
+A **programmer's editor** for The Lunduke Computer Operating System (LCOS). The window is a file list, an editor, and a utility panel. Traditional mode is the first release. 8-bit Atari, 68000 (Atari ST first), ANSI C, and the Macintosh 128/512 follow as later majors.
+
+Binary: `code-it`. Unlicense.
+
+LCOS itself: [https://github.com/BryanLunduke/LCOS](https://github.com/BryanLunduke/LCOS)
+
+Lunduke-Notepad remains the plain-text editor. Code-It opens when the file is a program.
+
+## Status
+
+**M0 — Window.** The empty chrome builds. No release yet. The specification and the milestone plan are in [DEVELOPMENT.md](DEVELOPMENT.md). 1.0 finishes at `v1.0.0`.
+
+| Doc | What |
+|---|---|
+| [DEVELOPMENT.md](DEVELOPMENT.md) | Specification, window, and the milestone plan |
+
+## Build
+
+```
+sudo apt install build-essential meson ninja-build pkg-config g++ libgtkmm-3.0-dev clang-format cppcheck
+meson setup build
+meson compile -C build
+meson test -C build
+./build/code-it
+```
+
+PR lint gate: `./scripts/lint.sh` (CI runs this; no `--fix`). Format `src/` locally with `./scripts/lint.sh --fix`.
+
+## License
+
+[The Unlicense](https://unlicense.org). See [UNLICENSE](UNLICENSE).
