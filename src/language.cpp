@@ -25,16 +25,96 @@ std::string basename_of(const std::string& path)
 
 }  // namespace
 
+struct Named {
+  Language language;
+  const char* name;
+};
+
+const Named kNames[] = {
+    {Language::Plain, "Plain"},
+    {Language::C89, "C89"},
+    {Language::Cpp, "C++"},
+    {Language::Make, "Make"},
+    {Language::Markdown, "Markdown"},
+    {Language::Python, "Python"},
+    {Language::JavaScript, "JavaScript"},
+    {Language::TypeScript, "TypeScript"},
+    {Language::Ruby, "Ruby"},
+    {Language::CSharp, "C#"},
+    {Language::Java, "Java"},
+    {Language::Go, "Go"},
+    {Language::Rust, "Rust"},
+    {Language::Php, "PHP"},
+    {Language::Kotlin, "Kotlin"},
+    {Language::Swift, "Swift"},
+    {Language::Dart, "Dart"},
+    {Language::Lua, "Lua"},
+    {Language::Perl, "Perl"},
+    {Language::Shell, "Shell"},
+    {Language::Sql, "SQL"},
+    {Language::Html, "HTML"},
+    {Language::Css, "CSS"},
+    {Language::Json, "JSON"},
+    {Language::Xml, "XML"},
+    {Language::Yaml, "YAML"},
+    {Language::Toml, "TOML"},
+};
+
+struct Ext {
+  const char* text;
+  Language language;
+};
+
+const Ext kBasenames[] = {
+    {"Makefile", Language::Make}, {"makefile", Language::Make}, {"GNUmakefile", Language::Make},
+    {"Rakefile", Language::Ruby}, {"Gemfile", Language::Ruby},
+};
+
+const Ext kExtensions[] = {
+    {".c", Language::C89},          {".h", Language::C89},
+    {".cpp", Language::Cpp},        {".cc", Language::Cpp},
+    {".cxx", Language::Cpp},        {".hh", Language::Cpp},
+    {".hpp", Language::Cpp},        {".hxx", Language::Cpp},
+    {".C", Language::Cpp},          {".mk", Language::Make},
+    {".md", Language::Markdown},    {".markdown", Language::Markdown},
+    {".py", Language::Python},      {".pyw", Language::Python},
+    {".pyi", Language::Python},     {".js", Language::JavaScript},
+    {".mjs", Language::JavaScript}, {".cjs", Language::JavaScript},
+    {".jsx", Language::JavaScript}, {".ts", Language::TypeScript},
+    {".mts", Language::TypeScript}, {".cts", Language::TypeScript},
+    {".tsx", Language::TypeScript}, {".rb", Language::Ruby},
+    {".rake", Language::Ruby},      {".gemspec", Language::Ruby},
+    {".cs", Language::CSharp},      {".java", Language::Java},
+    {".go", Language::Go},          {".rs", Language::Rust},
+    {".php", Language::Php},        {".phtml", Language::Php},
+    {".kt", Language::Kotlin},      {".kts", Language::Kotlin},
+    {".swift", Language::Swift},    {".dart", Language::Dart},
+    {".lua", Language::Lua},        {".pl", Language::Perl},
+    {".pm", Language::Perl},        {".sh", Language::Shell},
+    {".bash", Language::Shell},     {".zsh", Language::Shell},
+    {".sql", Language::Sql},        {".html", Language::Html},
+    {".htm", Language::Html},       {".css", Language::Css},
+    {".scss", Language::Css},       {".sass", Language::Css},
+    {".json", Language::Json},      {".xml", Language::Xml},
+    {".svg", Language::Xml},        {".yml", Language::Yaml},
+    {".yaml", Language::Yaml},      {".toml", Language::Toml},
+};
+
+Language match_text(const Ext* table, std::size_t count, const std::string& text)
+{
+  for (std::size_t i = 0; i < count; ++i) {
+    if (text == table[i].text)
+      return table[i].language;
+  }
+  return Language::Plain;
+}
+
 const char* language_name(Language language)
 {
-  if (language == Language::C89)
-    return "C89";
-  if (language == Language::Cpp)
-    return "C++";
-  if (language == Language::Make)
-    return "Make";
-  if (language == Language::Markdown)
-    return "Markdown";
+  for (const auto& item : kNames) {
+    if (item.language == language)
+      return item.name;
+  }
   return "Plain";
 }
 
@@ -43,19 +123,11 @@ Language language_from_path(const std::string& path)
   if (path.empty())
     return Language::Plain;
   const std::string base = basename_of(path);
-  if (base == "Makefile" || base == "makefile" || base == "GNUmakefile")
-    return Language::Make;
+  const Language named = match_text(kBasenames, sizeof(kBasenames) / sizeof(kBasenames[0]), base);
+  if (named != Language::Plain)
+    return named;
   const std::string ext = extension_of(path);
-  if (ext == ".c" || ext == ".h")
-    return Language::C89;
-  if (ext == ".cpp" || ext == ".cc" || ext == ".cxx" || ext == ".hh" || ext == ".hpp" ||
-      ext == ".hxx" || ext == ".C")
-    return Language::Cpp;
-  if (ext == ".mk")
-    return Language::Make;
-  if (ext == ".md" || ext == ".markdown")
-    return Language::Markdown;
-  return Language::Plain;
+  return match_text(kExtensions, sizeof(kExtensions) / sizeof(kExtensions[0]), ext);
 }
 
 }  // namespace codeit

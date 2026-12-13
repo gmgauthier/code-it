@@ -9,7 +9,7 @@ License: The Unlicense (`UNLICENSE`)
 
 ## Status (2026-12-13)
 
-**M3 — Language.** Syntax for C89, C++, Make, and Markdown. Clips. A symbol list and jump to a definition the scan knows. Scintilla 5.7.0 is the editor. The library is compiled as C++20; the application stays C++17 and uses the C API. No release yet. 1.0 is M0 through M5. Tag `v1.0.0` at M5. Live with that release before 2.0.
+**M4 — Project.** Open a folder. The file list shows that folder. An optional `code-it.ini` holds the build line, include paths, and an extension filter. Build and the other tools run a command, and a `file:line` note opens that line. Scintilla 5.7.0 is the editor. The library is compiled as C++20; the application stays C++17 and uses the C API. No release yet. 1.0 is M0 through M5. Tag `v1.0.0` at M5. Live with that release before 2.0.
 
 ## 1. Locked decisions
 
@@ -111,7 +111,7 @@ Each milestone is a branch `feature/mN-short-name` from `master`. M1 through M4 
 | **M0 — Window** | Three panes, menus, toolbar, status bar, About. The editor pane is empty. First launch is 960×700. |
 | **M1 — File** | New, Open, Save, tabs, undo. UTF-8 and Latin-1. CR, LF, and CRLF kept as read. Scintilla is the editor. |
 | **M2 — Edit** | Line numbers, go to line, find and replace, find in files, column select, brace match, bookmarks, a column guide at 80. |
-| **M3 — Language** | Syntax for C89, C++, Make, and Markdown. Clips. A symbol list and jump to a definition the scan knows. |
+| **M3 — Language** | Syntax for the languages a 2025 editor highlights, including C89, C++, Python, JavaScript, TypeScript, Java, C#, Go, and Rust. Clips. A symbol list and jump to a definition the scan knows. |
 | **M4 — Project** | Open a folder. Optional `code-it.ini` in that folder for the build line and include paths. A user tool's output jumps to `file:line`. |
 | **M5 — 1.0** | `debian/`, `scripts/release.sh`, source tarball, amd64 `.deb`, AppImage. Tag `v1.0.0`. |
 
@@ -144,13 +144,17 @@ Line numbers in the margin. Go to Line… moves to that line. A line that is not
 
 ### M3 — Language
 
-The status bar names the language: Plain, C89, C++, Make, or Markdown. The name comes from the path. `.c` and `.h` are C89. `.cpp`, `.cc`, `.cxx`, `.hh`, `.hpp`, `.hxx`, and `.C` are C++. `Makefile`, `makefile`, `GNUmakefile`, and `.mk` are Make. `.md` and `.markdown` are Markdown. Anything else, including an untitled buffer, is Plain. There is no language menu in 1.0.
+The status bar names the language from the path. The match is case-sensitive. There is no language menu in 1.0. An untitled buffer is Plain. A path that matches none of these names is Plain.
+
+`.c` and `.h` are C89. `.cpp`, `.cc`, `.cxx`, `.hh`, `.hpp`, `.hxx`, and `.C` are C++. `Makefile`, `makefile`, `GNUmakefile`, and `.mk` are Make. `.md` and `.markdown` are Markdown. `.py`, `.pyw`, and `.pyi` are Python. `.js`, `.mjs`, `.cjs`, and `.jsx` are JavaScript. `.ts`, `.mts`, `.cts`, and `.tsx` are TypeScript. `.rb`, `.rake`, `.gemspec`, `Rakefile`, and `Gemfile` are Ruby. `.cs` is C#. `.java` is Java. `.go` is Go. `.rs` is Rust. `.php` and `.phtml` are PHP. `.kt` and `.kts` are Kotlin. `.swift` is Swift. `.dart` is Dart. `.lua` is Lua. `.pl` and `.pm` are Perl. `.sh`, `.bash`, and `.zsh` are Shell. `.sql` is SQL. `.html` and `.htm` are HTML. `.css`, `.scss`, and `.sass` are CSS. `.json` is JSON. `.xml` and `.svg` are XML. `.yml` and `.yaml` are YAML. `.toml` is TOML.
 
 Highlighting is an in-process pass. Comments, strings, keywords, numbers, preprocessor lines, headings, and code spans each have a colour. C89 and C++ share a scan. `//` is a comment in both. A `#` with only whitespace before it paints that line, and a `\` continues the line. Make paints a tabbed recipe as code, `#` as a comment, a directive as a keyword, text before a rule `:` as a heading, and `$(...)` as a preprocessor span. `:=` is not a rule. Markdown paints an ATX heading, a fence, and inline backticks.
 
+The other languages use those same colours. Python, Ruby, Perl, Shell, YAML, and TOML use `#` comments. JavaScript, TypeScript, Java, C#, Go, Rust, Kotlin, Swift, Dart, PHP, and CSS use `//`. SQL and Lua use `--`. Block comments are `/* */`, and Rust nests them. Lua long comments are `--[[ ]]`. Ruby block comments run from `=begin` to `=end` at column 0. PHP colours the code between `<?php`, `<?=`, or `<?` and `?>`, and colours the markup around it as HTML. HTML and XML colour a tag name as a keyword and `<!-- -->` as a comment. JSON leaves `//` as ordinary text. SQL keywords match in either case. CSS colours `@media` as a preprocessor line and a `#rgb` colour as a number.
+
 Clips are UTF-8 files in `~/.config/code-it/clips`. The list shows the file name. A name that starts with `.` is hidden. Choosing a clip inserts it at the caret. A missing clip says "That clip is missing." The list refreshes when the Clips page is shown.
 
-The Symbols page lists a name, a kind, and a line. Choosing a row jumps to that line. The built-in scan reads the highlight styles, so a name inside a comment or a string is not listed. C and C++ contribute a function, a `#define` macro, and the name after `struct`, `enum`, `union`, `class`, or `namespace`. A declaration that ends in `;` is not a function. Make contributes the first word of a target. Markdown contributes the heading text. Universal Ctags is used when it is on `PATH`, the buffer has a path, and the buffer is unmodified. A missing `ctags`, or output that is not tags, falls back to the scan. The three size models wait for 4.0.
+The Symbols page lists a name, a kind, and a line. Choosing a row jumps to that line. The built-in scan reads the highlight styles, so a name inside a comment or a string is not listed. C and C++ contribute a function, a `#define` macro, and the name after `struct`, `enum`, `union`, `class`, or `namespace`. A declaration that ends in `;` is not a function. Make contributes the first word of a target. Markdown contributes the heading text. The built-in scan covers those four. Python, JavaScript, and the rest take their list from Universal Ctags when it is on `PATH`, the buffer has a path, and the buffer is unmodified. A missing `ctags`, or output that is not tags, falls back to the scan. The three size models wait for 4.0.
 
 Headless test `m3-language`. The window test `m3-window` runs under `xvfb-run`.
 
@@ -158,7 +162,15 @@ Headless test `m3-language`. The window test `m3-window` runs under `xvfb-run`.
 
 ### M4 — Project
 
-Open a folder. The file list shows that folder. An optional `code-it.ini` in the folder holds the build line and include paths. A tool is a name, a command line with `%FILE%`, `%DIR%`, and `%PROJECT%`, a working directory, and an error pattern. No assembler or compiler is required.
+Open Folder… asks for a folder. The file list shows the children of that folder. A name that starts with `.` is hidden, a directory named `build` is hidden, and a symlink is hidden. Directories come before files, and names sort byte by byte. A directory appears when it contains a shown file. Double-click a file to open it. Double-click a directory to expand or collapse it. The recent-file list records opened files. Close Project clears the list, the extra tools, and the Output page. The editor buffers stay open. A path that is not a folder says "That folder is missing."
+
+An optional `code-it.ini` in the folder has a `code-it` group. `build` is the Build command. `build-directory` is the working directory, and an empty value means the project folder. `build-pattern` is the error pattern, and an empty value reads a `file:line` note. `includes` and `extensions` are `;` lists. An empty extension list shows every regular file. A set list shows those extensions, without a leading dot, and the match is case-sensitive. A file with no extension stays hidden while a list is set. `includes` is loaded with the project. Any other group with a `command` key is a tool on the Tools menu, between Build and Options. The group name is the label. `directory` and `pattern` are optional. A broken or missing file leaves the build line empty.
+
+`%FILE%` is the current buffer's path, and it is empty when the buffer has no path. `%DIR%` is that file's directory, or the project folder when the buffer has no path. `%PROJECT%` is the project folder. The command and the working directory expand once, and text that arrives by substitution stays as text.
+
+Build is available when a project is open and `build` is set. The toolbar Build button follows the menu. The command is parsed into arguments and run in the working directory. A missing working directory says "That folder is missing." A command that does not start says "That tool could not be run." Each output line is a row on the Output page. The pattern's first group is the file and its second group is the line. A line number below 1 stays ordinary text. Choosing a located row opens the file and moves to the line. A relative path is resolved from the project folder. A missing file says "That file is missing." One located line says "1 note." More than one says "N notes." A run with no located line says "Done." A pattern that is not a regular expression still lists the text. Options… stays idle.
+
+Headless test `m4-project`. The window test `m4-window` runs under `xvfb-run`.
 
 **Done when** the M4 line in the table is true.
 

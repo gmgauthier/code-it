@@ -182,6 +182,127 @@ int main()
   CHECK(codeit::symbols_from_ctags("").empty());
   CHECK(codeit::symbols_from_ctags("/tmp/code-it-no-such-ctags-file").empty());
 
+  struct Mark {
+    const char* path;
+    codeit::Language language;
+    const char* name;
+    const char* text;
+    const char* token;
+    unsigned char style;
+    const char* what;
+  };
+  const Mark marks[] = {
+      {"/tmp/a.py", codeit::Language::Python, "Python", "def run():\n  return 1\n", "def",
+       codeit::kStyleKeyword, "py def"},
+      {"/tmp/a.py", codeit::Language::Python, "Python", "def run():\n  return 1  # note\n", "# note",
+       codeit::kStyleComment, "py note"},
+      {"/tmp/a.py", codeit::Language::Python, "Python", "s = \"def\"\n", "def",
+       codeit::kStyleString, "py string"},
+      {"/tmp/a.py", codeit::Language::Python, "Python", "n = 42\n", "42", codeit::kStyleNumber,
+       "py number"},
+      {"/tmp/a.pyw", codeit::Language::Python, "Python", "pass\n", "pass", codeit::kStyleKeyword,
+       "pyw"},
+      {"/tmp/a.js", codeit::Language::JavaScript, "JavaScript", "function f() {}\n", "function",
+       codeit::kStyleKeyword, "js function"},
+      {"/tmp/a.js", codeit::Language::JavaScript, "JavaScript", "const s = `ok`;\n", "ok",
+       codeit::kStyleString, "js tick"},
+      {"/tmp/a.js", codeit::Language::JavaScript, "JavaScript", "interface Box {}\n", "interface",
+       codeit::kStyleDefault, "js interface"},
+      {"/tmp/a.jsx", codeit::Language::JavaScript, "JavaScript", "const n = 1;\n", "const",
+       codeit::kStyleKeyword, "jsx"},
+      {"/tmp/a.ts", codeit::Language::TypeScript, "TypeScript", "interface Box {}\n", "interface",
+       codeit::kStyleKeyword, "ts interface"},
+      {"/tmp/a.tsx", codeit::Language::TypeScript, "TypeScript", "// note\n", "// note",
+       codeit::kStyleComment, "tsx"},
+      {"/tmp/a.rb", codeit::Language::Ruby, "Ruby", "def run\nend\n", "def",
+       codeit::kStyleKeyword, "rb def"},
+      {"/tmp/Gemfile", codeit::Language::Ruby, "Ruby", "gem \"hi\" # note\n", "# note",
+       codeit::kStyleComment, "gemfile"},
+      {"/tmp/a.cs", codeit::Language::CSharp, "C#", "class Box { }\n", "class",
+       codeit::kStyleKeyword, "cs class"},
+      {"/tmp/a.java", codeit::Language::Java, "Java", "class Box { char c = 'z'; } // note\n",
+       "class", codeit::kStyleKeyword, "java class"},
+      {"/tmp/a.java", codeit::Language::Java, "Java", "class Box { char c = 'z'; } // note\n", "z",
+       codeit::kStyleString, "java char"},
+      {"/tmp/a.java", codeit::Language::Java, "Java", "class Box { char c = 'z'; } // note\n",
+       "// note", codeit::kStyleComment, "java note"},
+      {"/tmp/a.go", codeit::Language::Go, "Go", "func main() {\n\ts := `package`\n}\n", "func",
+       codeit::kStyleKeyword, "go func"},
+      {"/tmp/a.go", codeit::Language::Go, "Go", "func main() {\n\ts := `package`\n}\n", "package",
+       codeit::kStyleString, "go raw"},
+      {"/tmp/a.rs", codeit::Language::Rust, "Rust", "let s = r#\"say \"x\"\"#;\nfn main() {}\n",
+       "x", codeit::kStyleString, "rust raw"},
+      {"/tmp/a.rs", codeit::Language::Rust, "Rust", "let s = r#\"say \"x\"\"#;\nfn main() {}\n",
+       "fn", codeit::kStyleKeyword, "rust fn"},
+      {"/tmp/a.php", codeit::Language::Php, "PHP",
+       "<p>hi</p>\n<?php\nfunction f() {\n  return \"ok\";\n}\n?>\n", "function",
+       codeit::kStyleKeyword, "php function"},
+      {"/tmp/a.php", codeit::Language::Php, "PHP",
+       "<p>hi</p>\n<?php\nfunction f() {\n  return \"ok\";\n}\n?>\n", "ok", codeit::kStyleString,
+       "php string"},
+      {"/tmp/a.php", codeit::Language::Php, "PHP",
+       "<p>hi</p>\n<?php\nfunction f() {\n  return \"ok\";\n}\n?>\n", "<?php",
+       codeit::kStylePreprocessor, "php open"},
+      {"/tmp/a.kt", codeit::Language::Kotlin, "Kotlin", "fun main() {}\n", "fun",
+       codeit::kStyleKeyword, "kt fun"},
+      {"/tmp/a.swift", codeit::Language::Swift, "Swift", "func main() {}\n", "func",
+       codeit::kStyleKeyword, "swift func"},
+      {"/tmp/a.dart", codeit::Language::Dart, "Dart", "class Box {}\n", "class",
+       codeit::kStyleKeyword, "dart class"},
+      {"/tmp/a.lua", codeit::Language::Lua, "Lua", "function f()\n  return \"hi\" -- note\nend\n",
+       "function", codeit::kStyleKeyword, "lua function"},
+      {"/tmp/a.lua", codeit::Language::Lua, "Lua", "function f()\n  return \"hi\" -- note\nend\n",
+       "note", codeit::kStyleComment, "lua note"},
+      {"/tmp/a.pl", codeit::Language::Perl, "Perl", "sub run { }\n", "sub", codeit::kStyleKeyword,
+       "perl sub"},
+      {"/tmp/a.sh", codeit::Language::Shell, "Shell", "if true; then\n  echo \"hi\"\nfi # note\n",
+       "fi", codeit::kStyleKeyword, "sh fi"},
+      {"/tmp/a.sh", codeit::Language::Shell, "Shell", "if true; then\n  echo \"hi\"\nfi # note\n",
+       "hi", codeit::kStyleString, "sh string"},
+      {"/tmp/a.sql", codeit::Language::Sql, "SQL", "SELECT 'hi'; -- note\n", "SELECT",
+       codeit::kStyleKeyword, "sql select"},
+      {"/tmp/a.sql", codeit::Language::Sql, "SQL", "SELECT 'hi'; -- note\n", "hi",
+       codeit::kStyleString, "sql string"},
+      {"/tmp/a.sql", codeit::Language::Sql, "SQL", "SELECT 'hi'; -- note\n", "note",
+       codeit::kStyleComment, "sql note"},
+      {"/tmp/a.html", codeit::Language::Html, "HTML", "<body class=\"hi\">\n<!-- note -->\n",
+       "body", codeit::kStyleKeyword, "html tag"},
+      {"/tmp/a.html", codeit::Language::Html, "HTML", "<body class=\"hi\">\n<!-- note -->\n", "hi",
+       codeit::kStyleString, "html attr"},
+      {"/tmp/a.html", codeit::Language::Html, "HTML", "<body class=\"hi\">\n<!-- note -->\n",
+       "note", codeit::kStyleComment, "html note"},
+      {"/tmp/a.css", codeit::Language::Css, "CSS", "@media screen {}\n/* note */\n\"hi\"\n",
+       "@media", codeit::kStylePreprocessor, "css media"},
+      {"/tmp/a.css", codeit::Language::Css, "CSS", "@media screen {}\n/* note */\n\"hi\"\n", "note",
+       codeit::kStyleComment, "css note"},
+      {"/tmp/a.scss", codeit::Language::Css, "CSS", "// note\n", "// note", codeit::kStyleComment,
+       "scss"},
+      {"/tmp/a.json", codeit::Language::Json, "JSON", "{ \"a\": true }\n", "true",
+       codeit::kStyleKeyword, "json true"},
+      {"/tmp/a.json", codeit::Language::Json, "JSON", "{ \"a\": true }\n", "a",
+       codeit::kStyleString, "json string"},
+      {"/tmp/a.json", codeit::Language::Json, "JSON", "{ \"a\": 1 } // note\n", "// note",
+       codeit::kStyleDefault, "json comment"},
+      {"/tmp/a.xml", codeit::Language::Xml, "XML", "<note id=\"hi\"></note>\n", "note",
+       codeit::kStyleKeyword, "xml tag"},
+      {"/tmp/a.yaml", codeit::Language::Yaml, "YAML", "ok: true # note\n", "true",
+       codeit::kStyleKeyword, "yaml true"},
+      {"/tmp/a.yaml", codeit::Language::Yaml, "YAML", "ok: true # note\n", "note",
+       codeit::kStyleComment, "yaml note"},
+      {"/tmp/a.toml", codeit::Language::Toml, "TOML", "ok = true # note\n", "note",
+       codeit::kStyleComment, "toml note"},
+      {"/tmp/a.toml", codeit::Language::Toml, "TOML", "name = \"hi\"\n", "hi",
+       codeit::kStyleString, "toml string"},
+  };
+  for (const auto& mark : marks) {
+    const auto got = codeit::language_from_path(mark.path);
+    if (got != mark.language)
+      std::cerr << mark.what << " path language\n";
+    CHECK(got == mark.language);
+    expect_name(mark.language, mark.name);
+    expect_style(mark.text, mark.language, mark.token, mark.style, mark.what);
+  }
+
   char tmpl[] = "/tmp/code-it-m3-clips-XXXXXX";
   char* dir = mkdtemp(tmpl);
   CHECK(dir != nullptr);

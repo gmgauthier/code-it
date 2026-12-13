@@ -69,6 +69,23 @@ bool write_bytes(const std::string& path, const std::string& bytes)
   return static_cast<bool>(out);
 }
 
+Glib::ustring utf8_text(const std::string& text)
+{
+  if (g_utf8_validate(text.data(), static_cast<gssize>(text.size()), nullptr))
+    return text;
+  return "(not UTF-8)";
+}
+
+std::string resolve_note_path(const std::string& file, const std::string& root)
+{
+  if (file.empty())
+    return {};
+  const std::filesystem::path path(file);
+  if (path.is_absolute() || root.empty())
+    return path.lexically_normal().string();
+  return (std::filesystem::path(root) / path).lexically_normal().string();
+}
+
 }  // namespace
 
 MainWindow::MainWindow()
@@ -214,14 +231,17 @@ void MainWindow::build_menu()
   add_menu("_View", *view);
 
   auto* project = Gtk::manage(new Gtk::Menu());
-  add_item(*project, "Open _Folder…", kIdle, false);
-  add_item(*project, "_Close Project", kIdle, false);
+  open_folder_item_ =
+      add_item(*project, "Open _Folder…", sigc::mem_fun(*this, &MainWindow::on_open_folder), true);
+  close_project_item_ =
+      add_item(*project, "_Close Project", sigc::mem_fun(*this, &MainWindow::close_project), false);
   add_menu("_Project", *project);
 
-  auto* tools = Gtk::manage(new Gtk::Menu());
-  add_item(*tools, "_Build", kIdle, false);
-  add_item(*tools, "_Options…", kIdle, false);
-  add_menu("_Tools", *tools);
+  tools_menu_ = Gtk::manage(new Gtk::Menu());
+  build_item_ =
+      add_item(*tools_menu_, "_Build", sigc::mem_fun(*this, &MainWindow::on_build), false);
+  options_item_ = add_item(*tools_menu_, "_Options…", kIdle, false);
+  add_menu("_Tools", *tools_menu_);
 
   auto* help = Gtk::manage(new Gtk::Menu());
   add_item(*help, "_About Code-It", sigc::mem_fun(*this, &MainWindow::on_about), true);
@@ -261,27 +281,32 @@ void MainWindow::build_toolbar()
   undo_tool_ = add_tool("edit-undo", "Undo", sigc::mem_fun(*this, &MainWindow::on_undo), false);
   redo_tool_ = add_tool("edit-redo", "Redo", sigc::mem_fun(*this, &MainWindow::on_redo), false);
   add_separator();
-  add_tool("system-run", "Build", kIdle, false);
-}
-
-Gtk::Widget* MainWindow::blank_page()
-{
-  auto* scroll = Gtk::manage(new Gtk::ScrolledWindow());
-  scroll->set_policy(Gtk::POLICY_AUTOMATIC, Gtk::POLICY_AUTOMATIC);
-  scroll->set_shadow_type(Gtk::SHADOW_IN);
-  auto* text = Gtk::manage(new Gtk::TextView());
-  text->set_editable(false);
-  text->set_cursor_visible(false);
-  scroll->add(*text);
-  return scroll;
+  build_tool_ = add_tool("system-run", "Build", sigc::mem_fun(*this, &MainWindow::on_build), false);
 }
 
 void MainWindow::build_panes()
 {
-  files_ = Gtk::ListStore::create(file_columns_);
+  files_ = Gtk::TreeStore::create(file_columns_);
   file_list_.set_model(files_);
   file_list_.append_column("Name", file_columns_.name);
   file_list_.set_headers_visible(true);
+  file_list_.set_enable_search(false);
+  file_list_.set_tooltip_column(file_columns_.path.index());
+  file_list_.signal_row_activated().connect(
+      [this](const Gtk::TreeModel::Path& row_path, Gtk::TreeViewColumn*) {
+        const auto iter = files_->get_iter(row_path);
+        if (!iter)
+          return;
+        if ((*iter)[file_columns_.directory]) {
+          if (file_list_.row_expanded(row_path))
+            file_list_.collapse_row(row_path);
+          else
+            file_list_.expand_row(row_path, false);
+          return;
+        }
+        const Glib::ustring file = (*iter)[file_columns_.path];
+        open_path(file);
+      });
   file_scroll_.set_policy(Gtk::POLICY_AUTOMATIC, Gtk::POLICY_AUTOMATIC);
   file_scroll_.set_shadow_type(Gtk::SHADOW_IN);
   file_scroll_.add(file_list_);
@@ -291,7 +316,29 @@ void MainWindow::build_panes()
   editor_book_.set_show_border(false);
   editor_book_.signal_switch_page().connect([this](Gtk::Widget*, guint) { refresh_actions(); });
 
-  utility_.append_page(*blank_page(), "Output");
+  notes_ = Gtk::ListStore::create(hit_columns_);
+  note_list_.set_model(notes_);
+  note_list_.append_column("File", hit_columns_.file);
+  note_list_.append_column("Line", hit_columns_.line);
+  note_list_.append_column("Text", hit_columns_.text);
+  note_list_.set_headers_visible(true);
+  note_list_.set_enable_search(false);
+  note_list_.signal_row_activated().connect(
+      [this](const Gtk::TreeModel::Path& row_path, Gtk::TreeViewColumn*) {
+        const auto iter = notes_->get_iter(row_path);
+        if (!iter)
+          return;
+        const int line = (*iter)[hit_columns_.line];
+        if (line < 1)
+          return;
+        const Glib::ustring file = (*iter)[hit_columns_.path];
+        open_note(file, line);
+      });
+  auto* note_scroll = Gtk::manage(new Gtk::ScrolledWindow());
+  note_scroll->set_policy(Gtk::POLICY_AUTOMATIC, Gtk::POLICY_AUTOMATIC);
+  note_scroll->set_shadow_type(Gtk::SHADOW_IN);
+  note_scroll->add(note_list_);
+  utility_.append_page(*note_scroll, "Output");
   hits_ = Gtk::ListStore::create(hit_columns_);
   hit_list_.set_model(hits_);
   hit_list_.append_column("File", hit_columns_.file);
@@ -848,6 +895,19 @@ void MainWindow::refresh_actions()
   } else {
     language_label_.set_text("Plain");
   }
+  const bool project_open = !project_root_.empty();
+  if (close_project_item_ != nullptr)
+    close_project_item_->set_sensitive(project_open);
+  const bool can_build = project_open && !project_.build.empty();
+  if (build_item_ != nullptr)
+    build_item_->set_sensitive(can_build);
+  if (build_tool_ != nullptr)
+    build_tool_->set_sensitive(can_build);
+  for (std::size_t i = 0; i < tool_items_.size(); ++i) {
+    const bool ready =
+        project_open && i < project_.tools.size() && !project_.tools[i].command.empty();
+    tool_items_[i]->set_sensitive(ready);
+  }
   refresh_symbols();
 }
 
@@ -1202,6 +1262,191 @@ std::string MainWindow::suggest_folder()
   if (!settings_.last_dir.empty())
     return settings_.last_dir;
   return Glib::get_current_dir();
+}
+
+void MainWindow::on_open_folder()
+{
+  Gtk::FileChooserDialog dialog(*this, "Open Folder", Gtk::FILE_CHOOSER_ACTION_SELECT_FOLDER);
+  dialog.add_button("_Cancel", Gtk::RESPONSE_CANCEL);
+  dialog.add_button("_Open", Gtk::RESPONSE_ACCEPT);
+  const std::string start = !project_root_.empty() ? project_root_ : settings_.last_dir;
+  if (!start.empty() && is_dir(start))
+    dialog.set_current_folder(start);
+  if (dialog.run() != Gtk::RESPONSE_ACCEPT)
+    return;
+  open_folder(dialog.get_filename());
+}
+
+void MainWindow::open_folder(const std::string& requested)
+{
+  if (!is_dir(requested)) {
+    set_status("That folder is missing.");
+    return;
+  }
+  const std::string root = canonical_path(requested);
+  project_root_ = root.empty() ? requested : root;
+  project_ = read_project_file(Glib::build_filename(project_root_, "code-it.ini"));
+  if (files_)
+    files_->clear();
+  fill_files(list_project(project_root_, project_.extensions), Gtk::TreeModel::iterator());
+  if (notes_)
+    notes_->clear();
+  rebuild_tools();
+  settings_.last_dir = project_root_;
+  settings_.save();
+  refresh_actions();
+  set_status("Ready");
+}
+
+void MainWindow::close_project()
+{
+  project_root_.clear();
+  project_ = ProjectFile();
+  if (files_)
+    files_->clear();
+  if (notes_)
+    notes_->clear();
+  clear_tool_items();
+  refresh_actions();
+  set_status("Ready");
+}
+
+void MainWindow::on_build()
+{
+  run_project_tool(project_.build, project_.build_directory, project_.build_pattern);
+}
+
+void MainWindow::run_tool(const std::string& name)
+{
+  for (const auto& tool : project_.tools) {
+    if (tool.name != name)
+      continue;
+    run_project_tool(tool.command, tool.directory, tool.pattern);
+    return;
+  }
+  set_status("That tool could not be run.");
+}
+
+void MainWindow::run_project_tool(const std::string& command, const std::string& directory,
+                                  const std::string& pattern)
+{
+  if (project_root_.empty()) {
+    set_status("That tool could not be run.");
+    return;
+  }
+  std::string file;
+  std::string dir = project_root_;
+  if (Buffer* buffer = current()) {
+    if (!buffer->path.empty()) {
+      file = buffer->path;
+      const std::string parent = Glib::path_get_dirname(buffer->path);
+      if (!parent.empty() && parent != ".")
+        dir = parent;
+    }
+  }
+  const std::string expanded = expand_tool(command, file, dir, project_root_);
+  std::string work = project_root_;
+  if (!directory.empty())
+    work = expand_tool(directory, file, dir, project_root_);
+  if (!is_dir(work)) {
+    set_status("That folder is missing.");
+    return;
+  }
+  const ToolResult result = run_tool_command(expanded, work);
+  if (!result.started) {
+    set_status("That tool could not be run.");
+    return;
+  }
+  const auto parsed = notes_from_output(result.output, pattern);
+  if (notes_)
+    notes_->clear();
+  int located = 0;
+  for (const auto& note : parsed) {
+    if (!notes_)
+      break;
+    auto row = *notes_->append();
+    const bool hit = note.line >= 1 && !note.file.empty();
+    row[hit_columns_.file] = hit ? utf8_text(note.file) : "";
+    row[hit_columns_.line] = hit ? note.line : 0;
+    row[hit_columns_.text] = utf8_text(note.text);
+    const std::string resolved = hit ? resolve_note_path(note.file, project_root_) : std::string();
+    if (hit && g_utf8_validate(resolved.data(), static_cast<gssize>(resolved.size()), nullptr))
+      row[hit_columns_.path] = resolved;
+    else
+      row[hit_columns_.path] = "";
+    if (hit)
+      ++located;
+  }
+  if (utility_.get_n_pages() > 0)
+    utility_.set_current_page(0);
+  if (located == 1)
+    set_status("1 note.");
+  else if (located > 1)
+    set_status(std::to_string(located) + " notes.");
+  else
+    set_status("Done.");
+}
+
+void MainWindow::fill_files(const std::vector<ProjectNode>& nodes,
+                            const Gtk::TreeModel::iterator& parent)
+{
+  if (!files_)
+    return;
+  for (const auto& node : nodes) {
+    Gtk::TreeModel::iterator row = parent ? files_->append(parent->children()) : files_->append();
+    (*row)[file_columns_.name] = node.name;
+    (*row)[file_columns_.path] = node.path;
+    (*row)[file_columns_.directory] = node.directory;
+    if (!node.children.empty())
+      fill_files(node.children, row);
+  }
+}
+
+void MainWindow::clear_tool_items()
+{
+  if (tools_menu_ != nullptr) {
+    for (auto* item : tool_items_) {
+      tools_menu_->remove(*item);
+      delete item;
+    }
+  }
+  tool_items_.clear();
+}
+
+void MainWindow::rebuild_tools()
+{
+  clear_tool_items();
+  if (tools_menu_ == nullptr)
+    return;
+  int position = 1;
+  for (const auto& tool : project_.tools) {
+    auto* item = Gtk::manage(new Gtk::MenuItem(tool.name));
+    const std::string name = tool.name;
+    item->signal_activate().connect([this, name] { run_tool(name); });
+    tools_menu_->insert(*item, position);
+    item->show();
+    tool_items_.push_back(item);
+    ++position;
+  }
+}
+
+void MainWindow::open_note(const std::string& path, int line)
+{
+  if (line < 1 || path.empty())
+    return;
+  std::error_code ec;
+  if (!std::filesystem::is_regular_file(path, ec)) {
+    set_status("That file is missing.");
+    return;
+  }
+  open_path(path);
+  Buffer* buffer = current();
+  if (buffer == nullptr)
+    return;
+  if (buffer->path != canonical_path(path))
+    return;
+  buffer->editor->goto_line(line);
+  buffer->editor->focus();
 }
 
 std::string MainWindow::fresh_name() const

@@ -121,6 +121,7 @@ int main(int argc, char** argv)
   {
     std::ofstream(clips / "greet.txt") << "HOWDY";
     std::ofstream(root / "sample.c") << "int main(void)\n{\n  return 0;\n}\n";
+    std::ofstream(root / "sample.py") << "def main():\n    return 1\n";
   }
 
   Gtk::Main kit(argc, argv);
@@ -169,6 +170,14 @@ int main(int argc, char** argv)
     probe.activate_clip(greet);
   flush();
   CHECK(probe.editor().text().find("HOWDY") != std::string::npos);
+
+  probe.open_path((root / "sample.py").string());
+  flush();
+  expect_text(probe.language_label(), "Python", "python");
+  const int py_style = probe.editor().style_at(0);
+  if (py_style != codeit::kStyleKeyword)
+    std::cerr << "python style " << py_style << "\n";
+  CHECK(py_style == codeit::kStyleKeyword);
 
   flush();
   const int result = suite_test::done("m3-window");
