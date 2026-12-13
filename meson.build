@@ -95,6 +95,7 @@ executable(
   'src/settings.cpp',
   'src/text_file.cpp',
   'src/editor.cpp',
+  'src/find_files.cpp',
   include_directories: inc,
   dependencies: [gtkmm, scintilla_dep],
   install: true,
@@ -117,3 +118,32 @@ m1_text = executable(
   include_directories: include_directories('src', 'tests'),
 )
 test('m1-text-file', m1_text)
+
+m2_find = executable(
+  'code-it-m2-find-files',
+  'tests/test_find_files.cpp',
+  'src/find_files.cpp',
+  include_directories: include_directories('src', 'tests'),
+)
+test('m2-find-files', m2_find)
+
+m2_window = executable(
+  'code-it-m2-window',
+  'tests/test_m2_window.cpp',
+  'src/main_window.cpp',
+  'src/about_dialog.cpp',
+  'src/settings.cpp',
+  'src/text_file.cpp',
+  'src/editor.cpp',
+  'src/find_files.cpp',
+  include_directories: inc,
+  dependencies: [gtkmm, glibmm, scintilla_dep],
+)
+xvfb = find_program('xvfb-run')
+test(
+  'm2-window',
+  xvfb,
+  args: ['-a', m2_window.full_path()],
+  depends: m2_window,
+  timeout: 60,
+)

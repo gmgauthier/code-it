@@ -12,7 +12,7 @@ Lunduke-Notepad remains the plain-text editor. Code-It opens when the file is a 
 
 ## Status
 
-**M1 — File.** Scintilla is the editor. New, Open, Save, tabs, and undo work. No release yet. The specification and the milestone plan are in [DEVELOPMENT.md](DEVELOPMENT.md). 1.0 finishes at `v1.0.0`.
+**M2 — Edit.** Line numbers, find and replace, find in files, column select, brace match, bookmarks, and a column guide at 80. No release yet. The specification and the milestone plan are in [DEVELOPMENT.md](DEVELOPMENT.md). 1.0 finishes at `v1.0.0`.
 
 | Doc | What |
 |---|---|

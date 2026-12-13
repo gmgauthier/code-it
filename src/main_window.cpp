@@ -8,6 +8,7 @@
 
 #include <filesystem>
 #include <fstream>
+#include <string>
 #include <utility>
 
 namespace codeit {
@@ -164,13 +165,33 @@ void MainWindow::build_menu()
   select_all_item_ =
       add_item(*edit, "Select _All", sigc::mem_fun(*this, &MainWindow::on_select_all), true,
                GDK_KEY_a, ctrl);
+  edit->append(*Gtk::manage(new Gtk::SeparatorMenuItem()));
+  column_item_ = Gtk::manage(new Gtk::CheckMenuItem("_Column Select", true));
+  column_item_->set_active(false);
+  column_item_->signal_toggled().connect(sigc::mem_fun(*this, &MainWindow::on_column_select));
+  edit->append(*column_item_);
+  edit->append(*Gtk::manage(new Gtk::SeparatorMenuItem()));
+  bookmark_item_ =
+      add_item(*edit, "Toggle _Bookmark", sigc::mem_fun(*this, &MainWindow::on_toggle_bookmark),
+               true, GDK_KEY_F2, ctrl);
+  next_bookmark_item_ =
+      add_item(*edit, "_Next Bookmark", sigc::mem_fun(*this, &MainWindow::on_next_bookmark), true,
+               GDK_KEY_F2, Gdk::ModifierType(0));
+  prev_bookmark_item_ =
+      add_item(*edit, "_Previous Bookmark", sigc::mem_fun(*this, &MainWindow::on_previous_bookmark),
+               true, GDK_KEY_F2, Gdk::SHIFT_MASK);
   add_menu("_Edit", *edit);
 
   auto* search = Gtk::manage(new Gtk::Menu());
-  add_item(*search, "_Find…", kIdle, false, GDK_KEY_f, ctrl);
-  add_item(*search, "_Replace…", kIdle, false, GDK_KEY_h, ctrl);
-  add_item(*search, "Find in _Files…", kIdle, false, GDK_KEY_f, ctrl | Gdk::SHIFT_MASK);
-  add_item(*search, "_Go to Line…", kIdle, false, GDK_KEY_g, ctrl);
+  find_item_ = add_item(*search, "_Find…", sigc::mem_fun(*this, &MainWindow::on_find), true,
+                        GDK_KEY_f, ctrl);
+  replace_item_ = add_item(*search, "_Replace…", sigc::mem_fun(*this, &MainWindow::on_replace),
+                           true, GDK_KEY_h, ctrl);
+  find_in_files_item_ =
+      add_item(*search, "Find in _Files…", sigc::mem_fun(*this, &MainWindow::on_find_in_files),
+               true, GDK_KEY_f, ctrl | Gdk::SHIFT_MASK);
+  goto_item_ = add_item(*search, "_Go to Line…", sigc::mem_fun(*this, &MainWindow::on_goto), true,
+                        GDK_KEY_g, ctrl);
   add_menu("_Search", *search);
 
   auto* view = Gtk::manage(new Gtk::Menu());
@@ -259,7 +280,26 @@ void MainWindow::build_panes()
   editor_book_.signal_switch_page().connect([this](Gtk::Widget*, guint) { refresh_actions(); });
 
   utility_.append_page(*blank_page(), "Output");
-  utility_.append_page(*blank_page(), "Find");
+  hits_ = Gtk::ListStore::create(hit_columns_);
+  hit_list_.set_model(hits_);
+  hit_list_.append_column("File", hit_columns_.file);
+  hit_list_.append_column("Line", hit_columns_.line);
+  hit_list_.append_column("Text", hit_columns_.text);
+  hit_list_.set_headers_visible(true);
+  hit_list_.set_enable_search(false);
+  hit_list_.signal_row_activated().connect(
+      [this](const Gtk::TreeModel::Path& path, Gtk::TreeViewColumn*) {
+        const auto iter = hits_->get_iter(path);
+        if (!iter)
+          return;
+        const Glib::ustring file = (*iter)[hit_columns_.path];
+        open_hit(file, (*iter)[hit_columns_.line]);
+      });
+  auto* find_scroll = Gtk::manage(new Gtk::ScrolledWindow());
+  find_scroll->set_policy(Gtk::POLICY_AUTOMATIC, Gtk::POLICY_AUTOMATIC);
+  find_scroll->set_shadow_type(Gtk::SHADOW_IN);
+  find_scroll->add(hit_list_);
+  utility_.append_page(*find_scroll, "Find");
   utility_.append_page(*blank_page(), "Symbols");
   utility_.append_page(*blank_page(), "Clips");
   utility_.set_size_request(-1, 120);
@@ -711,6 +751,27 @@ void MainWindow::refresh_actions()
     copy_tool_->set_sensitive(have);
   if (paste_tool_ != nullptr)
     paste_tool_->set_sensitive(have);
+  if (column_item_ != nullptr)
+    column_item_->set_sensitive(have);
+  if (bookmark_item_ != nullptr)
+    bookmark_item_->set_sensitive(have);
+  if (next_bookmark_item_ != nullptr)
+    next_bookmark_item_->set_sensitive(have);
+  if (prev_bookmark_item_ != nullptr)
+    prev_bookmark_item_->set_sensitive(have);
+  if (find_item_ != nullptr)
+    find_item_->set_sensitive(have);
+  if (replace_item_ != nullptr)
+    replace_item_->set_sensitive(have);
+  if (find_in_files_item_ != nullptr)
+    find_in_files_item_->set_sensitive(have);
+  if (goto_item_ != nullptr)
+    goto_item_->set_sensitive(have);
+  if (column_item_ != nullptr && have) {
+    column_guard_ = true;
+    column_item_->set_active(buffer->editor->column_select());
+    column_guard_ = false;
+  }
   if (have)
     paint(*buffer);
 }
@@ -739,6 +800,298 @@ MainWindow::Buffer* MainWindow::current()
   if (page < 0 || page >= static_cast<int>(buffers_.size()))
     return nullptr;
   return buffers_[static_cast<std::size_t>(page)].get();
+}
+
+void MainWindow::on_column_select()
+{
+  if (column_guard_)
+    return;
+  Buffer* buffer = current();
+  if (buffer == nullptr || column_item_ == nullptr)
+    return;
+  buffer->editor->set_column_select(column_item_->get_active());
+}
+
+void MainWindow::on_toggle_bookmark()
+{
+  if (Buffer* buffer = current())
+    buffer->editor->toggle_bookmark();
+}
+
+void MainWindow::on_next_bookmark()
+{
+  if (Buffer* buffer = current())
+    buffer->editor->goto_next_bookmark();
+}
+
+void MainWindow::on_previous_bookmark()
+{
+  if (Buffer* buffer = current())
+    buffer->editor->goto_previous_bookmark();
+}
+
+void MainWindow::on_find()
+{
+  show_find_dialog(false);
+}
+
+void MainWindow::on_replace()
+{
+  show_find_dialog(true);
+}
+
+void MainWindow::ensure_find_dialog()
+{
+  if (find_dialog_)
+    return;
+  find_dialog_ = std::make_unique<Gtk::Dialog>("Find", *this, false);
+  find_dialog_->set_default_size(420, 160);
+  find_dialog_->add_button("Find _Next", kFindNext);
+  find_dialog_->add_button("_Replace", kReplaceOne);
+  find_dialog_->add_button("Replace _All", kReplaceAll);
+  find_dialog_->add_button("_Close", Gtk::RESPONSE_CLOSE);
+  find_entry_ = Gtk::manage(new Gtk::Entry());
+  replace_entry_ = Gtk::manage(new Gtk::Entry());
+  match_case_ = Gtk::manage(new Gtk::CheckButton("Match _case", true));
+  find_entry_->set_width_chars(40);
+  replace_entry_->set_width_chars(40);
+  find_entry_->signal_activate().connect([this] { apply_find(kFindNext); });
+  replace_entry_->signal_activate().connect([this] { apply_find(kReplaceOne); });
+
+  auto* grid = Gtk::manage(new Gtk::Grid());
+  grid->set_row_spacing(6);
+  grid->set_column_spacing(8);
+  grid->set_margin_start(8);
+  grid->set_margin_end(8);
+  grid->set_margin_top(8);
+  grid->set_margin_bottom(8);
+  grid->attach(*Gtk::manage(new Gtk::Label("Find:", Gtk::ALIGN_START)), 0, 0, 1, 1);
+  grid->attach(*find_entry_, 1, 0, 1, 1);
+  grid->attach(*Gtk::manage(new Gtk::Label("Replace:", Gtk::ALIGN_START)), 0, 1, 1, 1);
+  grid->attach(*replace_entry_, 1, 1, 1, 1);
+  grid->attach(*match_case_, 1, 2, 1, 1);
+  find_entry_->set_hexpand(true);
+  replace_entry_->set_hexpand(true);
+  find_dialog_->get_content_area()->add(*grid);
+  find_dialog_->signal_response().connect(sigc::mem_fun(*this, &MainWindow::on_find_response));
+  find_dialog_->signal_delete_event().connect([this](GdkEventAny*) {
+    find_dialog_->hide();
+    return true;
+  });
+}
+
+void MainWindow::show_find_dialog(bool replace)
+{
+  if (current() == nullptr)
+    return;
+  ensure_find_dialog();
+  find_dialog_->set_title(replace ? "Replace" : "Find");
+  find_dialog_->show_all();
+  find_dialog_->present();
+  if (replace)
+    replace_entry_->grab_focus();
+  else
+    find_entry_->grab_focus();
+}
+
+void MainWindow::on_find_response(int response)
+{
+  if (response == Gtk::RESPONSE_CLOSE || response == Gtk::RESPONSE_DELETE_EVENT ||
+      response == Gtk::RESPONSE_CANCEL) {
+    if (find_dialog_)
+      find_dialog_->hide();
+    return;
+  }
+  apply_find(response);
+}
+
+void MainWindow::apply_find(int response)
+{
+  Buffer* buffer = current();
+  if (buffer == nullptr || find_entry_ == nullptr || replace_entry_ == nullptr)
+    return;
+  const std::string query = find_entry_->get_text();
+  if (query.empty()) {
+    set_status("Type the text to find.");
+    return;
+  }
+  const bool match = match_case_ != nullptr && match_case_->get_active();
+  Editor& editor = *buffer->editor;
+  if (response == kFindNext) {
+    set_status(editor.find_next(query, match, true) ? "Found." : "Not found.");
+    return;
+  }
+  if (response == kReplaceOne) {
+    const int result = editor.replace_one(query, replace_entry_->get_text(), match);
+    if (result < 0)
+      set_status("Not found.");
+    else if (result == 0)
+      set_status("Found.");
+    else
+      set_status("Replaced 1.");
+    return;
+  }
+  if (response == kReplaceAll) {
+    const int count = editor.replace_all(query, replace_entry_->get_text(), match);
+    set_status("Replaced " + std::to_string(count) + ".");
+  }
+}
+
+void MainWindow::on_find_in_files()
+{
+  if (current() == nullptr)
+    return;
+  Gtk::Dialog dialog("Find in Files", *this, true);
+  dialog.add_button("_Cancel", Gtk::RESPONSE_CANCEL);
+  dialog.add_button("_Find", Gtk::RESPONSE_ACCEPT);
+  dialog.set_default_response(Gtk::RESPONSE_ACCEPT);
+  dialog.set_default_size(460, 180);
+  auto* query = Gtk::manage(new Gtk::Entry());
+  auto* folder = Gtk::manage(new Gtk::Entry());
+  auto* match = Gtk::manage(new Gtk::CheckButton("Match _case", true));
+  query->set_activates_default(true);
+  query->set_width_chars(40);
+  folder->set_width_chars(40);
+  folder->set_text(suggest_folder());
+  auto* grid = Gtk::manage(new Gtk::Grid());
+  grid->set_row_spacing(6);
+  grid->set_column_spacing(8);
+  grid->set_margin_start(8);
+  grid->set_margin_end(8);
+  grid->set_margin_top(8);
+  grid->set_margin_bottom(8);
+  grid->attach(*Gtk::manage(new Gtk::Label("Find:", Gtk::ALIGN_START)), 0, 0, 1, 1);
+  grid->attach(*query, 1, 0, 1, 1);
+  grid->attach(*Gtk::manage(new Gtk::Label("Folder:", Gtk::ALIGN_START)), 0, 1, 1, 1);
+  grid->attach(*folder, 1, 1, 1, 1);
+  grid->attach(*match, 1, 2, 1, 1);
+  query->set_hexpand(true);
+  folder->set_hexpand(true);
+  dialog.get_content_area()->add(*grid);
+  dialog.show_all();
+  query->grab_focus();
+  if (dialog.run() != Gtk::RESPONSE_ACCEPT)
+    return;
+  const std::string text = query->get_text();
+  if (text.empty()) {
+    set_status("Type the text to find.");
+    return;
+  }
+  run_find_in_files(folder->get_text(), text, match->get_active(), 500);
+}
+
+void MainWindow::on_goto()
+{
+  Buffer* buffer = current();
+  if (buffer == nullptr)
+    return;
+  Gtk::Dialog dialog("Go to Line", *this, true);
+  dialog.add_button("_Cancel", Gtk::RESPONSE_CANCEL);
+  dialog.add_button("_OK", Gtk::RESPONSE_ACCEPT);
+  dialog.set_default_response(Gtk::RESPONSE_ACCEPT);
+  auto* entry = Gtk::manage(new Gtk::Entry());
+  entry->set_activates_default(true);
+  entry->set_width_chars(12);
+  auto* row = Gtk::manage(new Gtk::Box(Gtk::ORIENTATION_HORIZONTAL, 8));
+  row->set_margin_start(8);
+  row->set_margin_end(8);
+  row->set_margin_top(8);
+  row->set_margin_bottom(8);
+  row->pack_start(*Gtk::manage(new Gtk::Label("Line:")), Gtk::PACK_SHRINK);
+  row->pack_start(*entry, Gtk::PACK_EXPAND_WIDGET);
+  dialog.get_content_area()->add(*row);
+  dialog.show_all();
+  entry->grab_focus();
+  if (dialog.run() != Gtk::RESPONSE_ACCEPT)
+    return;
+  int line = 0;
+  const std::string text = entry->get_text();
+  bool ok = !text.empty() && text.size() <= 9;
+  if (ok) {
+    for (char ch : text) {
+      if (ch < '0' || ch > '9')
+        ok = false;
+    }
+  }
+  if (ok) {
+    line = std::stoi(text);
+    ok = line >= 1;
+  }
+  if (!ok || !buffer->editor->goto_line(line)) {
+    set_status("There is no such line.");
+    return;
+  }
+  set_status("Ready");
+  buffer->editor->focus();
+}
+
+void MainWindow::run_find_in_files(const std::string& folder, const std::string& query,
+                                   bool match_case, std::size_t limit)
+{
+  if (query.empty()) {
+    set_status("Type the text to find.");
+    return;
+  }
+  std::error_code ec;
+  const bool file = std::filesystem::is_regular_file(folder, ec);
+  const bool dir = std::filesystem::is_directory(folder, ec);
+  if (folder.empty() || (!file && !dir)) {
+    set_status("That folder is missing.");
+    return;
+  }
+  const FindStats stats = find_in_files(folder, query, match_case, limit);
+  hits_->clear();
+  for (const auto& hit : stats.hits) {
+    auto row = *(hits_->append());
+    row[hit_columns_.file] = Glib::path_get_basename(hit.path);
+    row[hit_columns_.line] = hit.line;
+    if (g_utf8_validate(hit.text.data(), static_cast<gssize>(hit.text.size()), nullptr))
+      row[hit_columns_.text] = hit.text;
+    else
+      row[hit_columns_.text] = "(not UTF-8)";
+    row[hit_columns_.path] = hit.path;
+  }
+  show_find_page();
+  if (stats.capped)
+    set_status(std::to_string(stats.hits.size()) + " matches. The rest were left out.");
+  else if (stats.hits.empty())
+    set_status("No matches.");
+  else
+    set_status(std::to_string(stats.hits.size()) + " matches.");
+}
+
+void MainWindow::open_hit(const std::string& path, int line)
+{
+  open_path(path);
+  if (Buffer* buffer = current()) {
+    buffer->editor->goto_line(line);
+    buffer->editor->focus();
+  }
+}
+
+void MainWindow::show_find_page()
+{
+  if (utility_.get_n_pages() > 1)
+    utility_.set_current_page(1);
+}
+
+void MainWindow::set_status(const Glib::ustring& message)
+{
+  ready_.set_text(message);
+}
+
+std::string MainWindow::suggest_folder()
+{
+  if (Buffer* buffer = current()) {
+    if (!buffer->path.empty()) {
+      const std::string dir = Glib::path_get_dirname(buffer->path);
+      if (!dir.empty() && dir != ".")
+        return dir;
+    }
+  }
+  if (!settings_.last_dir.empty())
+    return settings_.last_dir;
+  return Glib::get_current_dir();
 }
 
 std::string MainWindow::fresh_name() const

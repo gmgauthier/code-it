@@ -9,7 +9,7 @@ License: The Unlicense (`UNLICENSE`)
 
 ## Status (2026-12-13)
 
-**M1 — File.** Scintilla 5.7.0 is the editor. The library is compiled as C++20; the application stays C++17 and uses the C API. New, Open, Save, Save As, tabs, and undo are in. A dirty buffer adds a trailing `*`. Recent files, UTF-8 and Latin-1, and the line ending read from the file are in. No release yet. 1.0 is M0 through M5. Tag `v1.0.0` at M5. Live with that release before 2.0.
+**M2 — Edit.** Line numbers, go to line, find and replace, find in files, column select, brace match, bookmarks, and a column guide at 80. Scintilla 5.7.0 is the editor. The library is compiled as C++20; the application stays C++17 and uses the C API. No release yet. 1.0 is M0 through M5. Tag `v1.0.0` at M5. Live with that release before 2.0.
 
 ## 1. Locked decisions
 
@@ -80,7 +80,7 @@ Mnemonics: **F**ile, **E**dit, **S**earch, **V**iew, **P**roject, **T**ools, **H
 
 **File.** New (Ctrl+N), Open… (Ctrl+O), Save (Ctrl+S), Save As…, Close (Ctrl+W), Exit (Ctrl+Q).
 
-**Edit.** Undo (Ctrl+Z), Redo (Ctrl+Y and Ctrl+Shift+Z), Cut (Ctrl+X), Copy (Ctrl+C), Paste (Ctrl+V), Delete, Select All (Ctrl+A).
+**Edit.** Undo (Ctrl+Z), Redo (Ctrl+Y and Ctrl+Shift+Z), Cut (Ctrl+X), Copy (Ctrl+C), Paste (Ctrl+V), Delete, Select All (Ctrl+A), Column Select, Toggle Bookmark (Ctrl+F2), Next Bookmark (F2), Previous Bookmark (Shift+F2).
 
 **Search.** Find… (Ctrl+F), Replace… (Ctrl+H), Find in Files… (Ctrl+Shift+F), Go to Line… (Ctrl+G).
 
@@ -138,7 +138,7 @@ Scintilla 5.7.0 replaces the empty view. The library is compiled as C++20. The a
 
 ### M2 — Edit
 
-Line numbers, go to line, find and replace, find in files into the Find page, column select, brace match, bookmarks, and a column guide at 80.
+Line numbers in the margin. Go to Line… moves to that line. A line that is not in the file says "There is no such line." and the caret stays. Find… and Replace… stay open. Find Next, Replace, and Replace All. An empty query says "Type the text to find." A miss says "Not found." A hit says "Found." Replace says "Replaced 1." Replace All says "Replaced N." and is one undo. Match case is a check. Find in Files… searches a folder, or one file, and lists the hits on the Find page: "N matches.", "No matches.", or "500 matches. The rest were left out." A missing folder says "That folder is missing." The walk skips symlinks, NUL bytes, files over 1 MiB, and directories named `.git`, `build`, and `.cache`. Column Select makes Shift plus the arrows a rectangle. Brace match highlights the pair. A brace with no pair is marked unmatched. Bookmarks are per buffer and are not saved. A column guide sits at column 80. Headless test `m2-find-files`. The window test `m2-window` runs under `xvfb-run`.
 
 **Done when** the M2 line in the table is true.
 

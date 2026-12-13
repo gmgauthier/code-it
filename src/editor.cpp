@@ -7,8 +7,14 @@
 #define GTK
 #include "ScintillaWidget.h"
 
+#include <algorithm>
+#include <string>
+
 namespace codeit {
 namespace {
+
+const int kBookmark = 1;
+const int kBookmarkMask = 1 << kBookmark;
 
 int eol_mode(LineEnding ending)
 {
@@ -17,6 +23,33 @@ int eol_mode(LineEnding ending)
   if (ending == LineEnding::Crlf)
     return SC_EOL_CRLF;
   return SC_EOL_LF;
+}
+
+char fold_ascii(unsigned char ch)
+{
+  if (ch >= 'A' && ch <= 'Z')
+    return static_cast<char>(ch - 'A' + 'a');
+  return static_cast<char>(ch);
+}
+
+bool same_text(const std::string& left, const std::string& right, bool match_case)
+{
+  if (match_case)
+    return left == right;
+  if (left.size() != right.size())
+    return false;
+  for (std::size_t i = 0; i < left.size(); ++i) {
+    if (fold_ascii(static_cast<unsigned char>(left[i])) !=
+        fold_ascii(static_cast<unsigned char>(right[i])))
+      return false;
+  }
+  return true;
+}
+
+bool is_brace(int ch)
+{
+  return ch == '(' || ch == ')' || ch == '[' || ch == ']' || ch == '{' || ch == '}' || ch == '<' ||
+         ch == '>';
 }
 
 }  // namespace
@@ -30,6 +63,7 @@ Editor::Editor()
   widget_->set_vexpand(true);
   g_signal_connect(raw, SCINTILLA_NOTIFY, G_CALLBACK(notify_cb), this);
   setup();
+  widget_->signal_realize().connect(sigc::mem_fun(*this, &Editor::fit_line_margin));
 }
 
 Editor::~Editor()
@@ -56,6 +90,8 @@ void Editor::load(const std::string& utf8, LineEnding ending)
   send(SCI_SETUNDOCOLLECTION, 1, 0);
   send(SCI_GOTOPOS, 0, 0);
   loading_ = false;
+  fit_line_margin();
+  match_braces();
 }
 
 std::string Editor::text() const
@@ -68,6 +104,11 @@ std::string Editor::text() const
   if (ptr == nullptr)
     return {};
   return std::string(ptr, static_cast<std::size_t>(len));
+}
+
+void Editor::insert_text(const std::string& utf8)
+{
+  send(SCI_REPLACESEL, 0, reinterpret_cast<std::intptr_t>(utf8.c_str()));
 }
 
 void Editor::set_on_change(std::function<void()> fn)
@@ -145,6 +186,249 @@ void Editor::disconnect()
   widget_ = nullptr;
 }
 
+int Editor::line_count() const
+{
+  return static_cast<int>(send(SCI_GETLINECOUNT, 0, 0));
+}
+
+int Editor::current_line() const
+{
+  return line_of(send(SCI_GETCURRENTPOS, 0, 0)) + 1;
+}
+
+bool Editor::goto_line(int line)
+{
+  if (line < 1 || line > line_count())
+    return false;
+  send(SCI_GOTOLINE, static_cast<std::uintptr_t>(line - 1), 0);
+  match_braces();
+  return true;
+}
+
+int Editor::margin_width(int margin) const
+{
+  return static_cast<int>(send(SCI_GETMARGINWIDTHN, static_cast<std::uintptr_t>(margin), 0));
+}
+
+int Editor::margin_type(int margin) const
+{
+  return static_cast<int>(send(SCI_GETMARGINTYPEN, static_cast<std::uintptr_t>(margin), 0));
+}
+
+int Editor::edge_column() const
+{
+  return static_cast<int>(send(SCI_GETEDGECOLUMN, 0, 0));
+}
+
+int Editor::edge_mode() const
+{
+  return static_cast<int>(send(SCI_GETEDGEMODE, 0, 0));
+}
+
+bool Editor::find_next(const std::string& query, bool match_case, bool wrap)
+{
+  if (query.empty() || sci_ == nullptr)
+    return false;
+  const auto length = send(SCI_GETTEXTLENGTH, 0, 0);
+  const auto anchor = send(SCI_GETANCHOR, 0, 0);
+  const auto caret = send(SCI_GETCURRENTPOS, 0, 0);
+  const auto from = std::max(anchor, caret);
+  send(SCI_SETSEARCHFLAGS, match_case ? SCFIND_MATCHCASE : 0, 0);
+  const auto search = [this, &query](std::intptr_t start, std::intptr_t end) {
+    send(SCI_SETTARGETSTART, static_cast<std::uintptr_t>(start), 0);
+    send(SCI_SETTARGETEND, static_cast<std::uintptr_t>(end), 0);
+    return send(SCI_SEARCHINTARGET, query.size(), reinterpret_cast<std::intptr_t>(query.data()));
+  };
+  auto found = search(from, length);
+  if (found < 0 && wrap && from > 0)
+    found = search(0, from);
+  if (found < 0)
+    return false;
+  const auto start = send(SCI_GETTARGETSTART, 0, 0);
+  const auto end = send(SCI_GETTARGETEND, 0, 0);
+  send(SCI_SETSEL, static_cast<std::uintptr_t>(start), end);
+  send(SCI_SCROLLCARET, 0, 0);
+  match_braces();
+  return true;
+}
+
+int Editor::replace_one(const std::string& query, const std::string& replacement, bool match_case)
+{
+  if (query.empty())
+    return -1;
+  if (!selection_matches(query, match_case)) {
+    if (!find_next(query, match_case, true))
+      return -1;
+    return 0;
+  }
+  send(SCI_REPLACESEL, 0, reinterpret_cast<std::intptr_t>(replacement.c_str()));
+  find_next(query, match_case, true);
+  return 1;
+}
+
+int Editor::replace_all(const std::string& query, const std::string& replacement, bool match_case)
+{
+  if (query.empty() || sci_ == nullptr)
+    return 0;
+  send(SCI_SETSEARCHFLAGS, match_case ? SCFIND_MATCHCASE : 0, 0);
+  send(SCI_SETTARGETSTART, 0, 0);
+  send(SCI_SETTARGETEND, static_cast<std::uintptr_t>(send(SCI_GETTEXTLENGTH, 0, 0)), 0);
+  int count = 0;
+  bool grouped = false;
+  while (true) {
+    const auto found =
+        send(SCI_SEARCHINTARGET, query.size(), reinterpret_cast<std::intptr_t>(query.data()));
+    if (found < 0)
+      break;
+    if (!grouped) {
+      send(SCI_BEGINUNDOACTION, 0, 0);
+      grouped = true;
+    }
+    const auto before_start = send(SCI_GETTARGETSTART, 0, 0);
+    const auto before_length = send(SCI_GETTEXTLENGTH, 0, 0);
+    send(SCI_REPLACETARGET, replacement.size(),
+         reinterpret_cast<std::intptr_t>(replacement.c_str()));
+    const auto after_end = send(SCI_GETTARGETEND, 0, 0);
+    const auto after_length = send(SCI_GETTEXTLENGTH, 0, 0);
+    if (after_end == before_start && after_length == before_length)
+      break;
+    send(SCI_SETTARGETSTART, static_cast<std::uintptr_t>(after_end), 0);
+    send(SCI_SETTARGETEND, static_cast<std::uintptr_t>(send(SCI_GETTEXTLENGTH, 0, 0)), 0);
+    ++count;
+  }
+  if (grouped)
+    send(SCI_ENDUNDOACTION, 0, 0);
+  return count;
+}
+
+void Editor::set_column_select(bool on)
+{
+  column_ = on;
+  bind_shift_keys(on);
+  if (!on) {
+    const auto anchor = send(SCI_GETANCHOR, 0, 0);
+    const auto caret = send(SCI_GETCURRENTPOS, 0, 0);
+    send(SCI_SETSEL, static_cast<std::uintptr_t>(anchor), caret);
+    return;
+  }
+  send(SCI_CHANGESELECTIONMODE, SC_SEL_RECTANGLE, 0);
+  send(SCI_SETMOVEEXTENDSSELECTION, 0, 0);
+}
+
+bool Editor::column_select() const
+{
+  return column_;
+}
+
+void Editor::set_selection(int anchor, int caret)
+{
+  if (!column_) {
+    send(SCI_SETSEL, static_cast<std::uintptr_t>(anchor), caret);
+    return;
+  }
+  const int line_anchor = line_of(anchor);
+  const int line_caret = line_of(caret);
+  const int col_anchor = anchor - position_of_line(line_anchor);
+  const int col_caret = caret - position_of_line(line_caret);
+  const int col0 = std::min(col_anchor, col_caret);
+  const int col1 = std::max(col_anchor, col_caret);
+  const int first = std::min(line_anchor, line_caret);
+  const int last = std::max(line_anchor, line_caret);
+  send(SCI_CHANGESELECTIONMODE, SC_SEL_RECTANGLE, 0);
+  bool placed = false;
+  for (int line = first; line <= last; ++line) {
+    const int origin = position_of_line(line);
+    const int length = std::max(0, end_of_line(line) - origin);
+    const int from = origin + std::min(col0, length);
+    const int to = origin + std::min(col1, length);
+    if (!placed) {
+      send(SCI_SETSELECTION, static_cast<std::uintptr_t>(to), from);
+      placed = true;
+    } else {
+      send(SCI_ADDSELECTION, static_cast<std::uintptr_t>(to), from);
+    }
+  }
+  send(SCI_SCROLLCARET, 0, 0);
+}
+
+std::string Editor::selection_text() const
+{
+  const auto len = send(SCI_GETSELTEXT, 0, 0);
+  if (len <= 0)
+    return {};
+  std::string out(static_cast<std::size_t>(len) + 1, '\0');
+  send(SCI_GETSELTEXT, 0, reinterpret_cast<std::intptr_t>(out.data()));
+  out.resize(static_cast<std::size_t>(len));
+  return out;
+}
+
+int Editor::selection_start() const
+{
+  const auto anchor = send(SCI_GETANCHOR, 0, 0);
+  const auto caret = send(SCI_GETCURRENTPOS, 0, 0);
+  return static_cast<int>(std::min(anchor, caret));
+}
+
+int Editor::selection_count() const
+{
+  return static_cast<int>(send(SCI_GETSELECTIONS, 0, 0));
+}
+
+void Editor::toggle_bookmark()
+{
+  toggle_bookmark_at(send(SCI_GETCURRENTPOS, 0, 0));
+}
+
+bool Editor::bookmark_on_line(int line) const
+{
+  if (line < 1 || line > line_count())
+    return false;
+  const auto marks = send(SCI_MARKERGET, static_cast<std::uintptr_t>(line - 1), 0);
+  return (marks & kBookmarkMask) != 0;
+}
+
+bool Editor::goto_next_bookmark()
+{
+  const int line = line_of(send(SCI_GETCURRENTPOS, 0, 0));
+  int next =
+      static_cast<int>(send(SCI_MARKERNEXT, static_cast<std::uintptr_t>(line + 1), kBookmarkMask));
+  if (next < 0)
+    next = static_cast<int>(send(SCI_MARKERNEXT, 0, kBookmarkMask));
+  if (next < 0)
+    return false;
+  send(SCI_GOTOLINE, static_cast<std::uintptr_t>(next), 0);
+  match_braces();
+  return true;
+}
+
+bool Editor::goto_previous_bookmark()
+{
+  const int line = line_of(send(SCI_GETCURRENTPOS, 0, 0));
+  int prev = -1;
+  if (line > 0)
+    prev = static_cast<int>(
+        send(SCI_MARKERPREVIOUS, static_cast<std::uintptr_t>(line - 1), kBookmarkMask));
+  if (prev < 0)
+    prev = static_cast<int>(send(SCI_MARKERPREVIOUS,
+                                 static_cast<std::uintptr_t>(std::max(0, line_count() - 1)),
+                                 kBookmarkMask));
+  if (prev < 0)
+    return false;
+  send(SCI_GOTOLINE, static_cast<std::uintptr_t>(prev), 0);
+  match_braces();
+  return true;
+}
+
+int Editor::brace_here() const
+{
+  return brace_at_;
+}
+
+int Editor::brace_match() const
+{
+  return brace_other_;
+}
+
 void Editor::setup()
 {
   send(SCI_SETCODEPAGE, SC_CP_UTF8, 0);
@@ -152,8 +436,26 @@ void Editor::setup()
   send(SCI_STYLESETFONT, STYLE_DEFAULT, reinterpret_cast<std::intptr_t>("Monospace"));
   send(SCI_STYLESETSIZE, STYLE_DEFAULT, 10);
   send(SCI_STYLECLEARALL, 0, 0);
-  for (std::uintptr_t margin = 0; margin < 5; ++margin)
+
+  send(SCI_SETMARGINTYPEN, 0, SC_MARGIN_SYMBOL);
+  send(SCI_SETMARGINWIDTHN, 0, 16);
+  send(SCI_SETMARGINMASKN, 0, kBookmarkMask);
+  send(SCI_SETMARGINSENSITIVEN, 0, 1);
+  send(SCI_MARKERDEFINE, kBookmark, SC_MARK_BOOKMARK);
+  send(SCI_MARKERSETBACK, kBookmark, 0xC06020);
+
+  send(SCI_SETMARGINTYPEN, 1, SC_MARGIN_NUMBER);
+  send(SCI_SETMARGINMASKN, 1, 0);
+  send(SCI_SETMARGINSENSITIVEN, 1, 0);
+  fit_line_margin();
+  for (std::uintptr_t margin = 2; margin < 5; ++margin) {
     send(SCI_SETMARGINWIDTHN, margin, 0);
+    send(SCI_SETMARGINSENSITIVEN, margin, 0);
+  }
+
+  send(SCI_SETEDGECOLUMN, 80, 0);
+  send(SCI_SETEDGEMODE, EDGE_LINE, 0);
+  send(SCI_SETEDGECOLOUR, 0xC0C0C0, 0);
 
   const auto drop = [this](unsigned key, unsigned mods) {
     send(SCI_CLEARCMDKEY,
@@ -177,6 +479,109 @@ void Editor::note_activity()
   on_change_();
 }
 
+void Editor::fit_line_margin()
+{
+  int lines = line_count();
+  if (lines < 1)
+    lines = 1;
+  int digits = 1;
+  for (int value = lines; value >= 10; value /= 10)
+    ++digits;
+  const std::string sample(static_cast<std::size_t>(digits + 1), '9');
+  int width = static_cast<int>(
+      send(SCI_TEXTWIDTH, STYLE_LINENUMBER, reinterpret_cast<std::intptr_t>(sample.c_str())));
+  if (width <= 0)
+    width = (digits + 1) * 8;
+  send(SCI_SETMARGINWIDTHN, 1, width);
+}
+
+void Editor::match_braces()
+{
+  if (bracing_ || loading_ || sci_ == nullptr)
+    return;
+  bracing_ = true;
+  const auto caret = send(SCI_GETCURRENTPOS, 0, 0);
+  int here = -1;
+  if (caret > 0 &&
+      is_brace(static_cast<int>(send(SCI_GETCHARAT, static_cast<std::uintptr_t>(caret - 1), 0))))
+    here = static_cast<int>(caret - 1);
+  else if (is_brace(static_cast<int>(send(SCI_GETCHARAT, static_cast<std::uintptr_t>(caret), 0))))
+    here = static_cast<int>(caret);
+  brace_at_ = here;
+  if (here < 0) {
+    brace_other_ = -1;
+    send(SCI_BRACEHIGHLIGHT, static_cast<std::uintptr_t>(-1), static_cast<std::intptr_t>(-1));
+  } else {
+    const auto other = send(SCI_BRACEMATCH, static_cast<std::uintptr_t>(here), 0);
+    brace_other_ = static_cast<int>(other);
+    if (other < 0)
+      send(SCI_BRACEBADLIGHT, static_cast<std::uintptr_t>(here), 0);
+    else
+      send(SCI_BRACEHIGHLIGHT, static_cast<std::uintptr_t>(here), other);
+  }
+  bracing_ = false;
+}
+
+void Editor::bind_shift_keys(bool column)
+{
+  const auto bind = [this](unsigned key, unsigned command) {
+    send(SCI_ASSIGNCMDKEY,
+         static_cast<std::uintptr_t>(key) | (static_cast<std::uintptr_t>(SCMOD_SHIFT) << 16),
+         static_cast<std::intptr_t>(command));
+  };
+  if (column) {
+    bind(SCK_LEFT, SCI_CHARLEFTRECTEXTEND);
+    bind(SCK_RIGHT, SCI_CHARRIGHTRECTEXTEND);
+    bind(SCK_UP, SCI_LINEUPRECTEXTEND);
+    bind(SCK_DOWN, SCI_LINEDOWNRECTEXTEND);
+    bind(SCK_HOME, SCI_VCHOMERECTEXTEND);
+    bind(SCK_END, SCI_LINEENDRECTEXTEND);
+    bind(SCK_PRIOR, SCI_PAGEUPRECTEXTEND);
+    bind(SCK_NEXT, SCI_PAGEDOWNRECTEXTEND);
+    return;
+  }
+  bind(SCK_LEFT, SCI_CHARLEFTEXTEND);
+  bind(SCK_RIGHT, SCI_CHARRIGHTEXTEND);
+  bind(SCK_UP, SCI_LINEUPEXTEND);
+  bind(SCK_DOWN, SCI_LINEDOWNEXTEND);
+  bind(SCK_HOME, SCI_VCHOMEEXTEND);
+  bind(SCK_END, SCI_LINEENDEXTEND);
+  bind(SCK_PRIOR, SCI_PAGEUPEXTEND);
+  bind(SCK_NEXT, SCI_PAGEDOWNEXTEND);
+}
+
+void Editor::toggle_bookmark_at(std::intptr_t pos)
+{
+  const auto line = static_cast<std::uintptr_t>(line_of(pos));
+  const auto marks = send(SCI_MARKERGET, line, 0);
+  if ((marks & kBookmarkMask) != 0)
+    send(SCI_MARKERDELETE, line, kBookmark);
+  else
+    send(SCI_MARKERADD, line, kBookmark);
+}
+
+int Editor::line_of(std::intptr_t pos) const
+{
+  if (pos < 0)
+    pos = 0;
+  return static_cast<int>(send(SCI_LINEFROMPOSITION, static_cast<std::uintptr_t>(pos), 0));
+}
+
+int Editor::position_of_line(int line) const
+{
+  return static_cast<int>(send(SCI_POSITIONFROMLINE, static_cast<std::uintptr_t>(line), 0));
+}
+
+int Editor::end_of_line(int line) const
+{
+  return static_cast<int>(send(SCI_GETLINEENDPOSITION, static_cast<std::uintptr_t>(line), 0));
+}
+
+bool Editor::selection_matches(const std::string& query, bool match_case) const
+{
+  return same_text(selection_text(), query, match_case);
+}
+
 std::intptr_t Editor::send(unsigned message, std::uintptr_t wparam, std::intptr_t lparam) const
 {
   if (sci_ == nullptr)
@@ -188,11 +593,27 @@ void Editor::notify_cb(void*, int, void* note, void* data)
 {
   if (note == nullptr || data == nullptr)
     return;
+  auto* editor = static_cast<Editor*>(data);
   const auto* scn = static_cast<const SCNotification*>(note);
   const unsigned code = scn->nmhdr.code;
-  if (code != SCN_SAVEPOINTREACHED && code != SCN_SAVEPOINTLEFT && code != SCN_MODIFIED)
+  if (editor->loading_) {
+    if (code == SCN_MODIFIED && scn->linesAdded != 0)
+      editor->fit_line_margin();
     return;
-  static_cast<Editor*>(data)->note_activity();
+  }
+  if (code == SCN_UPDATEUI) {
+    editor->match_braces();
+    return;
+  }
+  if (code == SCN_MARGINCLICK) {
+    if (scn->margin == 0)
+      editor->toggle_bookmark_at(scn->position);
+    return;
+  }
+  if (code == SCN_MODIFIED && scn->linesAdded != 0)
+    editor->fit_line_margin();
+  if (code == SCN_SAVEPOINTREACHED || code == SCN_SAVEPOINTLEFT || code == SCN_MODIFIED)
+    editor->note_activity();
 }
 
 }  // namespace codeit
