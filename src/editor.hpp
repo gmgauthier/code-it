@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "language.hpp"
 #include "text_file.hpp"
 
 #include <gtkmm.h>
@@ -67,8 +68,13 @@ class Editor {
   int brace_here() const;
   int brace_match() const;
 
+  void set_language(Language language);
+  Language language() const;
+  int style_at(int pos) const;
+
  private:
   void setup();
+  void restyle();
   void note_activity();
   void fit_line_margin();
   void match_braces();
@@ -86,7 +92,9 @@ class Editor {
   std::function<void()> on_change_;
   bool loading_ = false;
   bool bracing_ = false;
+  bool styling_ = false;
   bool column_ = false;
+  Language language_ = Language::Plain;
   int brace_at_ = -1;
   int brace_other_ = -1;
 };

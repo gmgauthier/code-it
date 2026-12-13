@@ -2,6 +2,8 @@
 
 #include "editor.hpp"
 
+#include "highlight.hpp"
+
 #include "Scintilla.h"
 
 #define GTK
@@ -92,6 +94,7 @@ void Editor::load(const std::string& utf8, LineEnding ending)
   loading_ = false;
   fit_line_margin();
   match_braces();
+  restyle();
 }
 
 std::string Editor::text() const
@@ -429,6 +432,24 @@ int Editor::brace_match() const
   return brace_other_;
 }
 
+void Editor::set_language(Language language)
+{
+  language_ = language;
+  restyle();
+}
+
+Language Editor::language() const
+{
+  return language_;
+}
+
+int Editor::style_at(int pos) const
+{
+  if (pos < 0)
+    return static_cast<int>(kStyleDefault);
+  return static_cast<int>(send(SCI_GETSTYLEAT, static_cast<std::uintptr_t>(pos), 0));
+}
+
 void Editor::setup()
 {
   send(SCI_SETCODEPAGE, SC_CP_UTF8, 0);
@@ -436,6 +457,18 @@ void Editor::setup()
   send(SCI_STYLESETFONT, STYLE_DEFAULT, reinterpret_cast<std::intptr_t>("Monospace"));
   send(SCI_STYLESETSIZE, STYLE_DEFAULT, 10);
   send(SCI_STYLECLEARALL, 0, 0);
+  const auto colour = [this](unsigned style, int fore, bool bold) {
+    send(SCI_STYLESETFORE, style, fore);
+    if (bold)
+      send(SCI_STYLESETBOLD, style, 1);
+  };
+  colour(kStyleComment, 0x008000, false);
+  colour(kStyleString, 0x1515A3, false);
+  colour(kStyleKeyword, 0x800000, true);
+  colour(kStyleNumber, 0x008080, false);
+  colour(kStylePreprocessor, 0x800080, false);
+  colour(kStyleHeading, 0x000080, true);
+  colour(kStyleCode, 0x404040, false);
 
   send(SCI_SETMARGINTYPEN, 0, SC_MARGIN_SYMBOL);
   send(SCI_SETMARGINWIDTHN, 0, 16);
@@ -470,6 +503,20 @@ void Editor::setup()
   drop(static_cast<unsigned>('Z'), SCMOD_CTRL | SCMOD_SHIFT);
   drop(SCK_DELETE, 0);
   drop(SCK_DELETE, SCMOD_SHIFT);
+}
+
+void Editor::restyle()
+{
+  if (styling_ || sci_ == nullptr)
+    return;
+  styling_ = true;
+  const std::string body = text();
+  const std::vector<unsigned char> styles = highlight(language_, body);
+  if (!styles.empty()) {
+    send(SCI_STARTSTYLING, 0, 0);
+    send(SCI_SETSTYLINGEX, styles.size(), reinterpret_cast<std::intptr_t>(styles.data()));
+  }
+  styling_ = false;
 }
 
 void Editor::note_activity()
@@ -610,10 +657,19 @@ void Editor::notify_cb(void*, int, void* note, void* data)
       editor->toggle_bookmark_at(scn->position);
     return;
   }
-  if (code == SCN_MODIFIED && scn->linesAdded != 0)
-    editor->fit_line_margin();
-  if (code == SCN_SAVEPOINTREACHED || code == SCN_SAVEPOINTLEFT || code == SCN_MODIFIED)
+  if (code == SCN_SAVEPOINTREACHED || code == SCN_SAVEPOINTLEFT) {
     editor->note_activity();
+    return;
+  }
+  if (code == SCN_MODIFIED) {
+    if (scn->linesAdded != 0)
+      editor->fit_line_margin();
+    const int mod = scn->modificationType;
+    if (!editor->styling_ && (mod & (SC_MOD_INSERTTEXT | SC_MOD_DELETETEXT)) != 0)
+      editor->restyle();
+    if (!editor->styling_)
+      editor->note_activity();
+  }
 }
 
 }  // namespace codeit

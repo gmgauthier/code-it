@@ -9,7 +9,7 @@ License: The Unlicense (`UNLICENSE`)
 
 ## Status (2026-12-13)
 
-**M2 — Edit.** Line numbers, go to line, find and replace, find in files, column select, brace match, bookmarks, and a column guide at 80. Scintilla 5.7.0 is the editor. The library is compiled as C++20; the application stays C++17 and uses the C API. No release yet. 1.0 is M0 through M5. Tag `v1.0.0` at M5. Live with that release before 2.0.
+**M3 — Language.** Syntax for C89, C++, Make, and Markdown. Clips. A symbol list and jump to a definition the scan knows. Scintilla 5.7.0 is the editor. The library is compiled as C++20; the application stays C++17 and uses the C API. No release yet. 1.0 is M0 through M5. Tag `v1.0.0` at M5. Live with that release before 2.0.
 
 ## 1. Locked decisions
 
@@ -144,7 +144,15 @@ Line numbers in the margin. Go to Line… moves to that line. A line that is not
 
 ### M3 — Language
 
-Syntax for C89, C++, Make, and Markdown. Clips live under `~/.config/code-it/clips`. The symbol list works from a built-in scan. Universal Ctags is used when it is installed and is not required. C89 highlighting is the highlighter. The three size models wait for 4.0.
+The status bar names the language: Plain, C89, C++, Make, or Markdown. The name comes from the path. `.c` and `.h` are C89. `.cpp`, `.cc`, `.cxx`, `.hh`, `.hpp`, `.hxx`, and `.C` are C++. `Makefile`, `makefile`, `GNUmakefile`, and `.mk` are Make. `.md` and `.markdown` are Markdown. Anything else, including an untitled buffer, is Plain. There is no language menu in 1.0.
+
+Highlighting is an in-process pass. Comments, strings, keywords, numbers, preprocessor lines, headings, and code spans each have a colour. C89 and C++ share a scan. `//` is a comment in both. A `#` with only whitespace before it paints that line, and a `\` continues the line. Make paints a tabbed recipe as code, `#` as a comment, a directive as a keyword, text before a rule `:` as a heading, and `$(...)` as a preprocessor span. `:=` is not a rule. Markdown paints an ATX heading, a fence, and inline backticks.
+
+Clips are UTF-8 files in `~/.config/code-it/clips`. The list shows the file name. A name that starts with `.` is hidden. Choosing a clip inserts it at the caret. A missing clip says "That clip is missing." The list refreshes when the Clips page is shown.
+
+The Symbols page lists a name, a kind, and a line. Choosing a row jumps to that line. The built-in scan reads the highlight styles, so a name inside a comment or a string is not listed. C and C++ contribute a function, a `#define` macro, and the name after `struct`, `enum`, `union`, `class`, or `namespace`. A declaration that ends in `;` is not a function. Make contributes the first word of a target. Markdown contributes the heading text. Universal Ctags is used when it is on `PATH`, the buffer has a path, and the buffer is unmodified. A missing `ctags`, or output that is not tags, falls back to the scan. The three size models wait for 4.0.
+
+Headless test `m3-language`. The window test `m3-window` runs under `xvfb-run`.
 
 **Done when** the M3 line in the table is true.
 
