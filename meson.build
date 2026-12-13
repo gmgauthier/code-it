@@ -1,6 +1,7 @@
 project(
   'code-it',
   'cpp',
+  'c',
   version: '0.1.0',
   license: 'Unlicense',
   meson_version: '>=0.56',
@@ -13,6 +14,66 @@ project(
 
 gtkmm = dependency('gtkmm-3.0')
 glibmm = dependency('glibmm-2.4')
+gtk = dependency('gtk+-3.0')
+gmodule = dependency('gmodule-2.0')
+
+# Scintilla 5.7 is C++20. The application stays C++17 and uses the C API.
+sci_inc = include_directories(
+  'third_party/scintilla/include',
+  'third_party/scintilla/src',
+  'third_party/scintilla/gtk',
+)
+sci_args = ['-DGTK', '-DNDEBUG', '-w']
+scintilla = static_library(
+  'scintilla',
+  'third_party/scintilla/src/AutoComplete.cxx',
+  'third_party/scintilla/src/CallTip.cxx',
+  'third_party/scintilla/src/CaseConvert.cxx',
+  'third_party/scintilla/src/CaseFolder.cxx',
+  'third_party/scintilla/src/CellBuffer.cxx',
+  'third_party/scintilla/src/ChangeHistory.cxx',
+  'third_party/scintilla/src/CharacterCategoryMap.cxx',
+  'third_party/scintilla/src/CharacterType.cxx',
+  'third_party/scintilla/src/CharClassify.cxx',
+  'third_party/scintilla/src/ContractionState.cxx',
+  'third_party/scintilla/src/DBCS.cxx',
+  'third_party/scintilla/src/Decoration.cxx',
+  'third_party/scintilla/src/Document.cxx',
+  'third_party/scintilla/src/EditModel.cxx',
+  'third_party/scintilla/src/Editor.cxx',
+  'third_party/scintilla/src/EditView.cxx',
+  'third_party/scintilla/src/Geometry.cxx',
+  'third_party/scintilla/src/Indicator.cxx',
+  'third_party/scintilla/src/KeyMap.cxx',
+  'third_party/scintilla/src/LineMarker.cxx',
+  'third_party/scintilla/src/MarginView.cxx',
+  'third_party/scintilla/src/PerLine.cxx',
+  'third_party/scintilla/src/PositionCache.cxx',
+  'third_party/scintilla/src/RESearch.cxx',
+  'third_party/scintilla/src/RunStyles.cxx',
+  'third_party/scintilla/src/ScintillaBase.cxx',
+  'third_party/scintilla/src/Selection.cxx',
+  'third_party/scintilla/src/Style.cxx',
+  'third_party/scintilla/src/UndoHistory.cxx',
+  'third_party/scintilla/src/UniConversion.cxx',
+  'third_party/scintilla/src/UniqueString.cxx',
+  'third_party/scintilla/src/ViewStyle.cxx',
+  'third_party/scintilla/src/XPM.cxx',
+  'third_party/scintilla/gtk/PlatGTK.cxx',
+  'third_party/scintilla/gtk/ScintillaGTK.cxx',
+  'third_party/scintilla/gtk/ScintillaGTKAccessible.cxx',
+  'third_party/scintilla/gtk/scintilla-marshal.c',
+  include_directories: sci_inc,
+  dependencies: [gtk, gmodule],
+  cpp_args: sci_args,
+  c_args: sci_args,
+  override_options: ['cpp_std=c++20', 'warning_level=0'],
+)
+scintilla_dep = declare_dependency(
+  link_with: scintilla,
+  include_directories: sci_inc,
+  dependencies: [gtk, gmodule],
+)
 
 conf = configuration_data()
 conf.set_quoted('VERSION', meson.project_version())
@@ -32,8 +93,10 @@ executable(
   'src/main_window.cpp',
   'src/about_dialog.cpp',
   'src/settings.cpp',
+  'src/text_file.cpp',
+  'src/editor.cpp',
   include_directories: inc,
-  dependencies: [gtkmm],
+  dependencies: [gtkmm, scintilla_dep],
   install: true,
   install_dir: get_option('bindir'),
 )
@@ -46,3 +109,11 @@ m0_settings = executable(
   dependencies: [glibmm],
 )
 test('m0-settings', m0_settings)
+
+m1_text = executable(
+  'code-it-m1-text-file',
+  'tests/test_text_file.cpp',
+  'src/text_file.cpp',
+  include_directories: include_directories('src', 'tests'),
+)
+test('m1-text-file', m1_text)

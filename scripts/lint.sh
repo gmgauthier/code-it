@@ -93,11 +93,14 @@ fi
 # Always check-only. unknownMacro: VERSION/APP_ID live in generated config.hpp.
 if ! cppcheck --enable=warning --std=c++17 --language=c++ \
     --error-exitcode=1 --inline-suppr --quiet \
+    -I third_party/scintilla/include \
+    -DGTK \
     --suppress=missingIncludeSystem \
     --suppress=unusedFunction \
     --suppress=unmatchedSuppression \
     --suppress=unknownMacro \
     --suppress=normalCheckLevelMaxBranches \
+    --suppress='*:third_party/*' \
     src; then
   echo "lint: cppcheck failed" >&2
   status=1

@@ -8,8 +8,10 @@
 
 #include <sys/stat.h>
 
+#include <algorithm>
 #include <exception>
 #include <string>
+#include <vector>
 
 namespace codeit {
 namespace {
@@ -17,6 +19,7 @@ namespace {
 const char* kGroup = "code-it";
 const int kDefaultWidth = 960;
 const int kDefaultHeight = 700;
+const std::size_t kRecentMax = 8;
 
 std::string config_dir()
 {
@@ -71,6 +74,8 @@ void Settings::load(const std::string& path)
   have_size = false;
   width = kDefaultWidth;
   height = kDefaultHeight;
+  recent.clear();
+  last_dir.clear();
 
   Glib::KeyFile kf;
   try {
@@ -89,6 +94,23 @@ void Settings::load(const std::string& path)
     width = wide;
     height = high;
   }
+
+  try {
+    if (kf.has_key(kGroup, "recent")) {
+      for (const auto& item : kf.get_string_list(kGroup, "recent")) {
+        const std::string entry = item;
+        if (entry.empty())
+          continue;
+        if (std::find(recent.begin(), recent.end(), entry) != recent.end())
+          continue;
+        recent.push_back(entry);
+        if (recent.size() == kRecentMax)
+          break;
+      }
+    }
+  } catch (const Glib::Error&) {
+  }
+  last_dir = get_str(kf, "last-dir");
 }
 
 void Settings::save(const std::string& path) const
@@ -105,6 +127,15 @@ void Settings::save(const std::string& path) const
     kf.set_string(kGroup, "window-width", "");
     kf.set_string(kGroup, "window-height", "");
   }
+  if (!recent.empty()) {
+    std::vector<Glib::ustring> list;
+    list.reserve(recent.size());
+    for (const auto& entry : recent)
+      list.emplace_back(entry);
+    kf.set_string_list(kGroup, "recent", list);
+  }
+  if (!last_dir.empty())
+    kf.set_string(kGroup, "last-dir", last_dir);
 
   try {
     kf.save_to_file(file);
@@ -112,6 +143,24 @@ void Settings::save(const std::string& path) const
       ::chmod(file.c_str(), 0600);
   } catch (const Glib::Error&) {
   }
+}
+
+void Settings::note_file(const std::string& path)
+{
+  if (path.empty())
+    return;
+  recent.erase(std::remove(recent.begin(), recent.end(), path), recent.end());
+  recent.insert(recent.begin(), path);
+  if (recent.size() > kRecentMax)
+    recent.resize(kRecentMax);
+  const std::string dir = Glib::path_get_dirname(path);
+  if (!dir.empty() && dir != ".")
+    last_dir = dir;
+}
+
+void Settings::forget_file(const std::string& path)
+{
+  recent.erase(std::remove(recent.begin(), recent.end(), path), recent.end());
 }
 
 }  // namespace codeit

@@ -9,7 +9,7 @@ License: The Unlicense (`UNLICENSE`)
 
 ## Status (2026-12-13)
 
-**M0 — Window.** The empty chrome is in the tree: menus, toolbar, three panes, status bar, About, and a remembered window size. The editor pane is an empty monospace view. Scintilla replaces that view in M1. No release yet. 1.0 is M0 through M5. Tag `v1.0.0` at M5. Live with that release before 2.0.
+**M1 — File.** Scintilla 5.7.0 is the editor. The library is compiled as C++20; the application stays C++17 and uses the C API. New, Open, Save, Save As, tabs, and undo are in. A dirty buffer adds a trailing `*`. Recent files, UTF-8 and Latin-1, and the line ending read from the file are in. No release yet. 1.0 is M0 through M5. Tag `v1.0.0` at M5. Live with that release before 2.0.
 
 ## 1. Locked decisions
 
@@ -19,7 +19,7 @@ License: The Unlicense (`UNLICENSE`)
 | Name | Code-It. Binary `code-it` |
 | Suite | An LCOS guest. Retro-Office stays Write-It, Count-It, Show-It, and Pay-It |
 | Toolkit | C++17, gtkmm-3.0, GTK3 CSS, Meson (`warning_level=2`) |
-| Editor | Scintilla, vendored, its license notice kept. M0 uses an empty monospace view. M1 swaps in Scintilla |
+| Editor | Scintilla 5.7.0, vendored, its license notice kept. The library is C++20. The application stays C++17 and uses the C API |
 | Look | One decorated window. Clearlooks-Phenix draws the controls. The window manager draws the title bar |
 | Modes | Traditional in 1.0. 8-bit and 16-bit are later majors. The status bar names both the mode and the machine |
 | 8-bit default | Atari. New files use ATASCII and end lines with `$9B` |
@@ -98,6 +98,8 @@ Mnemonics: **F**ile, **E**dit, **S**earch, **V**iew, **P**roject, **T**ools, **H
 
 M0 keys: `window-width`, `window-height`.
 
+M1 keys: `recent` (up to eight paths, newest first) and `last-dir`. A new file is UTF-8 with LF. The menu shows the file name. The tooltip is the full path.
+
 ## 5. Work plan
 
 1.0 is M0 through M5, in this order. The next milestone starts when the current done line is true. M5 tags `v1.0.0`. There is no mode switch in 1.0. The language on a buffer, the diagnostic list, and the tool runner are the seams 2.0 and 3.0 reuse.
@@ -115,6 +117,8 @@ Each milestone is a branch `feature/mN-short-name` from `master`. M1 through M4 
 
 ### M0 — Window
 
+Shipped. M1 replaces the empty editor view.
+
 The Meson tree, `scripts/lint.sh`, and the gtkmm window. No file on disk.
 
 - Menus in the order above. Editing commands are insensitive. Exit quits. About opens.
@@ -128,7 +132,7 @@ The Meson tree, `scripts/lint.sh`, and the gtkmm window. No file on disk.
 
 ### M1 — File
 
-Scintilla replaces the empty view. New, Open, Save, and Save As. Tabs. Undo. Dirty state is a trailing `*`. Closing a dirty buffer asks Save, Don't Save, Cancel. Recent files, up to eight, tooltip the full path. A missing file says "That file is missing." UTF-8 and Latin-1. CR, LF, and CRLF stay as they were read.
+Scintilla 5.7.0 replaces the empty view. The library is compiled as C++20. The application stays C++17 and uses the C API. New, Open, Save, and Save As. Tabs. Undo. Dirty state is a trailing `*`. Closing a dirty buffer asks Save, Don't Save, Cancel, and Save is the default. Recent files, up to eight, show the file name. The tooltip is the full path. A missing file says "That file is missing." UTF-8 and Latin-1. CR, LF, and CRLF stay as they were read. A new file is UTF-8 with LF. Line-number margins stay at width 0 until M2. Closing the last tab opens a new untitled file. Quitting asks about each dirty buffer.
 
 **Done when** the M1 line in the table is true. A headless test round-trips a buffer's bytes and its line ending.
 
