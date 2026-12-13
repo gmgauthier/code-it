@@ -12,7 +12,7 @@ Lunduke-Notepad remains the plain-text editor. Code-It opens when the file is a 
 
 ## Status
 
-**M3 — Language.** Syntax for C89, C++, Make, and Markdown, clips, and a symbol list. No release yet. The specification and the milestone plan are in [DEVELOPMENT.md](DEVELOPMENT.md). 1.0 finishes at `v1.0.0`.
+**M4 — Project.** Open a folder, read its `code-it.ini`, and jump from a tool's output to `file:line`. No release yet. The specification and the milestone plan are in [DEVELOPMENT.md](DEVELOPMENT.md). 1.0 finishes at `v1.0.0`.
 
 | Doc | What |
 |---|---|

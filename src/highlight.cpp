@@ -519,6 +519,9 @@ std::vector<unsigned char> highlight_markdown(const std::string& text)
 
 }  // namespace
 
+bool try_highlight_source(Language language, const std::string& text,
+                          std::vector<unsigned char>& styles);
+
 std::vector<unsigned char> highlight(Language language, const std::string& text)
 {
   if (language == Language::C89)
@@ -529,6 +532,9 @@ std::vector<unsigned char> highlight(Language language, const std::string& text)
     return highlight_make(text);
   if (language == Language::Markdown)
     return highlight_markdown(text);
+  std::vector<unsigned char> styles;
+  if (try_highlight_source(language, text, styles))
+    return styles;
   return highlight_plain(text);
 }
 

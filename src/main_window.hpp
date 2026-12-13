@@ -5,6 +5,7 @@
 #include "clips.hpp"
 #include "editor.hpp"
 #include "find_files.hpp"
+#include "project.hpp"
 #include "settings.hpp"
 #include "symbols.hpp"
 
@@ -45,7 +46,6 @@ class MainWindow : public Gtk::Window {
   Gtk::ToolButton* add_tool(const char* icon, const char* tip, const sigc::slot<void()>& slot,
                             bool sensitive);
   void add_separator();
-  Gtk::Widget* blank_page();
   void place_panes();
   void remember_size();
   void save_size();
@@ -84,6 +84,17 @@ class MainWindow : public Gtk::Window {
   void set_status(const Glib::ustring& message);
   std::string suggest_folder();
   void open_path(const std::string& path);
+  void on_open_folder();
+  void open_folder(const std::string& path);
+  void close_project();
+  void on_build();
+  void run_tool(const std::string& name);
+  void run_project_tool(const std::string& command, const std::string& directory,
+                        const std::string& pattern);
+  void fill_files(const std::vector<ProjectNode>& nodes, const Gtk::TreeModel::iterator& parent);
+  void rebuild_tools();
+  void clear_tool_items();
+  void open_note(const std::string& path, int line);
   void add_buffer(const TextFile& file, const std::string& path, const std::string& name);
   void close_id(int id);
   void close_at(int index);
@@ -109,8 +120,12 @@ class MainWindow : public Gtk::Window {
     FileColumns()
     {
       add(name);
+      add(path);
+      add(directory);
     }
     Gtk::TreeModelColumn<Glib::ustring> name;
+    Gtk::TreeModelColumn<Glib::ustring> path;
+    Gtk::TreeModelColumn<bool> directory;
   };
 
   class HitColumns : public Gtk::TreeModel::ColumnRecord {
@@ -163,13 +178,15 @@ class MainWindow : public Gtk::Window {
   Gtk::Paned edit_split_{Gtk::ORIENTATION_VERTICAL};
   Gtk::ScrolledWindow file_scroll_;
   FileColumns file_columns_;
-  Glib::RefPtr<Gtk::ListStore> files_;
+  Glib::RefPtr<Gtk::TreeStore> files_;
   Gtk::TreeView file_list_;
   Gtk::Notebook editor_book_;
   Gtk::Notebook utility_;
   HitColumns hit_columns_;
   Glib::RefPtr<Gtk::ListStore> hits_;
   Gtk::TreeView hit_list_;
+  Glib::RefPtr<Gtk::ListStore> notes_;
+  Gtk::TreeView note_list_;
   Gtk::Separator status_rule_{Gtk::ORIENTATION_HORIZONTAL};
   Gtk::Box status_{Gtk::ORIENTATION_HORIZONTAL, 0};
   Gtk::Label ready_;
@@ -206,6 +223,15 @@ class MainWindow : public Gtk::Window {
   Gtk::ToolButton* paste_tool_ = nullptr;
   Gtk::ToolButton* undo_tool_ = nullptr;
   Gtk::ToolButton* redo_tool_ = nullptr;
+  Gtk::ToolButton* build_tool_ = nullptr;
+  Gtk::Menu* tools_menu_ = nullptr;
+  Gtk::MenuItem* open_folder_item_ = nullptr;
+  Gtk::MenuItem* close_project_item_ = nullptr;
+  Gtk::MenuItem* build_item_ = nullptr;
+  Gtk::MenuItem* options_item_ = nullptr;
+  std::vector<Gtk::MenuItem*> tool_items_;
+  std::string project_root_;
+  ProjectFile project_;
   std::unique_ptr<Gtk::Dialog> find_dialog_;
   Gtk::Entry* find_entry_ = nullptr;
   Gtk::Entry* replace_entry_ = nullptr;

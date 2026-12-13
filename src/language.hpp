@@ -6,7 +6,35 @@
 
 namespace codeit {
 
-enum class Language { Plain, C89, Cpp, Make, Markdown };
+enum class Language {
+  Plain,
+  C89,
+  Cpp,
+  Make,
+  Markdown,
+  Python,
+  JavaScript,
+  TypeScript,
+  Ruby,
+  CSharp,
+  Java,
+  Go,
+  Rust,
+  Php,
+  Kotlin,
+  Swift,
+  Dart,
+  Lua,
+  Perl,
+  Shell,
+  Sql,
+  Html,
+  Css,
+  Json,
+  Xml,
+  Yaml,
+  Toml
+};
 
 const char* language_name(Language language);
 Language language_from_path(const std::string& path);

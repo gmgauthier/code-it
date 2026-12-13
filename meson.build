@@ -98,8 +98,10 @@ executable(
   'src/find_files.cpp',
   'src/language.cpp',
   'src/highlight.cpp',
+  'src/source_highlight.cpp',
   'src/symbols.cpp',
   'src/clips.cpp',
+  'src/project.cpp',
   include_directories: inc,
   dependencies: [gtkmm, scintilla_dep],
   install: true,
@@ -142,8 +144,10 @@ m2_window = executable(
   'src/find_files.cpp',
   'src/language.cpp',
   'src/highlight.cpp',
+  'src/source_highlight.cpp',
   'src/symbols.cpp',
   'src/clips.cpp',
+  'src/project.cpp',
   include_directories: inc,
   dependencies: [gtkmm, glibmm, scintilla_dep],
 )
@@ -161,6 +165,7 @@ m3_language = executable(
   'tests/test_m3_language.cpp',
   'src/language.cpp',
   'src/highlight.cpp',
+  'src/source_highlight.cpp',
   'src/symbols.cpp',
   'src/clips.cpp',
   include_directories: include_directories('src', 'tests'),
@@ -178,8 +183,10 @@ m3_window = executable(
   'src/find_files.cpp',
   'src/language.cpp',
   'src/highlight.cpp',
+  'src/source_highlight.cpp',
   'src/symbols.cpp',
   'src/clips.cpp',
+  'src/project.cpp',
   include_directories: inc,
   dependencies: [gtkmm, glibmm, scintilla_dep],
 )
@@ -188,5 +195,40 @@ test(
   xvfb,
   args: ['-a', m3_window.full_path()],
   depends: m3_window,
+  timeout: 60,
+)
+
+m4_project = executable(
+  'code-it-m4-project',
+  'tests/test_m4_project.cpp',
+  'src/project.cpp',
+  include_directories: include_directories('src', 'tests'),
+  dependencies: [glibmm],
+)
+test('m4-project', m4_project)
+
+m4_window = executable(
+  'code-it-m4-window',
+  'tests/test_m4_window.cpp',
+  'src/main_window.cpp',
+  'src/about_dialog.cpp',
+  'src/settings.cpp',
+  'src/text_file.cpp',
+  'src/editor.cpp',
+  'src/find_files.cpp',
+  'src/language.cpp',
+  'src/highlight.cpp',
+  'src/source_highlight.cpp',
+  'src/symbols.cpp',
+  'src/clips.cpp',
+  'src/project.cpp',
+  include_directories: inc,
+  dependencies: [gtkmm, glibmm, scintilla_dep],
+)
+test(
+  'm4-window',
+  xvfb,
+  args: ['-a', m4_window.full_path()],
+  depends: m4_window,
   timeout: 60,
 )
