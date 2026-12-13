@@ -75,7 +75,36 @@ int main()
   CHECK(loaded.have_size);
   CHECK(loaded.width == 1100);
   CHECK(loaded.height == 720);
+  CHECK(loaded.recent.empty());
+  CHECK(loaded.last_dir.empty());
   ::unlink(round.c_str());
+
+  codeit::Settings seeded;
+  seeded.recent.push_back("/tmp/old.txt");
+  seeded.last_dir = "/tmp";
+  seeded.load(temp_path("absent"));
+  CHECK(seeded.recent.empty());
+  CHECK(seeded.last_dir.empty());
+
+  codeit::Settings cap;
+  for (int i = 0; i < 9; ++i)
+    cap.note_file("/tmp/f" + std::to_string(i) + ".txt");
+  CHECK(cap.recent.size() == 8);
+  CHECK(cap.recent.front() == "/tmp/f8.txt");
+  CHECK(cap.recent.back() == "/tmp/f1.txt");
+  CHECK(cap.last_dir == "/tmp");
+  cap.note_file("/tmp/f1.txt");
+  CHECK(cap.recent.size() == 8);
+  CHECK(cap.recent.front() == "/tmp/f1.txt");
+
+  const std::string remembered = temp_path("recent");
+  cap.save(remembered);
+  codeit::Settings again;
+  again.load(remembered);
+  CHECK(again.recent.size() == 8);
+  CHECK(again.recent.front() == "/tmp/f1.txt");
+  CHECK(again.last_dir == "/tmp");
+  ::unlink(remembered.c_str());
 
   return suite_test::done("m0-settings");
 }

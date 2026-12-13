@@ -12,7 +12,7 @@ Lunduke-Notepad remains the plain-text editor. Code-It opens when the file is a 
 
 ## Status
 
-**M0 — Window.** The empty chrome builds. No release yet. The specification and the milestone plan are in [DEVELOPMENT.md](DEVELOPMENT.md). 1.0 finishes at `v1.0.0`.
+**M1 — File.** Scintilla is the editor. New, Open, Save, tabs, and undo work. No release yet. The specification and the milestone plan are in [DEVELOPMENT.md](DEVELOPMENT.md). 1.0 finishes at `v1.0.0`.
 
 | Doc | What |
 |---|---|
@@ -33,3 +33,5 @@ PR lint gate: `./scripts/lint.sh` (CI runs this; no `--fix`). Format `src/` loca
 ## License
 
 [The Unlicense](https://unlicense.org). See [UNLICENSE](UNLICENSE).
+
+Scintilla 5.7.0 is vendored in `third_party/scintilla/`. Its terms are in [third_party/scintilla/License.txt](third_party/scintilla/License.txt).

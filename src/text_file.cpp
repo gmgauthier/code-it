@@ -1,0 +1,185 @@
+/* SPDX-License-Identifier: Unlicense */
+
+#include "text_file.hpp"
+
+#include <cstdint>
+#include <string>
+
+namespace codeit {
+namespace {
+
+bool utf8_ok(std::string_view bytes)
+{
+  const auto* p = reinterpret_cast<const unsigned char*>(bytes.data());
+  const auto* end = p + bytes.size();
+  while (p < end) {
+    const unsigned char lead = *p;
+    if (lead <= 0x7F) {
+      ++p;
+      continue;
+    }
+    int need = 0;
+    std::uint32_t cp = 0;
+    if ((lead & 0xE0) == 0xC0) {
+      if (lead < 0xC2)
+        return false;
+      need = 1;
+      cp = lead & 0x1Fu;
+    } else if ((lead & 0xF0) == 0xE0) {
+      need = 2;
+      cp = lead & 0x0Fu;
+    } else if ((lead & 0xF8) == 0xF0) {
+      if (lead > 0xF4)
+        return false;
+      need = 3;
+      cp = lead & 0x07u;
+    } else {
+      return false;
+    }
+    ++p;
+    if (end - p < need)
+      return false;
+    for (int i = 0; i < need; ++i) {
+      if ((p[i] & 0xC0) != 0x80)
+        return false;
+      cp = (cp << 6) | (p[i] & 0x3Fu);
+    }
+    p += need;
+    if (need == 2 && cp < 0x800)
+      return false;
+    if (need == 3 && cp < 0x10000)
+      return false;
+    if (cp >= 0xD800 && cp <= 0xDFFF)
+      return false;
+    if (cp > 0x10FFFF)
+      return false;
+  }
+  return true;
+}
+
+std::string latin1_to_utf8(std::string_view bytes)
+{
+  std::string out;
+  out.reserve(bytes.size());
+  for (char ch : bytes) {
+    const auto c = static_cast<unsigned char>(ch);
+    if (c < 0x80) {
+      out.push_back(static_cast<char>(c));
+    } else {
+      out.push_back(static_cast<char>(0xC0 | (c >> 6)));
+      out.push_back(static_cast<char>(0x80 | (c & 0x3F)));
+    }
+  }
+  return out;
+}
+
+bool append_latin1(std::string& out, std::string_view utf8)
+{
+  const auto* p = reinterpret_cast<const unsigned char*>(utf8.data());
+  const auto* end = p + utf8.size();
+  while (p < end) {
+    const unsigned char lead = *p++;
+    if (lead < 0x80) {
+      out.push_back(static_cast<char>(lead));
+      continue;
+    }
+    int need = 0;
+    std::uint32_t cp = 0;
+    if ((lead & 0xE0) == 0xC0) {
+      need = 1;
+      cp = lead & 0x1Fu;
+    } else if ((lead & 0xF0) == 0xE0) {
+      need = 2;
+      cp = lead & 0x0Fu;
+    } else if ((lead & 0xF8) == 0xF0) {
+      need = 3;
+      cp = lead & 0x07u;
+    } else {
+      return false;
+    }
+    if (end - p < need)
+      return false;
+    for (int i = 0; i < need; ++i) {
+      if ((p[i] & 0xC0) != 0x80)
+        return false;
+      cp = (cp << 6) | (p[i] & 0x3Fu);
+    }
+    p += need;
+    if (cp > 255)
+      return false;
+    out.push_back(static_cast<char>(cp));
+  }
+  return true;
+}
+
+LineEnding detect_ending(std::string_view text)
+{
+  int crlf = 0;
+  int lf = 0;
+  int cr = 0;
+  for (std::size_t i = 0; i < text.size(); ++i) {
+    if (text[i] == '\r') {
+      if (i + 1 < text.size() && text[i + 1] == '\n') {
+        ++crlf;
+        ++i;
+      } else {
+        ++cr;
+      }
+    } else if (text[i] == '\n') {
+      ++lf;
+    }
+  }
+  if (crlf == 0 && lf == 0 && cr == 0)
+    return LineEnding::Lf;
+  if (crlf > lf && crlf > cr)
+    return LineEnding::Crlf;
+  if (lf > crlf && lf > cr)
+    return LineEnding::Lf;
+  if (cr > crlf && cr > lf)
+    return LineEnding::Cr;
+  if (crlf >= lf && crlf >= cr)
+    return LineEnding::Crlf;
+  if (lf >= cr)
+    return LineEnding::Lf;
+  return LineEnding::Cr;
+}
+
+}  // namespace
+
+TextFile TextFile::from_bytes(std::string_view bytes)
+{
+  TextFile file;
+  const bool marked = bytes.size() >= 3 && static_cast<unsigned char>(bytes[0]) == 0xEF &&
+                      static_cast<unsigned char>(bytes[1]) == 0xBB &&
+                      static_cast<unsigned char>(bytes[2]) == 0xBF;
+  if (marked && utf8_ok(bytes.substr(3))) {
+    file.bom = true;
+    file.encoding = Encoding::Utf8;
+    file.text = std::string(bytes.substr(3));
+  } else if (utf8_ok(bytes)) {
+    file.encoding = Encoding::Utf8;
+    file.text = std::string(bytes);
+  } else {
+    file.encoding = Encoding::Latin1;
+    file.text = latin1_to_utf8(bytes);
+  }
+  file.ending = detect_ending(file.text);
+  return file;
+}
+
+bool TextFile::to_bytes(std::string& out) const
+{
+  std::string bytes;
+  if (encoding == Encoding::Latin1) {
+    if (!append_latin1(bytes, text))
+      return false;
+  } else {
+    if (bom)
+      bytes.append("\xEF\xBB\xBF", 3);
+    bytes.append(text);
+  }
+  out = std::move(bytes);
+  return true;
+}
+
+}  // namespace codeit
