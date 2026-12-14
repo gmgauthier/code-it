@@ -70,6 +70,7 @@ class MainWindow : public Gtk::Window {
   void show_mode();
   void on_atari_basic();
   void on_mos6502();
+  void on_action();
   void on_check();
   void on_column_select();
   void on_toggle_bookmark();
@@ -243,6 +244,7 @@ class MainWindow : public Gtk::Window {
   Gtk::MenuItem* check_item_ = nullptr;
   Gtk::MenuItem* atari_basic_item_ = nullptr;
   Gtk::MenuItem* mos6502_item_ = nullptr;
+  Gtk::MenuItem* action_item_ = nullptr;
   Gtk::MenuItem* build_item_ = nullptr;
   Gtk::MenuItem* options_item_ = nullptr;
   std::vector<Gtk::MenuItem*> tool_items_;

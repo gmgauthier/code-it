@@ -3,6 +3,7 @@
 #include "main_window.hpp"
 
 #include "about_dialog.hpp"
+#include "action.hpp"
 #include "atari_basic.hpp"
 #include "highlight.hpp"
 #include "mos6502.hpp"
@@ -254,6 +255,8 @@ void MainWindow::build_menu()
                                sigc::mem_fun(*this, &MainWindow::on_atari_basic), false);
   mos6502_item_ =
       add_item(*language_menu, "650_2", sigc::mem_fun(*this, &MainWindow::on_mos6502), false);
+  action_item_ =
+      add_item(*language_menu, "_Action!", sigc::mem_fun(*this, &MainWindow::on_action), false);
   add_menu("_Language", *language_menu);
 
   auto* project = Gtk::manage(new Gtk::Menu());
@@ -955,13 +958,16 @@ void MainWindow::refresh_actions()
     language_label_.set_text("Plain");
   }
   const bool can_check =
-      have && (buffer->language == Language::AtariBasic || buffer->language == Language::Mos6502);
+      have && (buffer->language == Language::AtariBasic || buffer->language == Language::Mos6502 ||
+               buffer->language == Language::Action);
   if (check_item_ != nullptr)
     check_item_->set_sensitive(can_check);
   if (atari_basic_item_ != nullptr)
     atari_basic_item_->set_sensitive(have);
   if (mos6502_item_ != nullptr)
     mos6502_item_->set_sensitive(have);
+  if (action_item_ != nullptr)
+    action_item_->set_sensitive(have);
   const bool project_open = !project_root_.empty();
   if (close_project_item_ != nullptr)
     close_project_item_->set_sensitive(project_open);
@@ -1398,6 +1404,16 @@ void MainWindow::on_mos6502()
   refresh_actions();
 }
 
+void MainWindow::on_action()
+{
+  Buffer* buffer = current();
+  if (buffer == nullptr)
+    return;
+  buffer->language = Language::Action;
+  buffer->editor->set_language(Language::Action);
+  refresh_actions();
+}
+
 void MainWindow::on_check()
 {
   Buffer* buffer = current();
@@ -1414,6 +1430,9 @@ void MainWindow::on_check()
       found.push_back(Found{note.line, note.message});
   } else if (buffer->language == Language::Mos6502) {
     for (const auto& note : check_mos6502(text))
+      found.push_back(Found{note.line, note.message});
+  } else if (buffer->language == Language::Action) {
+    for (const auto& note : check_action(text))
       found.push_back(Found{note.line, note.message});
   } else {
     return;
