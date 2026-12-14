@@ -5,6 +5,7 @@
 #include "about_dialog.hpp"
 #include "atari_basic.hpp"
 #include "highlight.hpp"
+#include "mos6502.hpp"
 
 #include <glibmm/miscutils.h>
 
@@ -251,6 +252,8 @@ void MainWindow::build_menu()
   auto* language_menu = Gtk::manage(new Gtk::Menu());
   atari_basic_item_ = add_item(*language_menu, "Atari _BASIC",
                                sigc::mem_fun(*this, &MainWindow::on_atari_basic), false);
+  mos6502_item_ =
+      add_item(*language_menu, "650_2", sigc::mem_fun(*this, &MainWindow::on_mos6502), false);
   add_menu("_Language", *language_menu);
 
   auto* project = Gtk::manage(new Gtk::Menu());
@@ -951,11 +954,14 @@ void MainWindow::refresh_actions()
   } else {
     language_label_.set_text("Plain");
   }
-  const bool can_check = have && buffer->language == Language::AtariBasic;
+  const bool can_check =
+      have && (buffer->language == Language::AtariBasic || buffer->language == Language::Mos6502);
   if (check_item_ != nullptr)
     check_item_->set_sensitive(can_check);
   if (atari_basic_item_ != nullptr)
     atari_basic_item_->set_sensitive(have);
+  if (mos6502_item_ != nullptr)
+    mos6502_item_->set_sensitive(have);
   const bool project_open = !project_root_.empty();
   if (close_project_item_ != nullptr)
     close_project_item_->set_sensitive(project_open);
@@ -1382,12 +1388,36 @@ void MainWindow::on_atari_basic()
   refresh_actions();
 }
 
+void MainWindow::on_mos6502()
+{
+  Buffer* buffer = current();
+  if (buffer == nullptr)
+    return;
+  buffer->language = Language::Mos6502;
+  buffer->editor->set_language(Language::Mos6502);
+  refresh_actions();
+}
+
 void MainWindow::on_check()
 {
   Buffer* buffer = current();
-  if (buffer == nullptr || buffer->language != Language::AtariBasic)
+  if (buffer == nullptr)
     return;
-  const std::vector<BasicNote> found = check_atari_basic(buffer->editor->text());
+  struct Found {
+    int line;
+    std::string message;
+  };
+  std::vector<Found> found;
+  const std::string text = buffer->editor->text();
+  if (buffer->language == Language::AtariBasic) {
+    for (const auto& note : check_atari_basic(text))
+      found.push_back(Found{note.line, note.message});
+  } else if (buffer->language == Language::Mos6502) {
+    for (const auto& note : check_mos6502(text))
+      found.push_back(Found{note.line, note.message});
+  } else {
+    return;
+  }
   if (notes_)
     notes_->clear();
   for (const auto& note : found) {

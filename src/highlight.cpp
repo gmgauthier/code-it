@@ -3,6 +3,7 @@
 #include "highlight.hpp"
 
 #include "atari_basic.hpp"
+#include "mos6502.hpp"
 
 #include <string>
 
@@ -536,6 +537,8 @@ std::vector<unsigned char> highlight(Language language, const std::string& text)
     return highlight_markdown(text);
   if (language == Language::AtariBasic)
     return highlight_atari_basic(text);
+  if (language == Language::Mos6502)
+    return highlight_mos6502(text);
   std::vector<unsigned char> styles;
   if (try_highlight_source(language, text, styles))
     return styles;
