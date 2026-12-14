@@ -9,7 +9,7 @@ License: The Unlicense (`UNLICENSE`)
 
 ## Status (2026-12-14)
 
-**1.0.0.** `debian/`, `data/org.gmgauthier.CodeIt.desktop`, and `scripts/release.sh` produce the source tarball, the amd64 `.deb`, and the AppImage. The repository carries the GitHub topics `lcos-guest` and `lcos-project`. Sideboard 0.5.0 lists a repo from `lcos-guest`, `sideboard.ini`, and that `.deb`. Scintilla 5.7.0 is the editor. The library is compiled as C++20; the application stays C++17 and uses the C API. Tag `v1.0.0`. Live with that release before 2.0.
+**1.0.0** is the release Sideboard installs. `debian/`, `data/org.gmgauthier.CodeIt.desktop`, and `scripts/release.sh` produce the source tarball, the amd64 `.deb`, and the AppImage. The repository carries the GitHub topics `lcos-guest` and `lcos-project`. Sideboard 0.5.0 lists a repo from `lcos-guest`, `sideboard.ini`, and that `.deb`. Scintilla 5.7.0 is the editor. The library is compiled as C++20; the application stays C++17 and uses the C API. Tag `v1.0.0`. **2.0 M0** adds the Mode menu. The version stays `1.0.0` until M3 tags `v2.0.0`.
 
 ## 1. Locked decisions
 
@@ -186,7 +186,7 @@ The repository carries the GitHub topics `lcos-guest` and `lcos-project` on GitH
 
 ### 2.0 — 8-bit, Atari
 
-The mode control gains Traditional and 8-bit. 16-bit is not offered yet. A new 8-bit file uses ATASCII, and the line ending is `$9B`. The language menu is Atari BASIC, 6502 assembly, and Action!. Commodore and Apple are absent. A project `code-it.ini` can pin the mode and the machine. The status bar reads `8-bit · Atari`.
+The Mode menu sits between View and Project. It offers Traditional and 8-bit. 16-bit is absent. Traditional is selected at launch, and the status reads `Traditional`. 8-bit selects the Atari machine, and the status reads `8-bit · Atari`. A new file while 8-bit is selected is ATASCII. Its line breaks are `$9B` on disk and LF in the editor. Switching the mode leaves every open buffer's language, encoding, and line ending as they are. Atari BASIC, 6502 assembly, and Action! arrive with M1, M2, and M3. Commodore and Apple are absent. A project `code-it.ini` pin for the mode and the machine waits until a later milestone of this major.
 
 | Milestone | Done when |
 |---|---|

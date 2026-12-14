@@ -12,7 +12,7 @@ Lunduke-Notepad remains the plain-text editor. Code-It opens when the file is a 
 
 ## Status
 
-**M5 — 1.0.** Version 1.0.0. `scripts/release.sh` builds the source tarball, the amd64 `.deb`, and the AppImage. Install notes are in [INSTALL.md](INSTALL.md). The specification and the milestone plan are in [DEVELOPMENT.md](DEVELOPMENT.md). Tag `v1.0.0` when those artifacts are published.
+**1.0.0**, and 2.0 M0 is underway. Version 1.0.0 is the published release. The Mode menu offers Traditional and 8-bit. A new 8-bit file is ATASCII and ends lines with `$9B`. `scripts/release.sh` builds the source tarball, the amd64 `.deb`, and the AppImage. Install notes are in [INSTALL.md](INSTALL.md). The specification and the milestone plan are in [DEVELOPMENT.md](DEVELOPMENT.md).
 
 | Doc | What |
 |---|---|

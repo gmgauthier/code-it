@@ -17,6 +17,8 @@
 
 namespace codeit {
 
+enum class EditorMode { Traditional, EightBit };
+
 class UiProbe;
 
 class MainWindow : public Gtk::Window {
@@ -63,6 +65,9 @@ class MainWindow : public Gtk::Window {
   void on_paste();
   void on_clear();
   void on_select_all();
+  void on_mode_traditional();
+  void on_mode_eight_bit();
+  void show_mode();
   void on_column_select();
   void on_toggle_bookmark();
   void on_next_bookmark();
@@ -191,6 +196,11 @@ class MainWindow : public Gtk::Window {
   Gtk::Box status_{Gtk::ORIENTATION_HORIZONTAL, 0};
   Gtk::Label ready_;
   Gtk::Label language_label_;
+  Gtk::Label mode_label_;
+  EditorMode mode_ = EditorMode::Traditional;
+  Gtk::RadioMenuItem::Group mode_group_;
+  Gtk::RadioMenuItem* traditional_item_ = nullptr;
+  Gtk::RadioMenuItem* eight_bit_item_ = nullptr;
   SymbolColumns symbol_columns_;
   Glib::RefPtr<Gtk::ListStore> symbols_;
   Gtk::TreeView symbol_list_;

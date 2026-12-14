@@ -24,6 +24,7 @@ int eol_mode(LineEnding ending)
     return SC_EOL_CR;
   if (ending == LineEnding::Crlf)
     return SC_EOL_CRLF;
+  /* ATASCII keeps LF in the editor. Save writes those breaks as $9B. */
   return SC_EOL_LF;
 }
 

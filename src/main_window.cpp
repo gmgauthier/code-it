@@ -112,10 +112,16 @@ MainWindow::MainWindow()
   ready_.set_halign(Gtk::ALIGN_START);
   status_.pack_start(ready_, Gtk::PACK_SHRINK);
   language_label_.set_text("Plain");
-  language_label_.set_margin_end(10);
+  language_label_.set_margin_end(16);
   language_label_.set_margin_top(4);
   language_label_.set_margin_bottom(4);
   language_label_.set_halign(Gtk::ALIGN_END);
+  mode_label_.set_margin_end(10);
+  mode_label_.set_margin_top(4);
+  mode_label_.set_margin_bottom(4);
+  mode_label_.set_halign(Gtk::ALIGN_END);
+  show_mode();
+  status_.pack_end(mode_label_, Gtk::PACK_SHRINK);
   status_.pack_end(language_label_, Gtk::PACK_SHRINK);
 
   root_.pack_start(menubar_, Gtk::PACK_SHRINK);
@@ -229,6 +235,17 @@ void MainWindow::build_menu()
   add_check(*view, "_Utility Panel");
   add_check(*view, "_Status Bar");
   add_menu("_View", *view);
+
+  auto* mode = Gtk::manage(new Gtk::Menu());
+  traditional_item_ = Gtk::manage(new Gtk::RadioMenuItem(mode_group_, "_Traditional", true));
+  eight_bit_item_ = Gtk::manage(new Gtk::RadioMenuItem(mode_group_, "8-_bit", true));
+  traditional_item_->set_active(true);
+  traditional_item_->signal_toggled().connect(
+      sigc::mem_fun(*this, &MainWindow::on_mode_traditional));
+  eight_bit_item_->signal_toggled().connect(sigc::mem_fun(*this, &MainWindow::on_mode_eight_bit));
+  mode->append(*traditional_item_);
+  mode->append(*eight_bit_item_);
+  add_menu("_Mode", *mode);
 
   auto* project = Gtk::manage(new Gtk::Menu());
   open_folder_item_ =
@@ -496,9 +513,37 @@ void MainWindow::on_quit()
   close();
 }
 
+void MainWindow::on_mode_traditional()
+{
+  if (traditional_item_ == nullptr || !traditional_item_->get_active())
+    return;
+  mode_ = EditorMode::Traditional;
+  show_mode();
+}
+
+void MainWindow::on_mode_eight_bit()
+{
+  if (eight_bit_item_ == nullptr || !eight_bit_item_->get_active())
+    return;
+  mode_ = EditorMode::EightBit;
+  show_mode();
+}
+
+void MainWindow::show_mode()
+{
+  if (mode_ == EditorMode::EightBit)
+    mode_label_.set_text("8-bit · Atari");
+  else
+    mode_label_.set_text("Traditional");
+}
+
 void MainWindow::on_new()
 {
   TextFile file;
+  if (mode_ == EditorMode::EightBit) {
+    file.encoding = Encoding::Atascii;
+    file.ending = LineEnding::Atari;
+  }
   add_buffer(file, "", fresh_name());
 }
 
@@ -750,7 +795,10 @@ bool MainWindow::write_buffer(Buffer& buffer, const std::string& path)
   file.bom = buffer.bom;
   std::string bytes;
   if (!file.to_bytes(bytes)) {
-    tell("This file is Latin-1, and a character does not fit.");
+    if (buffer.encoding == Encoding::Atascii)
+      tell("This file is ATASCII, and a character does not fit.");
+    else
+      tell("This file is Latin-1, and a character does not fit.");
     return false;
   }
   if (!write_bytes(path, bytes)) {
