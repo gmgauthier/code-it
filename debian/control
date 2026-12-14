@@ -23,4 +23,4 @@ Depends:
 Description: Programmer's editor for The Lunduke Computer Operating System
  Code-It is a file list, an editor, and a utility panel. Traditional
  mode highlights the usual languages, opens a project folder, and runs
- a build command.
+ a build command. 8-bit mode checks Atari BASIC, 6502, and Action!.
