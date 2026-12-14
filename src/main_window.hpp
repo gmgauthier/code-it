@@ -68,6 +68,8 @@ class MainWindow : public Gtk::Window {
   void on_mode_traditional();
   void on_mode_eight_bit();
   void show_mode();
+  void on_atari_basic();
+  void on_check();
   void on_column_select();
   void on_toggle_bookmark();
   void on_next_bookmark();
@@ -237,6 +239,8 @@ class MainWindow : public Gtk::Window {
   Gtk::Menu* tools_menu_ = nullptr;
   Gtk::MenuItem* open_folder_item_ = nullptr;
   Gtk::MenuItem* close_project_item_ = nullptr;
+  Gtk::MenuItem* check_item_ = nullptr;
+  Gtk::MenuItem* atari_basic_item_ = nullptr;
   Gtk::MenuItem* build_item_ = nullptr;
   Gtk::MenuItem* options_item_ = nullptr;
   std::vector<Gtk::MenuItem*> tool_items_;

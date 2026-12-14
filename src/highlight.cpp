@@ -2,6 +2,8 @@
 
 #include "highlight.hpp"
 
+#include "atari_basic.hpp"
+
 #include <string>
 
 namespace codeit {
@@ -532,6 +534,8 @@ std::vector<unsigned char> highlight(Language language, const std::string& text)
     return highlight_make(text);
   if (language == Language::Markdown)
     return highlight_markdown(text);
+  if (language == Language::AtariBasic)
+    return highlight_atari_basic(text);
   std::vector<unsigned char> styles;
   if (try_highlight_source(language, text, styles))
     return styles;

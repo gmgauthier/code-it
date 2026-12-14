@@ -9,7 +9,7 @@ License: The Unlicense (`UNLICENSE`)
 
 ## Status (2026-12-14)
 
-**1.0.0** is the release Sideboard installs. `debian/`, `data/org.gmgauthier.CodeIt.desktop`, and `scripts/release.sh` produce the source tarball, the amd64 `.deb`, and the AppImage. The repository carries the GitHub topics `lcos-guest` and `lcos-project`. Sideboard 0.5.0 lists a repo from `lcos-guest`, `sideboard.ini`, and that `.deb`. Scintilla 5.7.0 is the editor. The library is compiled as C++20; the application stays C++17 and uses the C API. Tag `v1.0.0`. **2.0 M0** adds the Mode menu. The version stays `1.0.0` until M3 tags `v2.0.0`.
+**1.0.0** is the release Sideboard installs. `debian/`, `data/org.gmgauthier.CodeIt.desktop`, and `scripts/release.sh` produce the source tarball, the amd64 `.deb`, and the AppImage. The repository carries the GitHub topics `lcos-guest` and `lcos-project`. Sideboard 0.5.0 lists a repo from `lcos-guest`, `sideboard.ini`, and that `.deb`. Scintilla 5.7.0 is the editor. The library is compiled as C++20; the application stays C++17 and uses the C API. Tag `v1.0.0`. **2.0 M0** adds the Mode menu. **2.0 M1** checks an Atari BASIC listing. The version stays `1.0.0` until M3 tags `v2.0.0`.
 
 ## 1. Locked decisions
 
@@ -186,7 +186,7 @@ The repository carries the GitHub topics `lcos-guest` and `lcos-project` on GitH
 
 ### 2.0 — 8-bit, Atari
 
-The Mode menu sits between View and Project. It offers Traditional and 8-bit. 16-bit is absent. Traditional is selected at launch, and the status reads `Traditional`. 8-bit selects the Atari machine, and the status reads `8-bit · Atari`. A new file while 8-bit is selected is ATASCII. Its line breaks are `$9B` on disk and LF in the editor. Switching the mode leaves every open buffer's language, encoding, and line ending as they are. Atari BASIC, 6502 assembly, and Action! arrive with M1, M2, and M3. Commodore and Apple are absent. A project `code-it.ini` pin for the mode and the machine waits until a later milestone of this major.
+The Mode menu sits between View and Project. It offers Traditional and 8-bit. 16-bit is absent. Traditional is selected at launch, and the status reads `Traditional`. 8-bit selects the Atari machine, and the status reads `8-bit · Atari`. A new file while 8-bit is selected is ATASCII. Its line breaks are `$9B` on disk and LF in the editor. Switching the mode leaves every open buffer's language, encoding, and line ending as they are. The Language menu sits after Mode. Atari BASIC is on that menu, and a `.aba` file opens as Atari BASIC. A new file stays Plain. 6502 assembly and Action! arrive with M2 and M3. Commodore and Apple are absent. A project `code-it.ini` pin for the mode and the machine waits until a later milestone of this major.
 
 | Milestone | Done when |
 |---|---|
@@ -195,7 +195,7 @@ The Mode menu sits between View and Project. It offers Traditional and 8-bit. 16
 | **M2 — 6502** | Check knows the 6502 mnemonic table and its addressing modes. A 65C02-only mode is an error until the file asks for the 65C02. Atari directives are accepted. A macro is marked unchecked. |
 | **M3 — Action!** | Action! is highlighted, and Check understands `PROC` and `FUNC`, `BYTE` / `CARD` / `INT`, `IF` / `ELSEIF` / `FI`, and `DO` / `OD`. |
 
-Check never runs the program. The buffer is an ASCII listing. Tag `v2.0.0` at M3.
+Tools → Check is available when the current buffer is Atari BASIC. Check never runs the program. The buffer is an ASCII listing. Notes use the editor line, starting at 1, and they open on the Output page. The sentences are `Unknown keyword.`, `Broken statement.`, `FOR without NEXT.`, `No such line.`, and `That line is too long.` A logical line is one to three physical lines on a 40-column screen, so the limit is 120 characters. A line of 120 is allowed. Keywords and the Appendix A abbreviations are case-insensitive, and the period is part of an abbreviation. `GOTO`, `GOSUB`, `TRAP`, and a `THEN` followed by a number need a line that exists in the listing. `FOR` names a numeric variable and `TO`, and `NEXT` names that same variable. Tag `v2.0.0` at M3.
 
 ### 3.0 — 16-bit, 68000
 

@@ -33,7 +33,8 @@ enum class Language {
   Json,
   Xml,
   Yaml,
-  Toml
+  Toml,
+  AtariBasic
 };
 
 const char* language_name(Language language);

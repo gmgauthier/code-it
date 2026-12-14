@@ -3,6 +3,7 @@
 #include "main_window.hpp"
 
 #include "about_dialog.hpp"
+#include "atari_basic.hpp"
 #include "highlight.hpp"
 
 #include <glibmm/miscutils.h>
@@ -247,6 +248,11 @@ void MainWindow::build_menu()
   mode->append(*eight_bit_item_);
   add_menu("_Mode", *mode);
 
+  auto* language_menu = Gtk::manage(new Gtk::Menu());
+  atari_basic_item_ = add_item(*language_menu, "Atari _BASIC",
+                               sigc::mem_fun(*this, &MainWindow::on_atari_basic), false);
+  add_menu("_Language", *language_menu);
+
   auto* project = Gtk::manage(new Gtk::Menu());
   open_folder_item_ =
       add_item(*project, "Open _Folder…", sigc::mem_fun(*this, &MainWindow::on_open_folder), true);
@@ -255,6 +261,8 @@ void MainWindow::build_menu()
   add_menu("_Project", *project);
 
   tools_menu_ = Gtk::manage(new Gtk::Menu());
+  check_item_ =
+      add_item(*tools_menu_, "_Check", sigc::mem_fun(*this, &MainWindow::on_check), false);
   build_item_ =
       add_item(*tools_menu_, "_Build", sigc::mem_fun(*this, &MainWindow::on_build), false);
   options_item_ = add_item(*tools_menu_, "_Options…", kIdle, false);
@@ -943,6 +951,11 @@ void MainWindow::refresh_actions()
   } else {
     language_label_.set_text("Plain");
   }
+  const bool can_check = have && buffer->language == Language::AtariBasic;
+  if (check_item_ != nullptr)
+    check_item_->set_sensitive(can_check);
+  if (atari_basic_item_ != nullptr)
+    atari_basic_item_->set_sensitive(have);
   const bool project_open = !project_root_.empty();
   if (close_project_item_ != nullptr)
     close_project_item_->set_sensitive(project_open);
@@ -1359,6 +1372,48 @@ void MainWindow::close_project()
   set_status("Ready");
 }
 
+void MainWindow::on_atari_basic()
+{
+  Buffer* buffer = current();
+  if (buffer == nullptr)
+    return;
+  buffer->language = Language::AtariBasic;
+  buffer->editor->set_language(Language::AtariBasic);
+  refresh_actions();
+}
+
+void MainWindow::on_check()
+{
+  Buffer* buffer = current();
+  if (buffer == nullptr || buffer->language != Language::AtariBasic)
+    return;
+  const std::vector<BasicNote> found = check_atari_basic(buffer->editor->text());
+  if (notes_)
+    notes_->clear();
+  for (const auto& note : found) {
+    if (!notes_)
+      break;
+    auto row = *notes_->append();
+    row[hit_columns_.file] = utf8_text(buffer->name);
+    row[hit_columns_.line] = note.line;
+    row[hit_columns_.text] = utf8_text(note.message);
+    if (!buffer->path.empty() &&
+        g_utf8_validate(buffer->path.data(), static_cast<gssize>(buffer->path.size()), nullptr))
+      row[hit_columns_.path] = buffer->path;
+    else
+      row[hit_columns_.path] = "";
+  }
+  if (utility_.get_n_pages() > 0)
+    utility_.set_current_page(0);
+  const int count = static_cast<int>(found.size());
+  if (count == 1)
+    set_status("1 note.");
+  else if (count > 1)
+    set_status(std::to_string(count) + " notes.");
+  else
+    set_status("Done.");
+}
+
 void MainWindow::on_build()
 {
   run_project_tool(project_.build, project_.build_directory, project_.build_pattern);
@@ -1466,7 +1521,7 @@ void MainWindow::rebuild_tools()
   clear_tool_items();
   if (tools_menu_ == nullptr)
     return;
-  int position = 1;
+  int position = 2;
   for (const auto& tool : project_.tools) {
     auto* item = Gtk::manage(new Gtk::MenuItem(tool.name));
     const std::string name = tool.name;
@@ -1480,8 +1535,16 @@ void MainWindow::rebuild_tools()
 
 void MainWindow::open_note(const std::string& path, int line)
 {
-  if (line < 1 || path.empty())
+  if (line < 1)
     return;
+  if (path.empty()) {
+    Buffer* buffer = current();
+    if (buffer == nullptr)
+      return;
+    buffer->editor->goto_line(line);
+    buffer->editor->focus();
+    return;
+  }
   std::error_code ec;
   if (!std::filesystem::is_regular_file(path, ec)) {
     set_status("That file is missing.");
