@@ -1,0 +1,5 @@
+tar-ignore = ^build/
+tar-ignore = ^build-appimage/
+tar-ignore = ^dist/
+tar-ignore = ^\.cache/
+tar-ignore = ^obj-

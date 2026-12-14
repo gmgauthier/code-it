@@ -7,9 +7,9 @@ Binary / repo / package: `code-it`
 APP_ID: `org.gmgauthier.CodeIt`  
 License: The Unlicense (`UNLICENSE`)
 
-## Status (2026-12-13)
+## Status (2026-12-14)
 
-**M4 — Project.** Open a folder. The file list shows that folder. An optional `code-it.ini` holds the build line, include paths, and an extension filter. Build and the other tools run a command, and a `file:line` note opens that line. Scintilla 5.7.0 is the editor. The library is compiled as C++20; the application stays C++17 and uses the C API. No release yet. 1.0 is M0 through M5. Tag `v1.0.0` at M5. Live with that release before 2.0.
+**1.0.0.** `debian/`, `data/org.gmgauthier.CodeIt.desktop`, and `scripts/release.sh` produce the source tarball, the amd64 `.deb`, and the AppImage. The repository carries the GitHub topics `lcos-guest` and `lcos-project`. Sideboard 0.5.0 lists a repo from `lcos-guest`, `sideboard.ini`, and that `.deb`. Scintilla 5.7.0 is the editor. The library is compiled as C++20; the application stays C++17 and uses the C API. Tag `v1.0.0`. Live with that release before 2.0.
 
 ## 1. Locked decisions
 
@@ -176,7 +176,9 @@ Headless test `m4-project`. The window test `m4-window` runs under `xvfb-run`.
 
 ### M5 — 1.0
 
-`debian/`, a desktop file for `org.gmgauthier.CodeIt`, and `scripts/release.sh`. The script produces the source tarball, the amd64 `.deb`, and the AppImage. Tag `v1.0.0` after `meson test` and lint are green.
+Version `1.0.0`. `meson.build` and `debian/changelog` (`1.0.0-1`) share that number. The desktop file is `data/org.gmgauthier.CodeIt.desktop`. The icon is `brand/icon.svg`, installed as `code-it.svg`. `scripts/release.sh` writes `dist/code-it-1.0.0.tar.xz`, `dist/code-it_1.0.0-1_amd64.deb`, and the AppImage. `linuxdeploy` must be on `PATH` for the AppImage. A missing `linuxdeploy` still leaves the tarball and the `.deb`.
+
+The repository carries the GitHub topics `lcos-guest` and `lcos-project` on GitHub and on Gitea. Sideboard 0.5.0 lists a repo from `lcos-guest`, `sideboard.ini` (`display=Code-It`), and a release `.deb` named `code-it_*_amd64.deb`. Tag `v1.0.0` after `meson test` and lint are green.
 
 **Done when** `v1.0.0` is tagged and the three artifacts are on both remotes. Live with that release before 2.0.
 

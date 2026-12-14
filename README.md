@@ -12,7 +12,7 @@ Lunduke-Notepad remains the plain-text editor. Code-It opens when the file is a 
 
 ## Status
 
-**M4 — Project.** Open a folder, read its `code-it.ini`, and jump from a tool's output to `file:line`. No release yet. The specification and the milestone plan are in [DEVELOPMENT.md](DEVELOPMENT.md). 1.0 finishes at `v1.0.0`.
+**M5 — 1.0.** Version 1.0.0. `scripts/release.sh` builds the source tarball, the amd64 `.deb`, and the AppImage. Install notes are in [INSTALL.md](INSTALL.md). The specification and the milestone plan are in [DEVELOPMENT.md](DEVELOPMENT.md). Tag `v1.0.0` when those artifacts are published.
 
 | Doc | What |
 |---|---|

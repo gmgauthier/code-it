@@ -1,0 +1,26 @@
+Source: code-it
+Section: editors
+Priority: optional
+Maintainer: Greg Gauthier <gmgauthier@protonmail.com>
+Build-Depends:
+ debhelper-compat (= 13),
+ meson (>= 0.56),
+ ninja-build,
+ pkg-config,
+ g++,
+ libgtkmm-3.0-dev
+Standards-Version: 4.7.0
+Homepage: https://github.com/gmgauthier/code-it
+Vcs-Git: https://github.com/gmgauthier/code-it.git
+Vcs-Browser: https://github.com/gmgauthier/code-it
+Rules-Requires-Root: no
+
+Package: code-it
+Architecture: any
+Depends:
+ ${misc:Depends},
+ ${shlibs:Depends}
+Description: Programmer's editor for The Lunduke Computer Operating System
+ Code-It is a file list, an editor, and a utility panel. Traditional
+ mode highlights the usual languages, opens a project folder, and runs
+ a build command.
