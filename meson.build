@@ -2,7 +2,7 @@ project(
   'code-it',
   'cpp',
   'c',
-  version: '1.0.0',
+  version: '2.0.0',
   license: 'Unlicense',
   meson_version: '>=0.56',
   default_options: [
@@ -99,6 +99,9 @@ executable(
   'src/language.cpp',
   'src/highlight.cpp',
   'src/source_highlight.cpp',
+  'src/atari_basic.cpp',
+  'src/mos6502.cpp',
+  'src/action.cpp',
   'src/symbols.cpp',
   'src/clips.cpp',
   'src/project.cpp',
@@ -156,6 +159,9 @@ m2_window = executable(
   'src/language.cpp',
   'src/highlight.cpp',
   'src/source_highlight.cpp',
+  'src/atari_basic.cpp',
+  'src/mos6502.cpp',
+  'src/action.cpp',
   'src/symbols.cpp',
   'src/clips.cpp',
   'src/project.cpp',
@@ -177,6 +183,9 @@ m3_language = executable(
   'src/language.cpp',
   'src/highlight.cpp',
   'src/source_highlight.cpp',
+  'src/atari_basic.cpp',
+  'src/mos6502.cpp',
+  'src/action.cpp',
   'src/symbols.cpp',
   'src/clips.cpp',
   include_directories: include_directories('src', 'tests'),
@@ -195,6 +204,9 @@ m3_window = executable(
   'src/language.cpp',
   'src/highlight.cpp',
   'src/source_highlight.cpp',
+  'src/atari_basic.cpp',
+  'src/mos6502.cpp',
+  'src/action.cpp',
   'src/symbols.cpp',
   'src/clips.cpp',
   'src/project.cpp',
@@ -230,6 +242,9 @@ m4_window = executable(
   'src/language.cpp',
   'src/highlight.cpp',
   'src/source_highlight.cpp',
+  'src/atari_basic.cpp',
+  'src/mos6502.cpp',
+  'src/action.cpp',
   'src/symbols.cpp',
   'src/clips.cpp',
   'src/project.cpp',
@@ -241,5 +256,168 @@ test(
   xvfb,
   args: ['-a', m4_window.full_path()],
   depends: m4_window,
+  timeout: 60,
+)
+
+m20_mode = executable(
+  'code-it-m20-mode',
+  'tests/test_m20_mode.cpp',
+  'src/text_file.cpp',
+  include_directories: include_directories('src', 'tests'),
+)
+test('m20-mode', m20_mode)
+
+m20_window = executable(
+  'code-it-m20-window',
+  'tests/test_m20_window.cpp',
+  'src/main_window.cpp',
+  'src/about_dialog.cpp',
+  'src/settings.cpp',
+  'src/text_file.cpp',
+  'src/editor.cpp',
+  'src/find_files.cpp',
+  'src/language.cpp',
+  'src/highlight.cpp',
+  'src/source_highlight.cpp',
+  'src/atari_basic.cpp',
+  'src/mos6502.cpp',
+  'src/action.cpp',
+  'src/symbols.cpp',
+  'src/clips.cpp',
+  'src/project.cpp',
+  include_directories: inc,
+  dependencies: [gtkmm, glibmm, scintilla_dep],
+)
+test(
+  'm20-window',
+  xvfb,
+  args: ['-a', m20_window.full_path()],
+  depends: m20_window,
+  timeout: 60,
+)
+
+m21_basic = executable(
+  'code-it-m21-basic',
+  'tests/test_m21_basic.cpp',
+  'src/atari_basic.cpp',
+  'src/mos6502.cpp',
+  'src/action.cpp',
+  'src/language.cpp',
+  'src/highlight.cpp',
+  'src/source_highlight.cpp',
+  include_directories: include_directories('src', 'tests'),
+)
+test('m21-basic', m21_basic)
+
+m21_window = executable(
+  'code-it-m21-window',
+  'tests/test_m21_window.cpp',
+  'src/main_window.cpp',
+  'src/about_dialog.cpp',
+  'src/settings.cpp',
+  'src/text_file.cpp',
+  'src/editor.cpp',
+  'src/find_files.cpp',
+  'src/language.cpp',
+  'src/highlight.cpp',
+  'src/source_highlight.cpp',
+  'src/atari_basic.cpp',
+  'src/mos6502.cpp',
+  'src/action.cpp',
+  'src/symbols.cpp',
+  'src/clips.cpp',
+  'src/project.cpp',
+  include_directories: inc,
+  dependencies: [gtkmm, glibmm, scintilla_dep],
+)
+test(
+  'm21-window',
+  xvfb,
+  args: ['-a', m21_window.full_path()],
+  depends: m21_window,
+  timeout: 60,
+)
+
+m22_cpu = executable(
+  'code-it-m22-6502',
+  'tests/test_m22_6502.cpp',
+  'src/mos6502.cpp',
+  'src/action.cpp',
+  'src/atari_basic.cpp',
+  'src/language.cpp',
+  'src/highlight.cpp',
+  'src/source_highlight.cpp',
+  include_directories: include_directories('src', 'tests'),
+)
+test('m22-6502', m22_cpu)
+
+m22_window = executable(
+  'code-it-m22-window',
+  'tests/test_m22_window.cpp',
+  'src/main_window.cpp',
+  'src/about_dialog.cpp',
+  'src/settings.cpp',
+  'src/text_file.cpp',
+  'src/editor.cpp',
+  'src/find_files.cpp',
+  'src/language.cpp',
+  'src/highlight.cpp',
+  'src/source_highlight.cpp',
+  'src/atari_basic.cpp',
+  'src/mos6502.cpp',
+  'src/action.cpp',
+  'src/symbols.cpp',
+  'src/clips.cpp',
+  'src/project.cpp',
+  include_directories: inc,
+  dependencies: [gtkmm, glibmm, scintilla_dep],
+)
+test(
+  'm22-window',
+  xvfb,
+  args: ['-a', m22_window.full_path()],
+  depends: m22_window,
+  timeout: 60,
+)
+
+m23_action = executable(
+  'code-it-m23-action',
+  'tests/test_m23_action.cpp',
+  'src/action.cpp',
+  'src/mos6502.cpp',
+  'src/atari_basic.cpp',
+  'src/language.cpp',
+  'src/highlight.cpp',
+  'src/source_highlight.cpp',
+  include_directories: include_directories('src', 'tests'),
+)
+test('m23-action', m23_action)
+
+m23_window = executable(
+  'code-it-m23-window',
+  'tests/test_m23_window.cpp',
+  'src/main_window.cpp',
+  'src/about_dialog.cpp',
+  'src/settings.cpp',
+  'src/text_file.cpp',
+  'src/editor.cpp',
+  'src/find_files.cpp',
+  'src/language.cpp',
+  'src/highlight.cpp',
+  'src/source_highlight.cpp',
+  'src/atari_basic.cpp',
+  'src/mos6502.cpp',
+  'src/action.cpp',
+  'src/symbols.cpp',
+  'src/clips.cpp',
+  'src/project.cpp',
+  include_directories: inc,
+  dependencies: [gtkmm, glibmm, scintilla_dep],
+)
+test(
+  'm23-window',
+  xvfb,
+  args: ['-a', m23_window.full_path()],
+  depends: m23_window,
   timeout: 60,
 )

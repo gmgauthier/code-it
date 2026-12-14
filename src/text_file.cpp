@@ -73,6 +73,88 @@ std::string latin1_to_utf8(std::string_view bytes)
   return out;
 }
 
+bool is_atascii(std::string_view bytes)
+{
+  bool saw_eol = false;
+  for (char ch : bytes) {
+    const auto c = static_cast<unsigned char>(ch);
+    if (c == 0x0A || c == 0x0D)
+      return false;
+    if (c == 0x9B)
+      saw_eol = true;
+  }
+  return saw_eol;
+}
+
+std::string atascii_to_utf8(std::string_view bytes)
+{
+  std::string normalized;
+  normalized.reserve(bytes.size());
+  for (char ch : bytes) {
+    const auto c = static_cast<unsigned char>(ch);
+    normalized.push_back(static_cast<char>(c == 0x9B ? '\n' : c));
+  }
+  return latin1_to_utf8(normalized);
+}
+
+bool next_codepoint(const unsigned char*& p, const unsigned char* end, std::uint32_t& cp)
+{
+  if (p >= end)
+    return false;
+  const unsigned char lead = *p++;
+  if (lead < 0x80) {
+    cp = lead;
+    return true;
+  }
+  int need = 0;
+  if ((lead & 0xE0) == 0xC0) {
+    need = 1;
+    cp = lead & 0x1Fu;
+  } else if ((lead & 0xF0) == 0xE0) {
+    need = 2;
+    cp = lead & 0x0Fu;
+  } else if ((lead & 0xF8) == 0xF0) {
+    need = 3;
+    cp = lead & 0x07u;
+  } else {
+    return false;
+  }
+  if (end - p < need)
+    return false;
+  for (int i = 0; i < need; ++i) {
+    if ((p[i] & 0xC0) != 0x80)
+      return false;
+    cp = (cp << 6) | (p[i] & 0x3Fu);
+  }
+  p += need;
+  return true;
+}
+
+bool append_atascii(std::string& out, std::string_view utf8)
+{
+  const auto* p = reinterpret_cast<const unsigned char*>(utf8.data());
+  const auto* end = p + utf8.size();
+  while (p < end) {
+    std::uint32_t cp = 0;
+    if (!next_codepoint(p, end, cp))
+      return false;
+    if (cp == '\r') {
+      if (p < end && *p == '\n')
+        ++p;
+      out.push_back(static_cast<char>(0x9B));
+      continue;
+    }
+    if (cp == '\n') {
+      out.push_back(static_cast<char>(0x9B));
+      continue;
+    }
+    if (cp > 255)
+      return false;
+    out.push_back(static_cast<char>(cp));
+  }
+  return true;
+}
+
 bool append_latin1(std::string& out, std::string_view utf8)
 {
   const auto* p = reinterpret_cast<const unsigned char*>(utf8.data());
@@ -159,6 +241,11 @@ TextFile TextFile::from_bytes(std::string_view bytes)
   } else if (utf8_ok(bytes)) {
     file.encoding = Encoding::Utf8;
     file.text = std::string(bytes);
+  } else if (is_atascii(bytes)) {
+    file.encoding = Encoding::Atascii;
+    file.ending = LineEnding::Atari;
+    file.text = atascii_to_utf8(bytes);
+    return file;
   } else {
     file.encoding = Encoding::Latin1;
     file.text = latin1_to_utf8(bytes);
@@ -172,6 +259,9 @@ bool TextFile::to_bytes(std::string& out) const
   std::string bytes;
   if (encoding == Encoding::Latin1) {
     if (!append_latin1(bytes, text))
+      return false;
+  } else if (encoding == Encoding::Atascii) {
+    if (!append_atascii(bytes, text))
       return false;
   } else {
     if (bom)

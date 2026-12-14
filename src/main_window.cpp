@@ -3,7 +3,10 @@
 #include "main_window.hpp"
 
 #include "about_dialog.hpp"
+#include "action.hpp"
+#include "atari_basic.hpp"
 #include "highlight.hpp"
+#include "mos6502.hpp"
 
 #include <glibmm/miscutils.h>
 
@@ -112,10 +115,16 @@ MainWindow::MainWindow()
   ready_.set_halign(Gtk::ALIGN_START);
   status_.pack_start(ready_, Gtk::PACK_SHRINK);
   language_label_.set_text("Plain");
-  language_label_.set_margin_end(10);
+  language_label_.set_margin_end(16);
   language_label_.set_margin_top(4);
   language_label_.set_margin_bottom(4);
   language_label_.set_halign(Gtk::ALIGN_END);
+  mode_label_.set_margin_end(10);
+  mode_label_.set_margin_top(4);
+  mode_label_.set_margin_bottom(4);
+  mode_label_.set_halign(Gtk::ALIGN_END);
+  show_mode();
+  status_.pack_end(mode_label_, Gtk::PACK_SHRINK);
   status_.pack_end(language_label_, Gtk::PACK_SHRINK);
 
   root_.pack_start(menubar_, Gtk::PACK_SHRINK);
@@ -230,6 +239,26 @@ void MainWindow::build_menu()
   add_check(*view, "_Status Bar");
   add_menu("_View", *view);
 
+  auto* mode = Gtk::manage(new Gtk::Menu());
+  traditional_item_ = Gtk::manage(new Gtk::RadioMenuItem(mode_group_, "_Traditional", true));
+  eight_bit_item_ = Gtk::manage(new Gtk::RadioMenuItem(mode_group_, "8-_bit", true));
+  traditional_item_->set_active(true);
+  traditional_item_->signal_toggled().connect(
+      sigc::mem_fun(*this, &MainWindow::on_mode_traditional));
+  eight_bit_item_->signal_toggled().connect(sigc::mem_fun(*this, &MainWindow::on_mode_eight_bit));
+  mode->append(*traditional_item_);
+  mode->append(*eight_bit_item_);
+  add_menu("_Mode", *mode);
+
+  auto* language_menu = Gtk::manage(new Gtk::Menu());
+  atari_basic_item_ = add_item(*language_menu, "Atari _BASIC",
+                               sigc::mem_fun(*this, &MainWindow::on_atari_basic), false);
+  mos6502_item_ =
+      add_item(*language_menu, "650_2", sigc::mem_fun(*this, &MainWindow::on_mos6502), false);
+  action_item_ =
+      add_item(*language_menu, "_Action!", sigc::mem_fun(*this, &MainWindow::on_action), false);
+  add_menu("_Language", *language_menu);
+
   auto* project = Gtk::manage(new Gtk::Menu());
   open_folder_item_ =
       add_item(*project, "Open _Folder…", sigc::mem_fun(*this, &MainWindow::on_open_folder), true);
@@ -238,6 +267,8 @@ void MainWindow::build_menu()
   add_menu("_Project", *project);
 
   tools_menu_ = Gtk::manage(new Gtk::Menu());
+  check_item_ =
+      add_item(*tools_menu_, "_Check", sigc::mem_fun(*this, &MainWindow::on_check), false);
   build_item_ =
       add_item(*tools_menu_, "_Build", sigc::mem_fun(*this, &MainWindow::on_build), false);
   options_item_ = add_item(*tools_menu_, "_Options…", kIdle, false);
@@ -496,9 +527,37 @@ void MainWindow::on_quit()
   close();
 }
 
+void MainWindow::on_mode_traditional()
+{
+  if (traditional_item_ == nullptr || !traditional_item_->get_active())
+    return;
+  mode_ = EditorMode::Traditional;
+  show_mode();
+}
+
+void MainWindow::on_mode_eight_bit()
+{
+  if (eight_bit_item_ == nullptr || !eight_bit_item_->get_active())
+    return;
+  mode_ = EditorMode::EightBit;
+  show_mode();
+}
+
+void MainWindow::show_mode()
+{
+  if (mode_ == EditorMode::EightBit)
+    mode_label_.set_text("8-bit · Atari");
+  else
+    mode_label_.set_text("Traditional");
+}
+
 void MainWindow::on_new()
 {
   TextFile file;
+  if (mode_ == EditorMode::EightBit) {
+    file.encoding = Encoding::Atascii;
+    file.ending = LineEnding::Atari;
+  }
   add_buffer(file, "", fresh_name());
 }
 
@@ -750,7 +809,10 @@ bool MainWindow::write_buffer(Buffer& buffer, const std::string& path)
   file.bom = buffer.bom;
   std::string bytes;
   if (!file.to_bytes(bytes)) {
-    tell("This file is Latin-1, and a character does not fit.");
+    if (buffer.encoding == Encoding::Atascii)
+      tell("This file is ATASCII, and a character does not fit.");
+    else
+      tell("This file is Latin-1, and a character does not fit.");
     return false;
   }
   if (!write_bytes(path, bytes)) {
@@ -895,6 +957,17 @@ void MainWindow::refresh_actions()
   } else {
     language_label_.set_text("Plain");
   }
+  const bool can_check =
+      have && (buffer->language == Language::AtariBasic || buffer->language == Language::Mos6502 ||
+               buffer->language == Language::Action);
+  if (check_item_ != nullptr)
+    check_item_->set_sensitive(can_check);
+  if (atari_basic_item_ != nullptr)
+    atari_basic_item_->set_sensitive(have);
+  if (mos6502_item_ != nullptr)
+    mos6502_item_->set_sensitive(have);
+  if (action_item_ != nullptr)
+    action_item_->set_sensitive(have);
   const bool project_open = !project_root_.empty();
   if (close_project_item_ != nullptr)
     close_project_item_->set_sensitive(project_open);
@@ -1311,6 +1384,85 @@ void MainWindow::close_project()
   set_status("Ready");
 }
 
+void MainWindow::on_atari_basic()
+{
+  Buffer* buffer = current();
+  if (buffer == nullptr)
+    return;
+  buffer->language = Language::AtariBasic;
+  buffer->editor->set_language(Language::AtariBasic);
+  refresh_actions();
+}
+
+void MainWindow::on_mos6502()
+{
+  Buffer* buffer = current();
+  if (buffer == nullptr)
+    return;
+  buffer->language = Language::Mos6502;
+  buffer->editor->set_language(Language::Mos6502);
+  refresh_actions();
+}
+
+void MainWindow::on_action()
+{
+  Buffer* buffer = current();
+  if (buffer == nullptr)
+    return;
+  buffer->language = Language::Action;
+  buffer->editor->set_language(Language::Action);
+  refresh_actions();
+}
+
+void MainWindow::on_check()
+{
+  Buffer* buffer = current();
+  if (buffer == nullptr)
+    return;
+  struct Found {
+    int line;
+    std::string message;
+  };
+  std::vector<Found> found;
+  const std::string text = buffer->editor->text();
+  if (buffer->language == Language::AtariBasic) {
+    for (const auto& note : check_atari_basic(text))
+      found.push_back(Found{note.line, note.message});
+  } else if (buffer->language == Language::Mos6502) {
+    for (const auto& note : check_mos6502(text))
+      found.push_back(Found{note.line, note.message});
+  } else if (buffer->language == Language::Action) {
+    for (const auto& note : check_action(text))
+      found.push_back(Found{note.line, note.message});
+  } else {
+    return;
+  }
+  if (notes_)
+    notes_->clear();
+  for (const auto& note : found) {
+    if (!notes_)
+      break;
+    auto row = *notes_->append();
+    row[hit_columns_.file] = utf8_text(buffer->name);
+    row[hit_columns_.line] = note.line;
+    row[hit_columns_.text] = utf8_text(note.message);
+    if (!buffer->path.empty() &&
+        g_utf8_validate(buffer->path.data(), static_cast<gssize>(buffer->path.size()), nullptr))
+      row[hit_columns_.path] = buffer->path;
+    else
+      row[hit_columns_.path] = "";
+  }
+  if (utility_.get_n_pages() > 0)
+    utility_.set_current_page(0);
+  const int count = static_cast<int>(found.size());
+  if (count == 1)
+    set_status("1 note.");
+  else if (count > 1)
+    set_status(std::to_string(count) + " notes.");
+  else
+    set_status("Done.");
+}
+
 void MainWindow::on_build()
 {
   run_project_tool(project_.build, project_.build_directory, project_.build_pattern);
@@ -1418,7 +1570,7 @@ void MainWindow::rebuild_tools()
   clear_tool_items();
   if (tools_menu_ == nullptr)
     return;
-  int position = 1;
+  int position = 2;
   for (const auto& tool : project_.tools) {
     auto* item = Gtk::manage(new Gtk::MenuItem(tool.name));
     const std::string name = tool.name;
@@ -1432,8 +1584,16 @@ void MainWindow::rebuild_tools()
 
 void MainWindow::open_note(const std::string& path, int line)
 {
-  if (line < 1 || path.empty())
+  if (line < 1)
     return;
+  if (path.empty()) {
+    Buffer* buffer = current();
+    if (buffer == nullptr)
+      return;
+    buffer->editor->goto_line(line);
+    buffer->editor->focus();
+    return;
+  }
   std::error_code ec;
   if (!std::filesystem::is_regular_file(path, ec)) {
     set_status("That file is missing.");
