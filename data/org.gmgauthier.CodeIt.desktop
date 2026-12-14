@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Code-It
+Comment=A programmer's editor for The Lunduke Computer Operating System
+Exec=code-it
+Icon=code-it
+Terminal=false
+Categories=GTK;Development;TextEditor;Utility;
+StartupWMClass=code-it
+StartupNotify=true

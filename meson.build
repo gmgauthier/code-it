@@ -2,7 +2,7 @@ project(
   'code-it',
   'cpp',
   'c',
-  version: '0.1.0',
+  version: '1.0.0',
   license: 'Unlicense',
   meson_version: '>=0.56',
   default_options: [
@@ -106,6 +106,17 @@ executable(
   dependencies: [gtkmm, scintilla_dep],
   install: true,
   install_dir: get_option('bindir'),
+)
+
+install_data(
+  'data/org.gmgauthier.CodeIt.desktop',
+  install_dir: get_option('datadir') / 'applications',
+)
+
+install_data(
+  'brand/icon.svg',
+  rename: 'code-it.svg',
+  install_dir: get_option('datadir') / 'icons' / 'hicolor' / 'scalable' / 'apps',
 )
 
 m0_settings = executable(
