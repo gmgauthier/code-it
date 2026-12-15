@@ -1,0 +1,6 @@
+10 REM THIS PROGRAM SAYS HELLO TO A SPECIFIC PERSON
+20 REM ********************************************
+30 PRINT "Hello, there. What is your name?"
+40 INPUT NAME$
+50 PRINT "How very nice to meet you, ";NAME$
+60 PRINT "Goodbye, now!"

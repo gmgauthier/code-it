@@ -1,0 +1,99 @@
+; dow.act
+; Convert YYYY-MM-DD to day of the week
+; For the ACTION! language on Atari 8-bit computers
+;
+; Usage: Compile and run from the ACTION! monitor.
+; Enter dates in the form 1979-01-01
+; Press RETURN on a blank line to exit.
+
+MODULE
+
+BYTE ARRAY inbuf(20)
+
+; Print the day name for a given dow value
+; 0=Sunday ... 6=Saturday
+PROC PrintDayName(BYTE dow)
+  IF dow=0 THEN
+    PrintE("Sunday")
+  ELSEIF dow=1 THEN
+    PrintE("Monday")
+  ELSEIF dow=2 THEN
+    PrintE("Tuesday")
+  ELSEIF dow=3 THEN
+    PrintE("Wednesday")
+  ELSEIF dow=4 THEN
+    PrintE("Thursday")
+  ELSEIF dow=5 THEN
+    PrintE("Friday")
+  ELSE
+    PrintE("Saturday")
+  FI
+RETURN
+
+; Classic Zeller-derived formula for Gregorian calendar.
+; Returns 0=Sunday, 1=Monday, ... 6=Saturday
+BYTE FUNC DayOfWeek(CARD year BYTE month day)
+  BYTE ARRAY t(12)=[0 3 2 5 0 3 5 1 4 6 2 4]
+  CARD y
+  BYTE m
+
+  y = year
+  m = month
+
+  IF m < 3 THEN
+    y ==- 1
+  FI
+
+  RETURN ((y + y/4 - y/100 + y/400 + t(m-1) + day) MOD 7)
+RETURN
+
+PROC MAIN()
+  CARD y
+  BYTE m, d, dow, len
+
+  PrintE("ACTION! Day of Week Calculator")
+  PrintE("------------------------------")
+  PrintE("Enter date as YYYY-MM-DD")
+  PrintE("Press RETURN alone to quit")
+  PutE()
+
+  DO
+    Print("Date> ")
+    InputS(inbuf)
+    len = inbuf(0)
+
+    IF len = 0 THEN
+      EXIT
+    FI
+
+    IF len # 10 THEN
+      PrintE("  Invalid. Please use exactly YYYY-MM-DD")
+    ELSE
+      ; Parse fixed format YYYY-MM-DD
+      ; After InputS: inbuf(0)=length, characters start at inbuf(1)
+      y = (inbuf(1) - '0') * 1000 +
+          (inbuf(2) - '0') * 100 +
+          (inbuf(3) - '0') * 10 +
+          (inbuf(4) - '0')
+
+      m = (inbuf(6) - '0') * 10 +
+          (inbuf(7) - '0')
+
+      d = (inbuf(9) - '0') * 10 +
+          (inbuf(10) - '0')
+
+      IF m = 0 OR m > 12 OR d = 0 OR d > 31 THEN
+        PrintE("  Invalid month or day")
+      ELSE
+        dow = DayOfWeek(y, m, d)
+        Print("  ")
+        PrintDayName(dow)
+      FI
+    FI
+
+    PutE()
+  OD
+
+  PrintE("Done.")
+RETURN
+

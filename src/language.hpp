@@ -36,7 +36,8 @@ enum class Language {
   Toml,
   AtariBasic,
   Mos6502,
-  Action
+  Action,
+  M68000
 };
 
 const char* language_name(Language language);

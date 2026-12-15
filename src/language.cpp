@@ -61,6 +61,7 @@ const Named kNames[] = {
     {Language::AtariBasic, "Atari BASIC"},
     {Language::Mos6502, "6502"},
     {Language::Action, "Action!"},
+    {Language::M68000, "68000"},
 };
 
 struct Ext {
@@ -103,7 +104,7 @@ const Ext kExtensions[] = {
     {".yaml", Language::Yaml},      {".toml", Language::Toml},
     {".aba", Language::AtariBasic}, {".s65", Language::Mos6502},
     {".m65", Language::Mos6502},    {".act", Language::Action},
-    {".action", Language::Action},
+    {".action", Language::Action},  {".s68", Language::M68000},
 };
 
 Language match_text(const Ext* table, std::size_t count, const std::string& text)

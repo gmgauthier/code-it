@@ -1,0 +1,11 @@
+; MOS 6502 - no assembler dialect
+; Wait for a scanline, then return.
+
+reset:
+        cld
+        lda #$00
+        sta $d01a
+vwait:  lda $d40b
+        cmp #120
+        bcc vwait
+        rts

@@ -7,9 +7,9 @@ Binary / repo / package: `code-it`
 APP_ID: `org.gmgauthier.CodeIt`  
 License: The Unlicense (`UNLICENSE`)
 
-## Status (2026-12-14)
+## Status (2026-12-15)
 
-**2.0.0** is the release Sideboard installs. `debian/`, `data/org.gmgauthier.CodeIt.desktop`, and `scripts/release.sh` produce the source tarball, the amd64 `.deb`, and the AppImage. The repository carries the GitHub topics `lcos-guest` and `lcos-project`. Sideboard 0.5.0 lists a repo from `lcos-guest`, `sideboard.ini`, and that `.deb`. Scintilla 5.7.0 is the editor. The library is compiled as C++20; the application stays C++17 and uses the C API. **1.0.0** shipped Traditional mode. **2.0** adds the Mode menu, ATASCII, Atari BASIC, 6502, and Action!. Tag `v2.0.0`.
+**3.0.0** is the release Sideboard installs. `debian/`, `data/org.gmgauthier.CodeIt.desktop`, and `scripts/release.sh` produce the source tarball, the amd64 `.deb`, and the AppImage. The repository carries the GitHub topics `lcos-guest` and `lcos-project`. Sideboard 0.5.0 lists a repo from `lcos-guest`, `sideboard.ini`, and that `.deb`. Scintilla 5.7.0 is the editor. The library is compiled as C++20; the application stays C++17 and uses the C API. **1.0.0** shipped Traditional mode. **2.0** adds the Mode menu, ATASCII, Atari BASIC, 6502, and Action!. Tag `v2.0.0`. **3.0** adds 16-bit Atari ST and Amiga, the 68000 check, and assemble with `vasmm68k_mot`. Tag `v3.0.0`.
 
 ## 1. Locked decisions
 
@@ -186,7 +186,7 @@ The repository carries the GitHub topics `lcos-guest` and `lcos-project` on GitH
 
 ### 2.0 — 8-bit, Atari
 
-The Mode menu sits between View and Project. It offers Traditional and 8-bit. 16-bit is absent. Traditional is selected at launch, and the status reads `Traditional`. 8-bit selects the Atari machine, and the status reads `8-bit · Atari`. A new file while 8-bit is selected is ATASCII. Its line breaks are `$9B` on disk and LF in the editor. Switching the mode leaves every open buffer's language, encoding, and line ending as they are. The Language menu sits after Mode. Atari BASIC, 6502, and Action! are on that menu. A `.aba` file opens as Atari BASIC. A `.s65` file and a `.m65` file open as 6502. A `.act` file and a `.action` file open as Action!. A new file stays Plain. Commodore and Apple are absent. A project `code-it.ini` pin for the mode and the machine waits until a later milestone of this major.
+The Mode menu sits between View and Project. It offers Traditional, 8-bit, and 16-bit. Traditional is selected at launch, and the status reads `Traditional`. 8-bit selects the Atari machine, and the status reads `8-bit · Atari`. 16-bit is described under 3.0. A new file while 8-bit is selected is ATASCII. Its line breaks are `$9B` on disk and LF in the editor. Switching the mode leaves every open buffer's language, encoding, and line ending as they are. The Language menu sits after Mode. Atari BASIC, 6502, Action!, and 68000 are on that menu. A `.aba` file opens as Atari BASIC. A `.s65` file and a `.m65` file open as 6502. A `.act` file and a `.action` file open as Action!. A new file in Traditional or 8-bit stays Plain. Commodore and Apple are absent. A project `code-it.ini` pin for the mode and the machine is still later.
 
 | Milestone | Done when |
 |---|---|
@@ -203,7 +203,7 @@ Action! Check reads `PROC` and `FUNC` as named routines, and `BYTE`, `CARD`, `IN
 
 ### 3.0 — 16-bit, 68000
 
-The mode control gains 16-bit. The default machine is the Atari ST. The Amiga is the second machine and uses the same instruction table. A new 16-bit file is 68000, Motorola / Devpac syntax. The status bar can read `16-bit · Atari ST`.
+The mode control gains 16-bit. The default machine is the Atari ST. The Amiga is the second machine and uses the same instruction table. A new 16-bit file is 68000, Motorola / Devpac syntax, UTF-8, with LF in the editor. The status reads `16-bit · Atari ST` or `16-bit · Amiga`.
 
 | Milestone | Done when |
 |---|---|
@@ -211,7 +211,13 @@ The mode control gains 16-bit. The default machine is the Atari ST. The Amiga is
 | **M1 — Table** | Check rejects a bad size suffix, an illegal effective address, and a 68010 or 68020 form on a plain 68000 file. `ADDQ #9` fails. Branch distance is left to the assembler. |
 | **M2 — Assemble** | The ST preset calls `vasmm68k_mot` for a TOS executable when that program is on `PATH`. The Amiga preset asks for an Amiga hunk. A missing tool is a status-bar sentence, and Check still runs. |
 
-ST system calls are `TRAP` instructions. Amiga library calls are `JSR`s through A6. vasm is not part of the package. Tag `v3.0.0` at M2.
+16-bit, Atari ST, and Amiga are radios on the Mode menu. Atari ST and Amiga are a separate group, and they are sensitive only while 16-bit is selected. Launch stays Traditional, and the machine pin starts at Atari ST. Choosing Amiga while 16-bit is selected reads `16-bit · Amiga`. A new file in 16-bit is language 68000. Its encoding stays UTF-8 and its line ending stays LF. Switching the mode or the machine leaves every open buffer's language, encoding, and line ending as they are. The machine pin is remembered for the session and is not written to `code-it.ini`. 68000 is on the Language menu. A `.s68` file opens as 68000. `.asm` stays Plain. Check reads the 68000 table.
+
+Check reads Motorola / Devpac syntax. The sentences are `Unknown mnemonic.`, `That size is not legal.`, `That addressing mode is not legal.`, `That immediate is out of range.`, `That needs the 68010.`, `That needs the 68020.`, and `Unchecked.` A size the mnemonic does not have, such as `MOVE.Q` or `BRA.B`, is `That size is not legal.` `MOVE.L D0,label(PC)` is `That addressing mode is not legal.` `ADDQ #9` and `ADDQ #0` are `That immediate is out of range.` `ADDQ #1` through `ADDQ #8` are legal. `MOVEC`, `MOVES`, `RTD`, `BKPT`, and `MOVE` from CCR are `That needs the 68010.` until a line says `OPT P=68010` or `MACHINE 68010`. `BRA.L`, `MULS.L`, `CHK.L`, `EXT.B`, `LINK.L`, a scaled index, a memory-indirect address, the bit-field mnemonics, and `TST` of an address register, an immediate, or a PC-relative address are `That needs the 68020.` until `OPT P=68020` or `MACHINE 68020`. The ask applies from that line on. A `MACRO` body is not checked, and a later use of that name is `Unchecked.` Branch distance is not measured, so `BRA.S` and `BRA.W` are legal whatever the target. The Atari ST and the Amiga use this same table.
+
+Tools → Assemble sits between Check and Build. It is available when 16-bit is selected and the current buffer is a saved 68000 file. The Atari ST preset runs `vasmm68k_mot -Ftos -o name.tos name.s68`. The Amiga preset runs `vasmm68k_mot -Fhunk -o name.o name.s68`. The output is written next to the source. A missing `vasmm68k_mot` says `That tool could not be run.` A status sentence that begins with `That `, and `There is no such line.`, is bold and `#a40000`. `Done.`, `Ready`, and a note count stay in the ordinary face. vasm's `file:line` text is a note on the Output page. Check still runs. Switching back to Traditional leaves the listing's language alone and turns Assemble off.
+
+ST system calls are `TRAP` instructions. Amiga library calls are `JSR`s through A6. An A-line word is not a 68000 mnemonic. vasm is not part of the package. Tag `v3.0.0` at M2.
 
 ### 4.0 — ANSI C
 

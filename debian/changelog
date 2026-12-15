@@ -1,3 +1,9 @@
+code-it (3.0.0-1) unstable; urgency=medium
+
+  * 16-bit: Atari ST and Amiga, the 68000 check, and vasm assemble.
+
+ -- Greg Gauthier <gmgauthier@protonmail.com>  Tue, 15 Dec 2026 21:15:00 +0000
+
 code-it (2.0.0-1) unstable; urgency=medium
 
   * 8-bit Atari: Mode menu, ATASCII, Atari BASIC, 6502, and Action!.
