@@ -1,0 +1,14 @@
+; Code-It 16-bit example. Motorola / Devpac, plain 68000.
+; GEMDOS Cconws is function 9. MOVEQ can hold 9. ADDQ allows 1 through 8.
+        move.l  4(sp),a0
+        lea     text(pc),a1
+        moveq   #9,d0
+        move.l  a1,-(sp)
+        move.w  d0,-(sp)
+        trap    #1
+        addq.l  #6,sp
+        clr.w   -(sp)
+        trap    #1
+text:   dc.b    "Code-It",13,10,0
+        even
+        end

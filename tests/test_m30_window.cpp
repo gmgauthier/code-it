@@ -149,7 +149,7 @@ int main(int argc, char** argv)
   CHECK(probe.language() == codeit::Language::M68000);
   CHECK(probe.encoding() == codeit::Encoding::Utf8);
   CHECK(probe.ending() == codeit::LineEnding::Lf);
-  CHECK(!probe.check_sensitive());
+  CHECK(probe.check_sensitive());
 
   probe.choose_amiga();
   flush();
@@ -219,7 +219,7 @@ int main(int argc, char** argv)
   CHECK(probe.language() == codeit::Language::M68000);
   CHECK(probe.encoding() == codeit::Encoding::Utf8);
   CHECK(probe.ending() == codeit::LineEnding::Lf);
-  CHECK(!probe.check_sensitive());
+  CHECK(probe.check_sensitive());
 
   probe.choose_sixteen_bit();
   flush();

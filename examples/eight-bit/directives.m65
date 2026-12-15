@@ -1,0 +1,12 @@
+10 ; MAC/65 snippet from the OSS reference (instruction format / directives)
+20 *= $0600
+30 START LDA #0
+40      STA $D01A
+50      .BYTE 123,$45
+60      .BYTE "HELLO"
+70      CMP #'A
+80      .IF .DEF START
+90      JSR START
+100     .ENDIF
+110     RTS
+120 .END

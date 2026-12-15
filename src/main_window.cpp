@@ -6,6 +6,7 @@
 #include "action.hpp"
 #include "atari_basic.hpp"
 #include "highlight.hpp"
+#include "m68000.hpp"
 #include "mos6502.hpp"
 
 #include <glibmm/miscutils.h>
@@ -1016,7 +1017,7 @@ void MainWindow::refresh_actions()
   }
   const bool can_check =
       have && (buffer->language == Language::AtariBasic || buffer->language == Language::Mos6502 ||
-               buffer->language == Language::Action);
+               buffer->language == Language::Action || buffer->language == Language::M68000);
   if (check_item_ != nullptr)
     check_item_->set_sensitive(can_check);
   if (atari_basic_item_ != nullptr)
@@ -1502,6 +1503,9 @@ void MainWindow::on_check()
       found.push_back(Found{note.line, note.message});
   } else if (buffer->language == Language::Action) {
     for (const auto& note : check_action(text))
+      found.push_back(Found{note.line, note.message});
+  } else if (buffer->language == Language::M68000) {
+    for (const auto& note : check_m68000(text))
       found.push_back(Found{note.line, note.message});
   } else {
     return;
