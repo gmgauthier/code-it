@@ -9,7 +9,7 @@ License: The Unlicense (`UNLICENSE`)
 
 ## Status (2026-12-15)
 
-**2.0.0** is the release Sideboard installs. `debian/`, `data/org.gmgauthier.CodeIt.desktop`, and `scripts/release.sh` produce the source tarball, the amd64 `.deb`, and the AppImage. The repository carries the GitHub topics `lcos-guest` and `lcos-project`. Sideboard 0.5.0 lists a repo from `lcos-guest`, `sideboard.ini`, and that `.deb`. Scintilla 5.7.0 is the editor. The library is compiled as C++20; the application stays C++17 and uses the C API. **1.0.0** shipped Traditional mode. **2.0** adds the Mode menu, ATASCII, Atari BASIC, 6502, and Action!. Tag `v2.0.0`. **3.0 M0** adds 16-bit. The status can read `16-bit · Atari ST` or `16-bit · Amiga`. A new 16-bit file is 68000. **3.0 M1** checks that 68000 table. **3.0 M2** assembles with `vasmm68k_mot` when it is on `PATH`. Tag `v3.0.0` at M2.
+**3.0.0** is the release Sideboard installs. `debian/`, `data/org.gmgauthier.CodeIt.desktop`, and `scripts/release.sh` produce the source tarball, the amd64 `.deb`, and the AppImage. The repository carries the GitHub topics `lcos-guest` and `lcos-project`. Sideboard 0.5.0 lists a repo from `lcos-guest`, `sideboard.ini`, and that `.deb`. Scintilla 5.7.0 is the editor. The library is compiled as C++20; the application stays C++17 and uses the C API. **1.0.0** shipped Traditional mode. **2.0** adds the Mode menu, ATASCII, Atari BASIC, 6502, and Action!. Tag `v2.0.0`. **3.0** adds 16-bit Atari ST and Amiga, the 68000 check, and assemble with `vasmm68k_mot`. Tag `v3.0.0`.
 
 ## 1. Locked decisions
 
