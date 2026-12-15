@@ -17,7 +17,8 @@
 
 namespace codeit {
 
-enum class EditorMode { Traditional, EightBit };
+enum class EditorMode { Traditional, EightBit, SixteenBit };
+enum class Machine { AtariSt, Amiga };
 
 class UiProbe;
 
@@ -67,10 +68,14 @@ class MainWindow : public Gtk::Window {
   void on_select_all();
   void on_mode_traditional();
   void on_mode_eight_bit();
+  void on_mode_sixteen_bit();
+  void on_machine_st();
+  void on_machine_amiga();
   void show_mode();
   void on_atari_basic();
   void on_mos6502();
   void on_action();
+  void on_m68000();
   void on_check();
   void on_column_select();
   void on_toggle_bookmark();
@@ -202,9 +207,14 @@ class MainWindow : public Gtk::Window {
   Gtk::Label language_label_;
   Gtk::Label mode_label_;
   EditorMode mode_ = EditorMode::Traditional;
+  Machine machine_ = Machine::AtariSt;
   Gtk::RadioMenuItem::Group mode_group_;
+  Gtk::RadioMenuItem::Group machine_group_;
   Gtk::RadioMenuItem* traditional_item_ = nullptr;
   Gtk::RadioMenuItem* eight_bit_item_ = nullptr;
+  Gtk::RadioMenuItem* sixteen_bit_item_ = nullptr;
+  Gtk::RadioMenuItem* st_item_ = nullptr;
+  Gtk::RadioMenuItem* amiga_item_ = nullptr;
   SymbolColumns symbol_columns_;
   Glib::RefPtr<Gtk::ListStore> symbols_;
   Gtk::TreeView symbol_list_;
@@ -245,6 +255,7 @@ class MainWindow : public Gtk::Window {
   Gtk::MenuItem* atari_basic_item_ = nullptr;
   Gtk::MenuItem* mos6502_item_ = nullptr;
   Gtk::MenuItem* action_item_ = nullptr;
+  Gtk::MenuItem* m68000_item_ = nullptr;
   Gtk::MenuItem* build_item_ = nullptr;
   Gtk::MenuItem* options_item_ = nullptr;
   std::vector<Gtk::MenuItem*> tool_items_;

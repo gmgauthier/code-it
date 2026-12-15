@@ -242,12 +242,24 @@ void MainWindow::build_menu()
   auto* mode = Gtk::manage(new Gtk::Menu());
   traditional_item_ = Gtk::manage(new Gtk::RadioMenuItem(mode_group_, "_Traditional", true));
   eight_bit_item_ = Gtk::manage(new Gtk::RadioMenuItem(mode_group_, "8-_bit", true));
+  sixteen_bit_item_ = Gtk::manage(new Gtk::RadioMenuItem(mode_group_, "1_6-bit", true));
   traditional_item_->set_active(true);
   traditional_item_->signal_toggled().connect(
       sigc::mem_fun(*this, &MainWindow::on_mode_traditional));
   eight_bit_item_->signal_toggled().connect(sigc::mem_fun(*this, &MainWindow::on_mode_eight_bit));
+  sixteen_bit_item_->signal_toggled().connect(
+      sigc::mem_fun(*this, &MainWindow::on_mode_sixteen_bit));
+  st_item_ = Gtk::manage(new Gtk::RadioMenuItem(machine_group_, "Atari _ST", true));
+  amiga_item_ = Gtk::manage(new Gtk::RadioMenuItem(machine_group_, "_Amiga", true));
+  st_item_->set_active(true);
+  st_item_->signal_toggled().connect(sigc::mem_fun(*this, &MainWindow::on_machine_st));
+  amiga_item_->signal_toggled().connect(sigc::mem_fun(*this, &MainWindow::on_machine_amiga));
   mode->append(*traditional_item_);
   mode->append(*eight_bit_item_);
+  mode->append(*sixteen_bit_item_);
+  mode->append(*Gtk::manage(new Gtk::SeparatorMenuItem()));
+  mode->append(*st_item_);
+  mode->append(*amiga_item_);
   add_menu("_Mode", *mode);
 
   auto* language_menu = Gtk::manage(new Gtk::Menu());
@@ -257,6 +269,8 @@ void MainWindow::build_menu()
       add_item(*language_menu, "650_2", sigc::mem_fun(*this, &MainWindow::on_mos6502), false);
   action_item_ =
       add_item(*language_menu, "_Action!", sigc::mem_fun(*this, &MainWindow::on_action), false);
+  m68000_item_ =
+      add_item(*language_menu, "680_00", sigc::mem_fun(*this, &MainWindow::on_m68000), false);
   add_menu("_Language", *language_menu);
 
   auto* project = Gtk::manage(new Gtk::Menu());
@@ -543,10 +557,45 @@ void MainWindow::on_mode_eight_bit()
   show_mode();
 }
 
+void MainWindow::on_mode_sixteen_bit()
+{
+  if (sixteen_bit_item_ == nullptr || !sixteen_bit_item_->get_active())
+    return;
+  mode_ = EditorMode::SixteenBit;
+  show_mode();
+}
+
+void MainWindow::on_machine_st()
+{
+  if (st_item_ == nullptr || !st_item_->get_active())
+    return;
+  machine_ = Machine::AtariSt;
+  if (mode_ == EditorMode::SixteenBit)
+    show_mode();
+}
+
+void MainWindow::on_machine_amiga()
+{
+  if (amiga_item_ == nullptr || !amiga_item_->get_active())
+    return;
+  machine_ = Machine::Amiga;
+  if (mode_ == EditorMode::SixteenBit)
+    show_mode();
+}
+
 void MainWindow::show_mode()
 {
+  const bool sixteen = mode_ == EditorMode::SixteenBit;
+  if (st_item_ != nullptr)
+    st_item_->set_sensitive(sixteen);
+  if (amiga_item_ != nullptr)
+    amiga_item_->set_sensitive(sixteen);
   if (mode_ == EditorMode::EightBit)
     mode_label_.set_text("8-bit · Atari");
+  else if (sixteen && machine_ == Machine::Amiga)
+    mode_label_.set_text("16-bit · Amiga");
+  else if (sixteen)
+    mode_label_.set_text("16-bit · Atari ST");
   else
     mode_label_.set_text("Traditional");
 }
@@ -559,6 +608,14 @@ void MainWindow::on_new()
     file.ending = LineEnding::Atari;
   }
   add_buffer(file, "", fresh_name());
+  if (mode_ == EditorMode::SixteenBit) {
+    Buffer* buffer = current();
+    if (buffer == nullptr)
+      return;
+    buffer->language = Language::M68000;
+    buffer->editor->set_language(Language::M68000);
+    refresh_actions();
+  }
 }
 
 void MainWindow::on_open()
@@ -968,6 +1025,8 @@ void MainWindow::refresh_actions()
     mos6502_item_->set_sensitive(have);
   if (action_item_ != nullptr)
     action_item_->set_sensitive(have);
+  if (m68000_item_ != nullptr)
+    m68000_item_->set_sensitive(have);
   const bool project_open = !project_root_.empty();
   if (close_project_item_ != nullptr)
     close_project_item_->set_sensitive(project_open);
@@ -1411,6 +1470,16 @@ void MainWindow::on_action()
     return;
   buffer->language = Language::Action;
   buffer->editor->set_language(Language::Action);
+  refresh_actions();
+}
+
+void MainWindow::on_m68000()
+{
+  Buffer* buffer = current();
+  if (buffer == nullptr)
+    return;
+  buffer->language = Language::M68000;
+  buffer->editor->set_language(Language::M68000);
   refresh_actions();
 }
 

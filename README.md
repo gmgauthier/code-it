@@ -12,7 +12,7 @@ Lunduke-Notepad remains the plain-text editor. Code-It opens when the file is a 
 
 ## Status
 
-**2.0.0** is the published release. The Mode menu offers Traditional and 8-bit. A new 8-bit file is ATASCII and ends lines with `$9B`. Tools → Check reads an Atari BASIC listing, 6502 assembly, or Action!. A `.aba` file opens as Atari BASIC. A `.s65` or `.m65` file opens as 6502. A `.act` or `.action` file opens as Action!. Action! is on the Language menu. `scripts/release.sh` builds the source tarball, the amd64 `.deb`, and the AppImage. Install notes are in [INSTALL.md](INSTALL.md). The specification and the milestone plan are in [DEVELOPMENT.md](DEVELOPMENT.md).
+**2.0.0** is the published release. The Mode menu offers Traditional, 8-bit, and 16-bit. A new 8-bit file is ATASCII and ends lines with `$9B`. A new 16-bit file is 68000, and the status can read `16-bit · Atari ST` or `16-bit · Amiga`. Tools → Check reads an Atari BASIC listing, 6502 assembly, or Action!. A `.aba` file opens as Atari BASIC. A `.s65` or `.m65` file opens as 6502. A `.act` or `.action` file opens as Action!. 68000 is on the Language menu. `scripts/release.sh` builds the source tarball, the amd64 `.deb`, and the AppImage. Install notes are in [INSTALL.md](INSTALL.md). The specification and the milestone plan are in [DEVELOPMENT.md](DEVELOPMENT.md).
 
 | Doc | What |
 |---|---|

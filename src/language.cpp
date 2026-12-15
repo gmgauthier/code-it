@@ -61,6 +61,7 @@ const Named kNames[] = {
     {Language::AtariBasic, "Atari BASIC"},
     {Language::Mos6502, "6502"},
     {Language::Action, "Action!"},
+    {Language::M68000, "68000"},
 };
 
 struct Ext {
