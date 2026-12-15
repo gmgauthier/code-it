@@ -4,12 +4,15 @@
 
 #include "about_dialog.hpp"
 #include "action.hpp"
+#include "assemble.hpp"
 #include "atari_basic.hpp"
 #include "highlight.hpp"
 #include "m68000.hpp"
 #include "mos6502.hpp"
 
+#include <glibmm/markup.h>
 #include <glibmm/miscutils.h>
+#include <glibmm/shell.h>
 
 #include <filesystem>
 #include <fstream>
@@ -78,6 +81,22 @@ Glib::ustring utf8_text(const std::string& text)
   if (g_utf8_validate(text.data(), static_cast<gssize>(text.size()), nullptr))
     return text;
   return "(not UTF-8)";
+}
+
+bool status_alarm(const Glib::ustring& message)
+{
+  return message.compare(0, 5, "That ") == 0 || message == "There is no such line.";
+}
+
+std::string shell_command(const std::vector<std::string>& argv)
+{
+  std::string command;
+  for (const auto& arg : argv) {
+    if (!command.empty())
+      command.push_back(' ');
+    command += Glib::shell_quote(arg);
+  }
+  return command;
 }
 
 std::string resolve_note_path(const std::string& file, const std::string& root)
@@ -284,6 +303,8 @@ void MainWindow::build_menu()
   tools_menu_ = Gtk::manage(new Gtk::Menu());
   check_item_ =
       add_item(*tools_menu_, "_Check", sigc::mem_fun(*this, &MainWindow::on_check), false);
+  assemble_item_ =
+      add_item(*tools_menu_, "_Assemble", sigc::mem_fun(*this, &MainWindow::on_assemble), false);
   build_item_ =
       add_item(*tools_menu_, "_Build", sigc::mem_fun(*this, &MainWindow::on_build), false);
   options_item_ = add_item(*tools_menu_, "_Options…", kIdle, false);
@@ -599,6 +620,7 @@ void MainWindow::show_mode()
     mode_label_.set_text("16-bit · Atari ST");
   else
     mode_label_.set_text("Traditional");
+  refresh_actions();
 }
 
 void MainWindow::on_new()
@@ -1020,6 +1042,10 @@ void MainWindow::refresh_actions()
                buffer->language == Language::Action || buffer->language == Language::M68000);
   if (check_item_ != nullptr)
     check_item_->set_sensitive(can_check);
+  const bool can_assemble = have && mode_ == EditorMode::SixteenBit &&
+                            buffer->language == Language::M68000 && !buffer->path.empty();
+  if (assemble_item_ != nullptr)
+    assemble_item_->set_sensitive(can_assemble);
   if (atari_basic_item_ != nullptr)
     atari_basic_item_->set_sensitive(have);
   if (mos6502_item_ != nullptr)
@@ -1380,7 +1406,12 @@ void MainWindow::refresh_clips()
 
 void MainWindow::set_status(const Glib::ustring& message)
 {
-  ready_.set_text(message);
+  if (!status_alarm(message)) {
+    ready_.set_text(message);
+    return;
+  }
+  ready_.set_markup("<span weight=\"bold\" foreground=\"#a40000\">" +
+                    Glib::Markup::escape_text(message) + "</span>");
 }
 
 std::string MainWindow::suggest_folder()
@@ -1536,6 +1567,55 @@ void MainWindow::on_check()
     set_status("Done.");
 }
 
+void MainWindow::on_assemble()
+{
+  Buffer* buffer = current();
+  if (buffer == nullptr || buffer->path.empty() || buffer->language != Language::M68000 ||
+      mode_ != EditorMode::SixteenBit)
+    return;
+  AssembleCommand command;
+  const AssembleFormat format =
+      machine_ == Machine::Amiga ? AssembleFormat::Hunk : AssembleFormat::Tos;
+  if (!plan_assemble(format, buffer->path, command) || !is_dir(command.directory)) {
+    set_status("That tool could not be run.");
+    return;
+  }
+  const ToolResult result = run_tool_command(shell_command(command.argv), command.directory);
+  if (!result.started) {
+    set_status("That tool could not be run.");
+    return;
+  }
+  const auto parsed = notes_from_output(result.output, std::string());
+  if (notes_)
+    notes_->clear();
+  int located = 0;
+  for (const auto& note : parsed) {
+    if (!notes_)
+      break;
+    auto row = *notes_->append();
+    const bool hit = note.line >= 1 && !note.file.empty();
+    row[hit_columns_.file] = hit ? utf8_text(note.file) : "";
+    row[hit_columns_.line] = hit ? note.line : 0;
+    row[hit_columns_.text] = utf8_text(note.text);
+    const std::string resolved =
+        hit ? resolve_note_path(note.file, command.directory) : std::string();
+    if (hit && g_utf8_validate(resolved.data(), static_cast<gssize>(resolved.size()), nullptr))
+      row[hit_columns_.path] = resolved;
+    else
+      row[hit_columns_.path] = "";
+    if (hit)
+      ++located;
+  }
+  if (utility_.get_n_pages() > 0)
+    utility_.set_current_page(0);
+  if (located == 1)
+    set_status("1 note.");
+  else if (located > 1)
+    set_status(std::to_string(located) + " notes.");
+  else
+    set_status("Done.");
+}
+
 void MainWindow::on_build()
 {
   run_project_tool(project_.build, project_.build_directory, project_.build_pattern);
@@ -1643,7 +1723,7 @@ void MainWindow::rebuild_tools()
   clear_tool_items();
   if (tools_menu_ == nullptr)
     return;
-  int position = 2;
+  int position = 3;
   for (const auto& tool : project_.tools) {
     auto* item = Gtk::manage(new Gtk::MenuItem(tool.name));
     const std::string name = tool.name;
