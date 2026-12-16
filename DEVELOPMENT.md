@@ -7,9 +7,9 @@ Binary / repo / package: `code-it`
 APP_ID: `org.gmgauthier.CodeIt`  
 License: The Unlicense (`UNLICENSE`)
 
-## Status (2026-12-15)
+## Status (2026-12-16)
 
-**3.0.0** is the release Sideboard installs. `debian/`, `data/org.gmgauthier.CodeIt.desktop`, and `scripts/release.sh` produce the source tarball, the amd64 `.deb`, and the AppImage. The repository carries the GitHub topics `lcos-guest` and `lcos-project`. Sideboard 0.5.0 lists a repo from `lcos-guest`, `sideboard.ini`, and that `.deb`. Scintilla 5.7.0 is the editor. The library is compiled as C++20; the application stays C++17 and uses the C API. **1.0.0** shipped Traditional mode. **2.0** adds the Mode menu, ATASCII, Atari BASIC, 6502, and Action!. Tag `v2.0.0`. **3.0** adds 16-bit Atari ST and Amiga, the 68000 check, and assemble with `vasmm68k_mot`. Tag `v3.0.0`. **4.0** checks a C89 buffer against the 8086, Atari ST, and Amiga models. The version stays `3.0.0`.
+**4.0.0** is the release Sideboard installs. `debian/`, `data/org.gmgauthier.CodeIt.desktop`, and `scripts/release.sh` produce the source tarball, the amd64 `.deb`, and the AppImage. The repository carries the GitHub topics `lcos-guest` and `lcos-project`. Sideboard 0.5.0 lists a repo from `lcos-guest`, `sideboard.ini`, and that `.deb`. Scintilla 5.7.0 is the editor. The library is compiled as C++20; the application stays C++17 and uses the C API. **1.0.0** shipped Traditional mode. **2.0** adds the Mode menu, ATASCII, Atari BASIC, 6502, and Action!. Tag `v2.0.0`. **3.0** adds 16-bit Atari ST and Amiga, the 68000 check, and assemble with `vasmm68k_mot`. Tag `v3.0.0`. **4.0** checks a C89 buffer against the 8086, Atari ST, and Amiga models. Tag `v4.0.0`.
 
 ## 1. Locked decisions
 
@@ -243,7 +243,7 @@ A struct member starts on its alignment. The struct's size rounds up to the stri
 
 The Mode menu's machine group gains `8086`, after Amiga. It is sensitive only in 16-bit, and the pin is remembered for the session. In 16-bit the status reads `16-bit · 8086`. That pin is a C target. It does not assemble, and a new 16-bit file is still 68000. Check on a `.c` or `.h` buffer uses the pin for vendor words and compares all three models for layout. The sentences are `// is not C89.`, `That is not C89.` (`long long`), `A pointer does not fit in an int.`, `That struct's size differs.`, `That needs the 8086.`, and `That needs the Amiga.` A `long` can hold a pointer on all three models, so that assignment is quiet. `short` and `char` are not this diagnostic. Preprocessor lines are skipped. `float` and `double` leave a struct's size unchecked.
 
-The 8086 is a C target in this major. It has no 68000 checker. An installed C89 compiler can be a Build preset. The lint is the checker Code-It owns. Headless `m40-c89` covers one pointer-in-`int` diagnostic and one struct whose size differs across the three models. Tag `v4.0.0` when that test is the release. The version stays `3.0.0`.
+The 8086 is a C target in this major. It has no 68000 checker. An installed C89 compiler can be a Build preset. The lint is the checker Code-It owns. Headless `m40-c89` covers one pointer-in-`int` diagnostic and one struct whose size differs across the three models. Tag `v4.0.0`.
 
 ### 5.0 — Macintosh 128/512
 
