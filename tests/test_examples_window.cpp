@@ -180,7 +180,7 @@ int main(int argc, char** argv)
   setenv("NO_AT_BRIDGE", "1", 1);
 
   const Sample samples[] = {
-      {"traditional/hello.c", "C89", codeit::Language::C89, false, "int", codeit::kStyleKeyword},
+      {"traditional/hello.c", "C89", codeit::Language::C89, true, "int", codeit::kStyleKeyword},
       {"traditional/Makefile", "Make", codeit::Language::Make, false, "hello",
        codeit::kStyleHeading},
       {"eight-bit/greet.aba", "Atari BASIC", codeit::Language::AtariBasic, true, "PRINT",
@@ -221,7 +221,7 @@ int main(int argc, char** argv)
   probe.set_page(c_page);
   flush();
   expect_text(probe.language_label(), "C89", "back to c");
-  CHECK(!probe.check_sensitive());
+  CHECK(probe.check_sensitive());
   expect_text(probe.mode_label(), "Traditional", "mode after c");
 
   probe.set_page(aba_page);

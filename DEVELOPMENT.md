@@ -9,7 +9,7 @@ License: The Unlicense (`UNLICENSE`)
 
 ## Status (2026-12-15)
 
-**3.0.0** is the release Sideboard installs. `debian/`, `data/org.gmgauthier.CodeIt.desktop`, and `scripts/release.sh` produce the source tarball, the amd64 `.deb`, and the AppImage. The repository carries the GitHub topics `lcos-guest` and `lcos-project`. Sideboard 0.5.0 lists a repo from `lcos-guest`, `sideboard.ini`, and that `.deb`. Scintilla 5.7.0 is the editor. The library is compiled as C++20; the application stays C++17 and uses the C API. **1.0.0** shipped Traditional mode. **2.0** adds the Mode menu, ATASCII, Atari BASIC, 6502, and Action!. Tag `v2.0.0`. **3.0** adds 16-bit Atari ST and Amiga, the 68000 check, and assemble with `vasmm68k_mot`. Tag `v3.0.0`.
+**3.0.0** is the release Sideboard installs. `debian/`, `data/org.gmgauthier.CodeIt.desktop`, and `scripts/release.sh` produce the source tarball, the amd64 `.deb`, and the AppImage. The repository carries the GitHub topics `lcos-guest` and `lcos-project`. Sideboard 0.5.0 lists a repo from `lcos-guest`, `sideboard.ini`, and that `.deb`. Scintilla 5.7.0 is the editor. The library is compiled as C++20; the application stays C++17 and uses the C API. **1.0.0** shipped Traditional mode. **2.0** adds the Mode menu, ATASCII, Atari BASIC, 6502, and Action!. Tag `v2.0.0`. **3.0** adds 16-bit Atari ST and Amiga, the 68000 check, and assemble with `vasmm68k_mot`. Tag `v3.0.0`. **4.0** checks a C89 buffer against the 8086, Atari ST, and Amiga models. The version stays `3.0.0`.
 
 ## 1. Locked decisions
 
@@ -231,7 +231,19 @@ C89 highlighting is already in 1.0. This major is the migration lint for source 
 
 `short` is 16 on all three. `long` is 32. Portable Check reports a pointer stored in an `int`, and a `struct` whose size differs once each machine's padding is applied. `far`, `near`, and `huge` are legal only on an 8086 pin. Amiga extensions such as `__chip` and `__saveds` are legal only on an Amiga pin.
 
-The 8086 is a C target in this major. It has no 68000 checker. An installed C89 compiler can be a Build preset. The lint is the checker Code-It owns. Tag `v4.0.0` when a headless test covers one pointer-in-`int` diagnostic and one struct whose size differs across the three models.
+| Type | 8086 size / align | ST size / align | Amiga size / align |
+|---|---|---|---|
+| `char` | 1 / 1 | 1 / 2 | 1 / 1 |
+| `short` | 2 / 2 | 2 / 2 | 2 / 2 |
+| `int` | 2 / 2 | 2 / 2 | 4 / 4 |
+| `long` | 4 / 2 | 4 / 2 | 4 / 4 |
+| pointer | 2 / 2 | 4 / 2 | 4 / 4 |
+
+A struct member starts on its alignment. The struct's size rounds up to the strictest member alignment. On the ST, Alcyon and Megamax put every member on a word boundary, so a `char` does not pack against the next `char`. On the 8086, Lattice small model packs `char` and aligns a `long` or a pointer to a word, not a longword. Amiga SAS/C uses the natural alignment of a 32-bit `int`. An array is one member: its size is the count times the element size.
+
+The Mode menu's machine group gains `8086`, after Amiga. It is sensitive only in 16-bit, and the pin is remembered for the session. In 16-bit the status reads `16-bit · 8086`. That pin is a C target. It does not assemble, and a new 16-bit file is still 68000. Check on a `.c` or `.h` buffer uses the pin for vendor words and compares all three models for layout. The sentences are `// is not C89.`, `That is not C89.` (`long long`), `A pointer does not fit in an int.`, `That struct's size differs.`, `That needs the 8086.`, and `That needs the Amiga.` A `long` can hold a pointer on all three models, so that assignment is quiet. `short` and `char` are not this diagnostic. Preprocessor lines are skipped. `float` and `double` leave a struct's size unchecked.
+
+The 8086 is a C target in this major. It has no 68000 checker. An installed C89 compiler can be a Build preset. The lint is the checker Code-It owns. Headless `m40-c89` covers one pointer-in-`int` diagnostic and one struct whose size differs across the three models. Tag `v4.0.0` when that test is the release. The version stays `3.0.0`.
 
 ### 5.0 — Macintosh 128/512
 

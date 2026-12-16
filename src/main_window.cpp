@@ -6,6 +6,7 @@
 #include "action.hpp"
 #include "assemble.hpp"
 #include "atari_basic.hpp"
+#include "c89.hpp"
 #include "highlight.hpp"
 #include "m68000.hpp"
 #include "mos6502.hpp"
@@ -271,15 +272,18 @@ void MainWindow::build_menu()
       sigc::mem_fun(*this, &MainWindow::on_mode_sixteen_bit));
   st_item_ = Gtk::manage(new Gtk::RadioMenuItem(machine_group_, "Atari _ST", true));
   amiga_item_ = Gtk::manage(new Gtk::RadioMenuItem(machine_group_, "_Amiga", true));
+  pc_item_ = Gtk::manage(new Gtk::RadioMenuItem(machine_group_, "80_86", true));
   st_item_->set_active(true);
   st_item_->signal_toggled().connect(sigc::mem_fun(*this, &MainWindow::on_machine_st));
   amiga_item_->signal_toggled().connect(sigc::mem_fun(*this, &MainWindow::on_machine_amiga));
+  pc_item_->signal_toggled().connect(sigc::mem_fun(*this, &MainWindow::on_machine_8086));
   mode->append(*traditional_item_);
   mode->append(*eight_bit_item_);
   mode->append(*sixteen_bit_item_);
   mode->append(*Gtk::manage(new Gtk::SeparatorMenuItem()));
   mode->append(*st_item_);
   mode->append(*amiga_item_);
+  mode->append(*pc_item_);
   add_menu("_Mode", *mode);
 
   auto* language_menu = Gtk::manage(new Gtk::Menu());
@@ -605,6 +609,15 @@ void MainWindow::on_machine_amiga()
     show_mode();
 }
 
+void MainWindow::on_machine_8086()
+{
+  if (pc_item_ == nullptr || !pc_item_->get_active())
+    return;
+  machine_ = Machine::Intel8086;
+  if (mode_ == EditorMode::SixteenBit)
+    show_mode();
+}
+
 void MainWindow::show_mode()
 {
   const bool sixteen = mode_ == EditorMode::SixteenBit;
@@ -612,10 +625,14 @@ void MainWindow::show_mode()
     st_item_->set_sensitive(sixteen);
   if (amiga_item_ != nullptr)
     amiga_item_->set_sensitive(sixteen);
+  if (pc_item_ != nullptr)
+    pc_item_->set_sensitive(sixteen);
   if (mode_ == EditorMode::EightBit)
     mode_label_.set_text("8-bit · Atari");
   else if (sixteen && machine_ == Machine::Amiga)
     mode_label_.set_text("16-bit · Amiga");
+  else if (sixteen && machine_ == Machine::Intel8086)
+    mode_label_.set_text("16-bit · 8086");
   else if (sixteen)
     mode_label_.set_text("16-bit · Atari ST");
   else
@@ -1039,10 +1056,12 @@ void MainWindow::refresh_actions()
   }
   const bool can_check =
       have && (buffer->language == Language::AtariBasic || buffer->language == Language::Mos6502 ||
-               buffer->language == Language::Action || buffer->language == Language::M68000);
+               buffer->language == Language::Action || buffer->language == Language::M68000 ||
+               buffer->language == Language::C89);
   if (check_item_ != nullptr)
     check_item_->set_sensitive(can_check);
   const bool can_assemble = have && mode_ == EditorMode::SixteenBit &&
+                            machine_ != Machine::Intel8086 &&
                             buffer->language == Language::M68000 && !buffer->path.empty();
   if (assemble_item_ != nullptr)
     assemble_item_->set_sensitive(can_assemble);
@@ -1538,6 +1557,15 @@ void MainWindow::on_check()
   } else if (buffer->language == Language::M68000) {
     for (const auto& note : check_m68000(text))
       found.push_back(Found{note.line, note.message});
+  } else if (buffer->language == Language::C89) {
+    CModel model = CModel::AtariSt;
+    if (machine_ == Machine::Amiga)
+      model = CModel::Amiga;
+    else if (machine_ == Machine::Intel8086)
+      model = CModel::Intel8086;
+    const C89Report report = check_c89(text, model);
+    for (const auto& note : report.notes)
+      found.push_back(Found{note.line, note.message});
   } else {
     return;
   }
@@ -1571,7 +1599,7 @@ void MainWindow::on_assemble()
 {
   Buffer* buffer = current();
   if (buffer == nullptr || buffer->path.empty() || buffer->language != Language::M68000 ||
-      mode_ != EditorMode::SixteenBit)
+      mode_ != EditorMode::SixteenBit || machine_ == Machine::Intel8086)
     return;
   AssembleCommand command;
   const AssembleFormat format =
