@@ -2,6 +2,7 @@
 
 #include "action.hpp"
 #include "atari_basic.hpp"
+#include "c89.hpp"
 #include "check.hpp"
 #include "highlight.hpp"
 #include "language.hpp"
@@ -74,6 +75,7 @@ int main(int argc, char** argv)
 
   const auto hello = read_file(root / "traditional" / "hello.c");
   expect_language(root / "traditional" / "hello.c", codeit::Language::C89, "C89");
+  expect_clean(codeit::check_c89(hello).notes, "hello.c");
   expect_style(hello, codeit::Language::C89, "int", codeit::kStyleKeyword, "hello.c");
 
   const auto make = read_file(root / "traditional" / "Makefile");

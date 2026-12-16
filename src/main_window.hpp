@@ -18,7 +18,7 @@
 namespace codeit {
 
 enum class EditorMode { Traditional, EightBit, SixteenBit };
-enum class Machine { AtariSt, Amiga };
+enum class Machine { AtariSt, Amiga, Intel8086 };
 
 class UiProbe;
 
@@ -71,6 +71,7 @@ class MainWindow : public Gtk::Window {
   void on_mode_sixteen_bit();
   void on_machine_st();
   void on_machine_amiga();
+  void on_machine_8086();
   void show_mode();
   void on_atari_basic();
   void on_mos6502();
@@ -216,6 +217,7 @@ class MainWindow : public Gtk::Window {
   Gtk::RadioMenuItem* sixteen_bit_item_ = nullptr;
   Gtk::RadioMenuItem* st_item_ = nullptr;
   Gtk::RadioMenuItem* amiga_item_ = nullptr;
+  Gtk::RadioMenuItem* pc_item_ = nullptr;
   SymbolColumns symbol_columns_;
   Glib::RefPtr<Gtk::ListStore> symbols_;
   Gtk::TreeView symbol_list_;
