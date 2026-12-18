@@ -130,6 +130,68 @@ bool next_codepoint(const unsigned char*& p, const unsigned char* end, std::uint
   return true;
 }
 
+bool is_apple(std::string_view bytes)
+{
+  bool saw_eol = false;
+  if (bytes.empty())
+    return false;
+  for (char ch : bytes) {
+    const auto c = static_cast<unsigned char>(ch);
+    if (c == 0x8D) {
+      saw_eol = true;
+      continue;
+    }
+    if (c < 0xA0 || c > 0xFE)
+      return false;
+  }
+  return saw_eol;
+}
+
+bool is_petscii(std::string_view bytes)
+{
+  bool saw_upper = false;
+  if (bytes.empty())
+    return false;
+  for (char ch : bytes) {
+    const auto c = static_cast<unsigned char>(ch);
+    const bool listing = c == 0x0D || (c >= 0x20 && c <= 0x5F) || (c >= 0xC1 && c <= 0xDA);
+    if (!listing)
+      return false;
+    if (c >= 0xC1 && c <= 0xDA)
+      saw_upper = true;
+  }
+  return saw_upper;
+}
+
+std::string petscii_to_utf8(std::string_view bytes)
+{
+  std::string out;
+  out.reserve(bytes.size());
+  for (char ch : bytes) {
+    const auto c = static_cast<unsigned char>(ch);
+    if (c == 0x0D)
+      out.push_back('\n');
+    else if (c >= 0x41 && c <= 0x5A)
+      out.push_back(static_cast<char>('a' + (c - 0x41)));
+    else if (c >= 0xC1 && c <= 0xDA)
+      out.push_back(static_cast<char>('A' + (c - 0xC1)));
+    else
+      out.push_back(static_cast<char>(c));
+  }
+  return out;
+}
+
+std::string apple_to_utf8(std::string_view bytes)
+{
+  std::string out;
+  out.reserve(bytes.size());
+  for (char ch : bytes) {
+    const auto c = static_cast<unsigned char>(ch);
+    out.push_back(c == 0x8D ? '\n' : static_cast<char>(c & 0x7F));
+  }
+  return out;
+}
+
 bool append_atascii(std::string& out, std::string_view utf8)
 {
   const auto* p = reinterpret_cast<const unsigned char*>(utf8.data());
@@ -151,6 +213,66 @@ bool append_atascii(std::string& out, std::string_view utf8)
     if (cp > 255)
       return false;
     out.push_back(static_cast<char>(cp));
+  }
+  return true;
+}
+
+bool append_petscii(std::string& out, std::string_view utf8)
+{
+  const auto* p = reinterpret_cast<const unsigned char*>(utf8.data());
+  const auto* end = p + utf8.size();
+  while (p < end) {
+    std::uint32_t cp = 0;
+    if (!next_codepoint(p, end, cp))
+      return false;
+    if (cp == '\r') {
+      if (p < end && *p == '\n')
+        ++p;
+      out.push_back(static_cast<char>(0x0D));
+      continue;
+    }
+    if (cp == '\n') {
+      out.push_back(static_cast<char>(0x0D));
+      continue;
+    }
+    if (cp >= 'A' && cp <= 'Z') {
+      out.push_back(static_cast<char>(0xC1 + (cp - 'A')));
+      continue;
+    }
+    if (cp >= 'a' && cp <= 'z') {
+      out.push_back(static_cast<char>(0x41 + (cp - 'a')));
+      continue;
+    }
+    if (cp == 0x20 || (cp >= 0x21 && cp <= 0x40) || (cp >= 0x5B && cp <= 0x5F)) {
+      out.push_back(static_cast<char>(cp));
+      continue;
+    }
+    return false;
+  }
+  return true;
+}
+
+bool append_apple(std::string& out, std::string_view utf8)
+{
+  const auto* p = reinterpret_cast<const unsigned char*>(utf8.data());
+  const auto* end = p + utf8.size();
+  while (p < end) {
+    std::uint32_t cp = 0;
+    if (!next_codepoint(p, end, cp))
+      return false;
+    if (cp == '\r') {
+      if (p < end && *p == '\n')
+        ++p;
+      out.push_back(static_cast<char>(0x8D));
+      continue;
+    }
+    if (cp == '\n') {
+      out.push_back(static_cast<char>(0x8D));
+      continue;
+    }
+    if (cp < 0x20 || cp > 0x7E)
+      return false;
+    out.push_back(static_cast<char>(cp | 0x80));
   }
   return true;
 }
@@ -246,6 +368,16 @@ TextFile TextFile::from_bytes(std::string_view bytes)
     file.ending = LineEnding::Atari;
     file.text = atascii_to_utf8(bytes);
     return file;
+  } else if (is_apple(bytes)) {
+    file.encoding = Encoding::Apple;
+    file.ending = LineEnding::Apple;
+    file.text = apple_to_utf8(bytes);
+    return file;
+  } else if (is_petscii(bytes)) {
+    file.encoding = Encoding::Petscii;
+    file.ending = LineEnding::Petscii;
+    file.text = petscii_to_utf8(bytes);
+    return file;
   } else {
     file.encoding = Encoding::Latin1;
     file.text = latin1_to_utf8(bytes);
@@ -262,6 +394,12 @@ bool TextFile::to_bytes(std::string& out) const
       return false;
   } else if (encoding == Encoding::Atascii) {
     if (!append_atascii(bytes, text))
+      return false;
+  } else if (encoding == Encoding::Petscii) {
+    if (!append_petscii(bytes, text))
+      return false;
+  } else if (encoding == Encoding::Apple) {
+    if (!append_apple(bytes, text))
       return false;
   } else {
     if (bom)

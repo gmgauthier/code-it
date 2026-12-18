@@ -270,6 +270,13 @@ void MainWindow::build_menu()
   eight_bit_item_->signal_toggled().connect(sigc::mem_fun(*this, &MainWindow::on_mode_eight_bit));
   sixteen_bit_item_->signal_toggled().connect(
       sigc::mem_fun(*this, &MainWindow::on_mode_sixteen_bit));
+  atari_item_ = Gtk::manage(new Gtk::RadioMenuItem(eight_group_, "Ata_ri", true));
+  commodore_item_ = Gtk::manage(new Gtk::RadioMenuItem(eight_group_, "_Commodore", true));
+  apple_item_ = Gtk::manage(new Gtk::RadioMenuItem(eight_group_, "Apple _II", true));
+  atari_item_->set_active(true);
+  atari_item_->signal_toggled().connect(sigc::mem_fun(*this, &MainWindow::on_eight_atari));
+  commodore_item_->signal_toggled().connect(sigc::mem_fun(*this, &MainWindow::on_eight_commodore));
+  apple_item_->signal_toggled().connect(sigc::mem_fun(*this, &MainWindow::on_eight_apple));
   st_item_ = Gtk::manage(new Gtk::RadioMenuItem(machine_group_, "Atari _ST", true));
   amiga_item_ = Gtk::manage(new Gtk::RadioMenuItem(machine_group_, "_Amiga", true));
   mac_item_ = Gtk::manage(new Gtk::RadioMenuItem(machine_group_, "_Macintosh", true));
@@ -282,6 +289,10 @@ void MainWindow::build_menu()
   mode->append(*traditional_item_);
   mode->append(*eight_bit_item_);
   mode->append(*sixteen_bit_item_);
+  mode->append(*Gtk::manage(new Gtk::SeparatorMenuItem()));
+  mode->append(*atari_item_);
+  mode->append(*commodore_item_);
+  mode->append(*apple_item_);
   mode->append(*Gtk::manage(new Gtk::SeparatorMenuItem()));
   mode->append(*st_item_);
   mode->append(*amiga_item_);
@@ -632,6 +643,33 @@ void MainWindow::on_machine_8086()
     show_mode();
 }
 
+void MainWindow::on_eight_atari()
+{
+  if (atari_item_ == nullptr || !atari_item_->get_active())
+    return;
+  eight_machine_ = EightMachine::Atari;
+  if (mode_ == EditorMode::EightBit)
+    show_mode();
+}
+
+void MainWindow::on_eight_commodore()
+{
+  if (commodore_item_ == nullptr || !commodore_item_->get_active())
+    return;
+  eight_machine_ = EightMachine::Commodore;
+  if (mode_ == EditorMode::EightBit)
+    show_mode();
+}
+
+void MainWindow::on_eight_apple()
+{
+  if (apple_item_ == nullptr || !apple_item_->get_active())
+    return;
+  eight_machine_ = EightMachine::AppleII;
+  if (mode_ == EditorMode::EightBit)
+    show_mode();
+}
+
 void MainWindow::show_mode()
 {
   const bool sixteen = mode_ == EditorMode::SixteenBit;
@@ -643,7 +681,18 @@ void MainWindow::show_mode()
     mac_item_->set_sensitive(sixteen);
   if (pc_item_ != nullptr)
     pc_item_->set_sensitive(sixteen);
-  if (mode_ == EditorMode::EightBit)
+  const bool eight = mode_ == EditorMode::EightBit;
+  if (atari_item_ != nullptr)
+    atari_item_->set_sensitive(eight);
+  if (commodore_item_ != nullptr)
+    commodore_item_->set_sensitive(eight);
+  if (apple_item_ != nullptr)
+    apple_item_->set_sensitive(eight);
+  if (eight && eight_machine_ == EightMachine::Commodore)
+    mode_label_.set_text("8-bit · Commodore");
+  else if (eight && eight_machine_ == EightMachine::AppleII)
+    mode_label_.set_text("8-bit · Apple II");
+  else if (eight)
     mode_label_.set_text("8-bit · Atari");
   else if (sixteen && machine_ == Machine::Amiga)
     mode_label_.set_text("16-bit · Amiga");
@@ -662,8 +711,16 @@ void MainWindow::on_new()
 {
   TextFile file;
   if (mode_ == EditorMode::EightBit) {
-    file.encoding = Encoding::Atascii;
-    file.ending = LineEnding::Atari;
+    if (eight_machine_ == EightMachine::Commodore) {
+      file.encoding = Encoding::Petscii;
+      file.ending = LineEnding::Petscii;
+    } else if (eight_machine_ == EightMachine::AppleII) {
+      file.encoding = Encoding::Apple;
+      file.ending = LineEnding::Apple;
+    } else {
+      file.encoding = Encoding::Atascii;
+      file.ending = LineEnding::Atari;
+    }
   }
   add_buffer(file, "", fresh_name());
   if (mode_ == EditorMode::SixteenBit) {
@@ -926,6 +983,10 @@ bool MainWindow::write_buffer(Buffer& buffer, const std::string& path)
   if (!file.to_bytes(bytes)) {
     if (buffer.encoding == Encoding::Atascii)
       tell("This file is ATASCII, and a character does not fit.");
+    else if (buffer.encoding == Encoding::Petscii)
+      tell("This file is PETSCII, and a character does not fit.");
+    else if (buffer.encoding == Encoding::Apple)
+      tell("This file is Apple text, and a character does not fit.");
     else
       tell("This file is Latin-1, and a character does not fit.");
     return false;

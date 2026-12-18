@@ -142,6 +142,14 @@ m1_text = executable(
 )
 test('m1-text-file', m1_text)
 
+m60_text = executable(
+  'code-it-m60-text',
+  'tests/test_m60_text.cpp',
+  'src/text_file.cpp',
+  include_directories: include_directories('src', 'tests'),
+)
+test('m60-text', m60_text)
+
 m2_find = executable(
   'code-it-m2-find-files',
   'tests/test_find_files.cpp',
@@ -737,5 +745,37 @@ test(
   xvfb,
   args: ['-a', m52_window.full_path()],
   depends: m52_window,
+  timeout: 60,
+)
+
+m60_window = executable(
+  'code-it-m60-window',
+  'tests/test_m60_window.cpp',
+  'src/main_window.cpp',
+  'src/about_dialog.cpp',
+  'src/settings.cpp',
+  'src/text_file.cpp',
+  'src/editor.cpp',
+  'src/find_files.cpp',
+  'src/language.cpp',
+  'src/highlight.cpp',
+  'src/source_highlight.cpp',
+  'src/atari_basic.cpp',
+  'src/mos6502.cpp',
+  'src/action.cpp',
+  'src/m68000.cpp',
+  'src/c89.cpp',
+  'src/assemble.cpp',
+  'src/symbols.cpp',
+  'src/clips.cpp',
+  'src/project.cpp',
+  include_directories: inc,
+  dependencies: [gtkmm, glibmm, scintilla_dep],
+)
+test(
+  'm60-window',
+  xvfb,
+  args: ['-a', m60_window.full_path()],
+  depends: m60_window,
   timeout: 60,
 )

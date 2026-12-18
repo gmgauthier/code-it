@@ -19,6 +19,7 @@ namespace codeit {
 
 enum class EditorMode { Traditional, EightBit, SixteenBit };
 enum class Machine { AtariSt, Amiga, Macintosh, Intel8086 };
+enum class EightMachine { Atari, Commodore, AppleII };
 
 class UiProbe;
 
@@ -73,6 +74,9 @@ class MainWindow : public Gtk::Window {
   void on_machine_amiga();
   void on_machine_mac();
   void on_machine_8086();
+  void on_eight_atari();
+  void on_eight_commodore();
+  void on_eight_apple();
   void show_mode();
   void on_atari_basic();
   void on_mos6502();
@@ -212,11 +216,16 @@ class MainWindow : public Gtk::Window {
   Gtk::Label mode_label_;
   EditorMode mode_ = EditorMode::Traditional;
   Machine machine_ = Machine::AtariSt;
+  EightMachine eight_machine_ = EightMachine::Atari;
   Gtk::RadioMenuItem::Group mode_group_;
   Gtk::RadioMenuItem::Group machine_group_;
+  Gtk::RadioMenuItem::Group eight_group_;
   Gtk::RadioMenuItem* traditional_item_ = nullptr;
   Gtk::RadioMenuItem* eight_bit_item_ = nullptr;
   Gtk::RadioMenuItem* sixteen_bit_item_ = nullptr;
+  Gtk::RadioMenuItem* atari_item_ = nullptr;
+  Gtk::RadioMenuItem* commodore_item_ = nullptr;
+  Gtk::RadioMenuItem* apple_item_ = nullptr;
   Gtk::RadioMenuItem* st_item_ = nullptr;
   Gtk::RadioMenuItem* amiga_item_ = nullptr;
   Gtk::RadioMenuItem* mac_item_ = nullptr;
