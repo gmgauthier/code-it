@@ -4,7 +4,7 @@ Found on `v14.0.0` (`c3d8f3e`), 2026-12-18. Each item is fixed on `fix/14.0.1` a
 
 Checked and left as specified: View stays checked and insensitive, Tools → Options stays idle, and Check does not run the program. Opening a sample does not change the Mode menu. The file-list pane is the left column. The wide gray band is the editor margin.
 
-## D1. The minimap gutter is wider than the line numbers
+## D1. The minimap gutter is wider than the line numbers — fixed
 
 The minimap margin is the width of eight `#` characters in the editor font. At 10pt that is 64 pixels. The bookmark margin is 16 and the line-number margin is 16, so the gray band beside the caret is four times the line numbers. The margin is painted with the line-number chrome for its full height, including below the last line. An empty line draws no mark, so a new file is a solid gray column.
 
