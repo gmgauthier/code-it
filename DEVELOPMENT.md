@@ -353,6 +353,8 @@ The file list can show the inside of a file. It does not edit the bytes.
 | **M0 — Resources** | A MacBinary file opens as a list of resources: type, id, and name. |
 | **M1 — Disk image** | An Atari `.atr`, a Commodore `.d64`, and an Apple `.dsk` open as a folder of names. |
 
+M0 opens a MacBinary file as rows in the file list. Each row is the resource type, the id, and the name. An unnamed resource has no name. A trailing space in a type such as `STR ` is dropped. A MacRoman name is shown as Unicode. The editor does not take the bytes, and choosing a row does not open them. `examples/sixteen-bit/demo.bin` is the file. A folder that contains it lists the same rows under the file name. A file over 8 MiB stays a text buffer.
+
 ### 13.0 — Debug
 
 Check still does not run the program. The debugger is a tool on `PATH`, not a program in the package, and it does not listen on a socket.

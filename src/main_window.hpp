@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "catalog.hpp"
 #include "clips.hpp"
 #include "editor.hpp"
 #include "find_files.hpp"
@@ -119,6 +120,8 @@ class MainWindow : public Gtk::Window {
   void run_project_tool(const std::string& command, const std::string& directory,
                         const std::string& pattern);
   void fill_files(const std::vector<ProjectNode>& nodes, const Gtk::TreeModel::iterator& parent);
+  void show_catalog(const std::string& path, const Catalog& catalog);
+  void attach_catalogs(std::vector<ProjectNode>& nodes);
   void rebuild_tools();
   void clear_tool_items();
   void open_note(const std::string& path, int line);

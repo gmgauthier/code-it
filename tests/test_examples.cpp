@@ -5,6 +5,7 @@
 #include "atari_basic.hpp"
 #include "basic.hpp"
 #include "c89.hpp"
+#include "catalog.hpp"
 #include "check.hpp"
 #include "highlight.hpp"
 #include "language.hpp"
@@ -319,6 +320,18 @@ int main(int argc, char** argv)
   expect_style(rmaker, codeit::Language::RMaker, "32", codeit::kStyleNumber, "demo.r");
   expect_style(rmaker, codeit::Language::RMaker, "About", codeit::kStyleDefault, "demo.r");
   expect_style(rmaker, codeit::Language::RMaker, "Hello", codeit::kStyleDefault, "demo.r");
+
+  const auto demo_bin = read_file(root / "sixteen-bit" / "demo.bin");
+  const auto demo_path = root / "sixteen-bit" / "demo.bin";
+  CHECK(codeit::language_from_path(demo_path.string()) == codeit::Language::Plain);
+  const auto demo_catalog = codeit::read_catalog(demo_path.string(), demo_bin);
+  CHECK(demo_catalog.kind == codeit::CatalogKind::MacBinary);
+  CHECK(demo_catalog.entries.size() == 4);
+  CHECK(demo_catalog.entries[0].name == "CODE 0 Start");
+  CHECK(demo_catalog.entries[1].name == "CODE 1 More");
+  CHECK(demo_catalog.entries[2].name == "MENU -1");
+  CHECK(demo_catalog.entries[3].name == "STR 128 Hello");
+  CHECK(codeit::catalog_status(demo_catalog) == "4 resources.");
 
   return suite_test::done("examples");
 }

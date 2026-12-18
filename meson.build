@@ -110,6 +110,7 @@ executable(
   'src/symbols.cpp',
   'src/clips.cpp',
   'src/project.cpp',
+  'src/catalog.cpp',
   include_directories: inc,
   dependencies: [gtkmm, scintilla_dep],
   install: true,
@@ -183,6 +184,7 @@ m2_window = executable(
   'src/symbols.cpp',
   'src/clips.cpp',
   'src/project.cpp',
+  'src/catalog.cpp',
   include_directories: inc,
   dependencies: [gtkmm, glibmm, scintilla_dep],
 )
@@ -237,6 +239,7 @@ m3_window = executable(
   'src/symbols.cpp',
   'src/clips.cpp',
   'src/project.cpp',
+  'src/catalog.cpp',
   include_directories: inc,
   dependencies: [gtkmm, glibmm, scintilla_dep],
 )
@@ -252,6 +255,7 @@ m4_project = executable(
   'code-it-m4-project',
   'tests/test_m4_project.cpp',
   'src/project.cpp',
+  'src/catalog.cpp',
   include_directories: include_directories('src', 'tests'),
   dependencies: [glibmm],
 )
@@ -280,6 +284,7 @@ m4_window = executable(
   'src/symbols.cpp',
   'src/clips.cpp',
   'src/project.cpp',
+  'src/catalog.cpp',
   include_directories: inc,
   dependencies: [gtkmm, glibmm, scintilla_dep],
 )
@@ -322,6 +327,7 @@ m20_window = executable(
   'src/symbols.cpp',
   'src/clips.cpp',
   'src/project.cpp',
+  'src/catalog.cpp',
   include_directories: inc,
   dependencies: [gtkmm, glibmm, scintilla_dep],
 )
@@ -373,6 +379,7 @@ m21_window = executable(
   'src/symbols.cpp',
   'src/clips.cpp',
   'src/project.cpp',
+  'src/catalog.cpp',
   include_directories: inc,
   dependencies: [gtkmm, glibmm, scintilla_dep],
 )
@@ -424,6 +431,7 @@ m22_window = executable(
   'src/symbols.cpp',
   'src/clips.cpp',
   'src/project.cpp',
+  'src/catalog.cpp',
   include_directories: inc,
   dependencies: [gtkmm, glibmm, scintilla_dep],
 )
@@ -475,6 +483,7 @@ m23_window = executable(
   'src/symbols.cpp',
   'src/clips.cpp',
   'src/project.cpp',
+  'src/catalog.cpp',
   include_directories: inc,
   dependencies: [gtkmm, glibmm, scintilla_dep],
 )
@@ -509,6 +518,7 @@ m30_window = executable(
   'src/symbols.cpp',
   'src/clips.cpp',
   'src/project.cpp',
+  'src/catalog.cpp',
   include_directories: inc,
   dependencies: [gtkmm, glibmm, scintilla_dep],
 )
@@ -560,6 +570,7 @@ m31_window = executable(
   'src/symbols.cpp',
   'src/clips.cpp',
   'src/project.cpp',
+  'src/catalog.cpp',
   include_directories: inc,
   dependencies: [gtkmm, glibmm, scintilla_dep],
 )
@@ -584,6 +595,7 @@ examples_check = executable(
   'src/atari_basic.cpp',
   'src/basic.cpp',
   'src/tokens.cpp',
+  'src/catalog.cpp',
   'src/language.cpp',
   'src/highlight.cpp',
   'src/source_highlight.cpp',
@@ -614,6 +626,7 @@ examples_window = executable(
   'src/symbols.cpp',
   'src/clips.cpp',
   'src/project.cpp',
+  'src/catalog.cpp',
   include_directories: inc,
   dependencies: [gtkmm, glibmm, scintilla_dep],
 )
@@ -656,6 +669,7 @@ m32_window = executable(
   'src/symbols.cpp',
   'src/clips.cpp',
   'src/project.cpp',
+  'src/catalog.cpp',
   include_directories: inc,
   dependencies: [gtkmm, glibmm, scintilla_dep],
 )
@@ -698,6 +712,7 @@ m40_window = executable(
   'src/symbols.cpp',
   'src/clips.cpp',
   'src/project.cpp',
+  'src/catalog.cpp',
   include_directories: inc,
   dependencies: [gtkmm, glibmm, scintilla_dep],
 )
@@ -740,6 +755,7 @@ m50_window = executable(
   'src/symbols.cpp',
   'src/clips.cpp',
   'src/project.cpp',
+  'src/catalog.cpp',
   include_directories: inc,
   dependencies: [gtkmm, glibmm, scintilla_dep],
 )
@@ -774,6 +790,7 @@ m52_window = executable(
   'src/symbols.cpp',
   'src/clips.cpp',
   'src/project.cpp',
+  'src/catalog.cpp',
   include_directories: inc,
   dependencies: [gtkmm, glibmm, scintilla_dep],
 )
@@ -808,6 +825,7 @@ m60_window = executable(
   'src/symbols.cpp',
   'src/clips.cpp',
   'src/project.cpp',
+  'src/catalog.cpp',
   include_directories: inc,
   dependencies: [gtkmm, glibmm, scintilla_dep],
 )
@@ -859,6 +877,7 @@ m61_window = executable(
   'src/symbols.cpp',
   'src/clips.cpp',
   'src/project.cpp',
+  'src/catalog.cpp',
   include_directories: inc,
   dependencies: [gtkmm, glibmm, scintilla_dep],
 )
@@ -910,6 +929,7 @@ m62_window = executable(
   'src/symbols.cpp',
   'src/clips.cpp',
   'src/project.cpp',
+  'src/catalog.cpp',
   include_directories: inc,
   dependencies: [gtkmm, glibmm, scintilla_dep],
 )
@@ -961,6 +981,7 @@ m63_window = executable(
   'src/symbols.cpp',
   'src/clips.cpp',
   'src/project.cpp',
+  'src/catalog.cpp',
   include_directories: inc,
   dependencies: [gtkmm, glibmm, scintilla_dep],
 )
@@ -1012,6 +1033,7 @@ m64_window = executable(
   'src/symbols.cpp',
   'src/clips.cpp',
   'src/project.cpp',
+  'src/catalog.cpp',
   include_directories: inc,
   dependencies: [gtkmm, glibmm, scintilla_dep],
 )
@@ -1063,6 +1085,7 @@ m65_window = executable(
   'src/symbols.cpp',
   'src/clips.cpp',
   'src/project.cpp',
+  'src/catalog.cpp',
   include_directories: inc,
   dependencies: [gtkmm, glibmm, scintilla_dep],
 )
@@ -1115,6 +1138,7 @@ m70_window = executable(
   'src/symbols.cpp',
   'src/clips.cpp',
   'src/project.cpp',
+  'src/catalog.cpp',
   include_directories: inc,
   dependencies: [gtkmm, glibmm, scintilla_dep],
 )
@@ -1167,6 +1191,7 @@ m71_window = executable(
   'src/symbols.cpp',
   'src/clips.cpp',
   'src/project.cpp',
+  'src/catalog.cpp',
   include_directories: inc,
   dependencies: [gtkmm, glibmm, scintilla_dep],
 )
@@ -1219,6 +1244,7 @@ m72_window = executable(
   'src/symbols.cpp',
   'src/clips.cpp',
   'src/project.cpp',
+  'src/catalog.cpp',
   include_directories: inc,
   dependencies: [gtkmm, glibmm, scintilla_dep],
 )
@@ -1261,6 +1287,7 @@ m80_window = executable(
   'src/symbols.cpp',
   'src/clips.cpp',
   'src/project.cpp',
+  'src/catalog.cpp',
   include_directories: inc,
   dependencies: [gtkmm, glibmm, scintilla_dep],
 )
@@ -1303,6 +1330,7 @@ m90_window = executable(
   'src/symbols.cpp',
   'src/clips.cpp',
   'src/project.cpp',
+  'src/catalog.cpp',
   include_directories: inc,
   dependencies: [gtkmm, glibmm, scintilla_dep],
 )
@@ -1345,6 +1373,7 @@ m100_window = executable(
   'src/symbols.cpp',
   'src/clips.cpp',
   'src/project.cpp',
+  'src/catalog.cpp',
   include_directories: inc,
   dependencies: [gtkmm, glibmm, scintilla_dep],
 )
@@ -1387,6 +1416,7 @@ m110_window = executable(
   'src/symbols.cpp',
   'src/clips.cpp',
   'src/project.cpp',
+  'src/catalog.cpp',
   include_directories: inc,
   dependencies: [gtkmm, glibmm, scintilla_dep],
 )
@@ -1395,5 +1425,48 @@ test(
   xvfb,
   args: ['-a', m110_window.full_path()],
   depends: m110_window,
+  timeout: 60,
+)
+
+m120_catalog = executable(
+  'code-it-m120-catalog',
+  'tests/test_m120_catalog.cpp',
+  'src/catalog.cpp',
+  include_directories: include_directories('src', 'tests'),
+)
+test('m120-catalog', m120_catalog)
+
+m120_window = executable(
+  'code-it-m120-window',
+  'tests/test_m120_window.cpp',
+  'src/main_window.cpp',
+  'src/about_dialog.cpp',
+  'src/settings.cpp',
+  'src/text_file.cpp',
+  'src/tokens.cpp',
+  'src/editor.cpp',
+  'src/find_files.cpp',
+  'src/language.cpp',
+  'src/highlight.cpp',
+  'src/source_highlight.cpp',
+  'src/atari_basic.cpp',
+  'src/basic.cpp',
+  'src/mos6502.cpp',
+  'src/action.cpp',
+  'src/m68000.cpp',
+  'src/c89.cpp',
+  'src/assemble.cpp',
+  'src/symbols.cpp',
+  'src/clips.cpp',
+  'src/project.cpp',
+  'src/catalog.cpp',
+  include_directories: inc,
+  dependencies: [gtkmm, glibmm, scintilla_dep],
+)
+test(
+  'm120-window',
+  xvfb,
+  args: ['-a', m120_window.full_path(), examples_dir],
+  depends: m120_window,
   timeout: 60,
 )
