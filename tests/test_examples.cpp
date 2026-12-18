@@ -7,6 +7,7 @@
 #include "c89.hpp"
 #include "catalog.hpp"
 #include "check.hpp"
+#include "debug.hpp"
 #include "highlight.hpp"
 #include "language.hpp"
 #include "m68000.hpp"
@@ -107,6 +108,16 @@ int main(int argc, char** argv)
   expect_language(root / "traditional" / "hello.c", codeit::Language::C89, "C89");
   expect_clean(codeit::check_c89(hello).notes, "hello.c");
   expect_style(hello, codeit::Language::C89, "int", codeit::kStyleKeyword, "hello.c");
+
+  const auto debug_src = read_file(root / "traditional" / "debug.c");
+  const auto debug_path = (root / "traditional" / "debug.c").string();
+  expect_language(debug_path, codeit::Language::C89, "C89");
+  expect_clean(codeit::check_c89(debug_src).notes, "debug.c");
+  expect_style(debug_src, codeit::Language::C89, "int", codeit::kStyleKeyword, "debug.c");
+  codeit::DebugCommand debug;
+  CHECK(codeit::plan_debug(debug_path, debug));
+  CHECK(debug.argv == std::vector<std::string>({"gdb", "-batch", "-ex", "quit", debug_path}));
+  CHECK(debug.directory == (root / "traditional").string());
 
   const auto flags = read_file(root / "sixteen-bit" / "mac-flags.c");
   expect_language(root / "sixteen-bit" / "mac-flags.c", codeit::Language::C89, "C89");

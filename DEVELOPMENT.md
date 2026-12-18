@@ -9,7 +9,7 @@ License: The Unlicense (`UNLICENSE`)
 
 ## Status (2026-12-18)
 
-**12.0.0** is the release Sideboard installs. **12.0** opens a MacBinary file as a list of resources, and an Atari `.atr`, a Commodore `.d64`, and an Apple `.dsk` as a list of names. Tag `v12.0.0`. **11.0** accepts `$A000` through `$A00F` on the Atari ST pin. Tag `v11.0.0`. **10.0** pins a 68010 or 68020 ask to the whole listing, including the lines above it. Tag `v10.0.0`. **9.0** selects a 32-bit `int` and a 32-bit pointer for one Atari ST file with `#pragma gst`. Tag `v9.0.0`. **8.0** assembles a saved Action! file with `effectus` on the 8-bit Atari pin and writes `name.xex`. Tag `v8.0.0`. **7.0** opens a tokenized Commodore BASIC 2.0, Applesoft, Atari BASIC, or Turbo-BASIC XL file as a listing and saves text. Tag `v7.0.0`. **6.0** adds Commodore and Apple II, and Check for Commodore BASIC 2.0, Applesoft, Turbo-BASIC XL, BASIC 3.5, and BASIC 7.0. Tag `v6.0.0`. **5.0** adds the Macintosh 128/512: A-line traps and A5 `DS` storage, RMaker, MacBinary assemble, and a 32-bit C model. Tag `v5.0.0`. `debian/`, `data/org.gmgauthier.CodeIt.desktop`, and `scripts/release.sh` produce the source tarball, the amd64 `.deb`, and the AppImage. The repository carries the GitHub topics `lcos-guest` and `lcos-project`. Sideboard 0.5.0 lists a repo from `lcos-guest`, `sideboard.ini`, and that `.deb`. Scintilla 5.7.0 is the editor. The library is compiled as C++20; the application stays C++17 and uses the C API. **1.0.0** shipped Traditional mode. **2.0** adds the Mode menu, ATASCII, Atari BASIC, 6502, and Action!. Tag `v2.0.0`. **3.0** adds 16-bit Atari ST and Amiga, the 68000 check, and assemble with `vasmm68k_mot`. Tag `v3.0.0`. **4.0** checks a C89 buffer against the 8086, Atari ST, and Amiga models. Tag `v4.0.0`.
+**13.0.0** is the release Sideboard installs. **13.0** runs `gdb -batch -ex quit` on a saved file. Tag `v13.0.0`. **12.0** opens a MacBinary file as a list of resources, and an Atari `.atr`, a Commodore `.d64`, and an Apple `.dsk` as a list of names. Tag `v12.0.0`. **11.0** accepts `$A000` through `$A00F` on the Atari ST pin. Tag `v11.0.0`. **10.0** pins a 68010 or 68020 ask to the whole listing, including the lines above it. Tag `v10.0.0`. **9.0** selects a 32-bit `int` and a 32-bit pointer for one Atari ST file with `#pragma gst`. Tag `v9.0.0`. **8.0** assembles a saved Action! file with `effectus` on the 8-bit Atari pin and writes `name.xex`. Tag `v8.0.0`. **7.0** opens a tokenized Commodore BASIC 2.0, Applesoft, Atari BASIC, or Turbo-BASIC XL file as a listing and saves text. Tag `v7.0.0`. **6.0** adds Commodore and Apple II, and Check for Commodore BASIC 2.0, Applesoft, Turbo-BASIC XL, BASIC 3.5, and BASIC 7.0. Tag `v6.0.0`. **5.0** adds the Macintosh 128/512: A-line traps and A5 `DS` storage, RMaker, MacBinary assemble, and a 32-bit C model. Tag `v5.0.0`. `debian/`, `data/org.gmgauthier.CodeIt.desktop`, and `scripts/release.sh` produce the source tarball, the amd64 `.deb`, and the AppImage. The repository carries the GitHub topics `lcos-guest` and `lcos-project`. Sideboard 0.5.0 lists a repo from `lcos-guest`, `sideboard.ini`, and that `.deb`. Scintilla 5.7.0 is the editor. The library is compiled as C++20; the application stays C++17 and uses the C API. **1.0.0** shipped Traditional mode. **2.0** adds the Mode menu, ATASCII, Atari BASIC, 6502, and Action!. Tag `v2.0.0`. **3.0** adds 16-bit Atari ST and Amiga, the 68000 check, and assemble with `vasmm68k_mot`. Tag `v3.0.0`. **4.0** checks a C89 buffer against the 8086, Atari ST, and Amiga models. Tag `v4.0.0`.
 
 ## 1. Locked decisions
 
@@ -26,6 +26,7 @@ License: The Unlicense (`UNLICENSE`)
 | 16-bit default | Atari ST. Motorola / Devpac syntax. The Amiga is the second machine. The Macintosh 128/512 is the third |
 | Check | A checker inside Code-It. It does not run the program |
 | Assemble | A tool on `PATH`. vasm, a C compiler, and emulators are not in the package |
+| Debug | A tool on `PATH`. The command is `gdb -batch -ex quit` on the saved file. gdb is not in the package, and it does not listen on a socket |
 | High-level language | ANSI C (C89), after the 68000 table. GFA Basic, Amiga E, AMOS, Blitz, and Pascal stay out |
 | Init | No systemd. Config `~/.config/code-it/code-it.ini` |
 | License | The Unlicense |
@@ -364,6 +365,8 @@ Check still does not run the program. The debugger is a tool on `PATH`, not a pr
 | Milestone | Done when |
 |---|---|
 | **M0 — Debug** | Tools → Debug runs that tool. A missing tool says `That tool could not be run.` |
+
+M0 runs `gdb -batch -ex quit` on the saved file. Debug is available for any saved buffer. An untitled buffer leaves it off. gdb exits after `quit`. The argv has no remote target and no port. A `file:line` line in the output is a note. A missing `gdb` says `That tool could not be run.` Check still runs, and it does not start gdb. gdb is not in the package. `examples/traditional/debug.c` is the listing.
 
 ### 14.0 — Carets and a minimap
 
