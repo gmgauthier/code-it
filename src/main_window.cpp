@@ -404,6 +404,8 @@ void MainWindow::build_panes()
           return;
         }
         const Glib::ustring file = (*iter)[file_columns_.path];
+        if (file.empty())
+          return;
         open_path(file);
       });
   file_scroll_.set_policy(Gtk::POLICY_AUTOMATIC, Gtk::POLICY_AUTOMATIC);
@@ -855,6 +857,14 @@ void MainWindow::open_path(const std::string& requested)
   if (!read_bytes(path, bytes)) {
     tell("That file could not be read.");
     return;
+  }
+  if (bytes.size() <= kCatalogMax) {
+    const Catalog catalog = read_catalog(path, bytes);
+    if (catalog.kind != CatalogKind::None) {
+      show_catalog(path, catalog);
+      remember(path);
+      return;
+    }
   }
   TextFile file;
   TokenKind kind = TokenKind::Cbm2;
@@ -1587,7 +1597,9 @@ void MainWindow::open_folder(const std::string& requested)
   project_ = read_project_file(Glib::build_filename(project_root_, "code-it.ini"));
   if (files_)
     files_->clear();
-  fill_files(list_project(project_root_, project_.extensions), Gtk::TreeModel::iterator());
+  auto nodes = list_project(project_root_, project_.extensions);
+  attach_catalogs(nodes);
+  fill_files(nodes, Gtk::TreeModel::iterator());
   if (notes_)
     notes_->clear();
   rebuild_tools();
@@ -1951,6 +1963,44 @@ void MainWindow::run_project_tool(const std::string& command, const std::string&
     set_status(std::to_string(located) + " notes.");
   else
     set_status("Done.");
+}
+
+void MainWindow::show_catalog(const std::string& path, const Catalog& catalog)
+{
+  if (!files_)
+    return;
+  files_->clear();
+  const Gtk::TreeModel::iterator parent = files_->append();
+  (*parent)[file_columns_.name] = Glib::path_get_basename(path);
+  (*parent)[file_columns_.path] = path;
+  (*parent)[file_columns_.directory] = true;
+  for (const auto& entry : catalog.entries) {
+    const Gtk::TreeModel::iterator row = files_->append(parent->children());
+    (*row)[file_columns_.name] = entry.name;
+    (*row)[file_columns_.path] = "";
+    (*row)[file_columns_.directory] = false;
+  }
+  file_list_.expand_row(files_->get_path(parent), false);
+  set_status(catalog_status(catalog));
+}
+
+void MainWindow::attach_catalogs(std::vector<ProjectNode>& nodes)
+{
+  for (auto& node : nodes) {
+    if (node.directory) {
+      attach_catalogs(node.children);
+      continue;
+    }
+    const Catalog catalog = read_catalog_file(node.path);
+    if (catalog.kind == CatalogKind::None)
+      continue;
+    node.directory = true;
+    for (const auto& entry : catalog.entries) {
+      ProjectNode child;
+      child.name = entry.name;
+      node.children.push_back(std::move(child));
+    }
+  }
 }
 
 void MainWindow::fill_files(const std::vector<ProjectNode>& nodes,

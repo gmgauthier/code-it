@@ -33,3 +33,4 @@ Description: Programmer's editor for The Lunduke Computer Operating System
  9.0 selects a 32-bit int for one ST file with #pragma gst.
  10.0 pins a 68010 or 68020 ask to the whole listing.
  11.0 accepts $A000 through $A00F on the Atari ST pin.
+ 12.0 opens a MacBinary file as a list of resources, and a disk image as a list of names.
