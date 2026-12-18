@@ -1079,7 +1079,7 @@ void MainWindow::refresh_actions()
   if (check_item_ != nullptr)
     check_item_->set_sensitive(can_check);
   const bool can_assemble = have && mode_ == EditorMode::SixteenBit &&
-                            machine_ != Machine::Intel8086 && machine_ != Machine::Macintosh &&
+                            machine_ != Machine::Intel8086 &&
                             buffer->language == Language::M68000 && !buffer->path.empty();
   if (assemble_item_ != nullptr)
     assemble_item_->set_sensitive(can_assemble);
@@ -1631,50 +1631,89 @@ void MainWindow::on_assemble()
 {
   Buffer* buffer = current();
   if (buffer == nullptr || buffer->path.empty() || buffer->language != Language::M68000 ||
-      mode_ != EditorMode::SixteenBit || machine_ == Machine::Intel8086 ||
-      machine_ == Machine::Macintosh)
+      mode_ != EditorMode::SixteenBit || machine_ == Machine::Intel8086)
     return;
   AssembleCommand command;
-  const AssembleFormat format =
-      machine_ == Machine::Amiga ? AssembleFormat::Hunk : AssembleFormat::Tos;
+  AssembleFormat format = AssembleFormat::Tos;
+  if (machine_ == Machine::Amiga)
+    format = AssembleFormat::Hunk;
+  else if (machine_ == Machine::Macintosh)
+    format = AssembleFormat::MacBinary;
   if (!plan_assemble(format, buffer->path, command) || !is_dir(command.directory)) {
     set_status("That tool could not be run.");
     return;
   }
+
+  const auto show_notes = [&](const std::string& output) {
+    const auto parsed = notes_from_output(output, std::string());
+    if (notes_)
+      notes_->clear();
+    int located = 0;
+    for (const auto& note : parsed) {
+      if (!notes_)
+        break;
+      auto row = *notes_->append();
+      const bool hit = note.line >= 1 && !note.file.empty();
+      row[hit_columns_.file] = hit ? utf8_text(note.file) : "";
+      row[hit_columns_.line] = hit ? note.line : 0;
+      row[hit_columns_.text] = utf8_text(note.text);
+      const std::string resolved =
+          hit ? resolve_note_path(note.file, command.directory) : std::string();
+      if (hit && g_utf8_validate(resolved.data(), static_cast<gssize>(resolved.size()), nullptr))
+        row[hit_columns_.path] = resolved;
+      else
+        row[hit_columns_.path] = "";
+      if (hit)
+        ++located;
+    }
+    if (utility_.get_n_pages() > 0)
+      utility_.set_current_page(0);
+    if (located == 1)
+      set_status("1 note.");
+    else if (located > 1)
+      set_status(std::to_string(located) + " notes.");
+    else
+      set_status("Done.");
+  };
+  const auto drop_image = [&]() {
+    if (command.image.empty())
+      return;
+    std::error_code ec;
+    std::filesystem::remove(command.image, ec);
+  };
+
   const ToolResult result = run_tool_command(shell_command(command.argv), command.directory);
   if (!result.started) {
     set_status("That tool could not be run.");
     return;
   }
-  const auto parsed = notes_from_output(result.output, std::string());
-  if (notes_)
-    notes_->clear();
-  int located = 0;
-  for (const auto& note : parsed) {
-    if (!notes_)
-      break;
-    auto row = *notes_->append();
-    const bool hit = note.line >= 1 && !note.file.empty();
-    row[hit_columns_.file] = hit ? utf8_text(note.file) : "";
-    row[hit_columns_.line] = hit ? note.line : 0;
-    row[hit_columns_.text] = utf8_text(note.text);
-    const std::string resolved =
-        hit ? resolve_note_path(note.file, command.directory) : std::string();
-    if (hit && g_utf8_validate(resolved.data(), static_cast<gssize>(resolved.size()), nullptr))
-      row[hit_columns_.path] = resolved;
-    else
-      row[hit_columns_.path] = "";
-    if (hit)
-      ++located;
-  }
-  if (utility_.get_n_pages() > 0)
-    utility_.set_current_page(0);
-  if (located == 1)
-    set_status("1 note.");
-  else if (located > 1)
-    set_status(std::to_string(located) + " notes.");
-  else
+  if (format == AssembleFormat::MacBinary) {
+    if (result.status != 0) {
+      show_notes(result.output);
+      drop_image();
+      return;
+    }
+    const ToolResult wrapped =
+        run_tool_command(shell_command(command.macbinary), command.directory);
+    drop_image();
+    if (!wrapped.started) {
+      set_status("That tool could not be run.");
+      return;
+    }
+    if (wrapped.status != 0) {
+      show_notes(wrapped.output);
+      return;
+    }
+    if (!write_bytes(command.output, wrapped.stdout_text)) {
+      set_status("That tool could not be run.");
+      return;
+    }
+    if (notes_)
+      notes_->clear();
     set_status("Done.");
+    return;
+  }
+  show_notes(result.output);
 }
 
 void MainWindow::on_build()

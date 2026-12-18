@@ -6,9 +6,12 @@
 #include <glibmm/shell.h>
 #include <glibmm/spawn.h>
 
+#include <poll.h>
 #include <sys/wait.h>
+#include <unistd.h>
 
 #include <algorithm>
+#include <cerrno>
 #include <exception>
 #include <filesystem>
 #include <optional>
@@ -268,6 +271,66 @@ std::vector<ProjectNode> list_project(const std::string& root,
   return list_dir(path, extensions);
 }
 
+namespace {
+
+void close_fd(int& fd)
+{
+  if (fd < 0)
+    return;
+  ::close(fd);
+  fd = -1;
+}
+
+/* spawn_sync hands back a C string, so a zero byte would end the capture.
+ * MacBinary starts with a zero byte. Read the pipes by length instead. */
+void read_child_pipes(int& out_fd, int& err_fd, std::string& out, std::string& err)
+{
+  while (out_fd >= 0 || err_fd >= 0) {
+    pollfd fds[2];
+    nfds_t count = 0;
+    int out_index = -1;
+    int err_index = -1;
+    if (out_fd >= 0) {
+      fds[count].fd = out_fd;
+      fds[count].events = POLLIN;
+      fds[count].revents = 0;
+      out_index = static_cast<int>(count);
+      ++count;
+    }
+    if (err_fd >= 0) {
+      fds[count].fd = err_fd;
+      fds[count].events = POLLIN;
+      fds[count].revents = 0;
+      err_index = static_cast<int>(count);
+      ++count;
+    }
+    const int ready = ::poll(fds, count, -1);
+    if (ready < 0) {
+      if (errno == EINTR)
+        continue;
+      break;
+    }
+    const auto take = [](int& fd, short revents, std::string& dest) {
+      if (fd < 0 || (revents & (POLLIN | POLLHUP | POLLERR)) == 0)
+        return;
+      char buf[4096];
+      const ssize_t n = ::read(fd, buf, sizeof buf);
+      if (n > 0)
+        dest.append(buf, static_cast<std::size_t>(n));
+      else if (n == 0 || errno != EINTR)
+        close_fd(fd);
+    };
+    if (out_index >= 0)
+      take(out_fd, fds[out_index].revents, out);
+    if (err_index >= 0)
+      take(err_fd, fds[err_index].revents, err);
+  }
+  close_fd(out_fd);
+  close_fd(err_fd);
+}
+
+}  // namespace
+
 ToolResult run_tool_command(const std::string& command, const std::string& directory)
 {
   ToolResult result;
@@ -282,20 +345,36 @@ ToolResult run_tool_command(const std::string& command, const std::string& direc
   if (argv.empty())
     return result;
 
-  std::string out;
-  std::string err;
-  int status = 0;
+  Glib::Pid pid = 0;
+  int in_fd = -1;
+  int out_fd = -1;
+  int err_fd = -1;
   try {
-    Glib::spawn_sync(directory, argv, Glib::SPAWN_SEARCH_PATH, Glib::SlotSpawnChildSetup(), &out,
-                     &err, &status);
+    Glib::spawn_async_with_pipes(
+        directory, argv,
+        Glib::SPAWN_SEARCH_PATH | Glib::SPAWN_DO_NOT_REAP_CHILD | Glib::SPAWN_CLOEXEC_PIPES,
+        Glib::SlotSpawnChildSetup(), &pid, &in_fd, &out_fd, &err_fd);
   } catch (const Glib::Error&) {
     return result;
+  }
+  close_fd(in_fd);
+
+  std::string out;
+  std::string err;
+  read_child_pipes(out_fd, err_fd, out, err);
+
+  int status = 0;
+  if (pid != 0) {
+    while (::waitpid(pid, &status, 0) < 0 && errno == EINTR) {
+    }
+    Glib::spawn_close_pid(pid);
   }
   result.started = true;
   if (WIFEXITED(status))
     result.status = WEXITSTATUS(status);
   else
     result.status = status;
+  result.stdout_text = out;
   result.output = out + err;
   return result;
 }

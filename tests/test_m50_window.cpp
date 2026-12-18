@@ -154,7 +154,7 @@ int main(int argc, char** argv)
   flush();
   expect_text(probe.language_label(), "68000", "s68 language");
   CHECK(probe.check_sensitive());
-  CHECK(!probe.assemble_sensitive());
+  CHECK(probe.assemble_sensitive());
   probe.activate_check();
   flush();
   expect_text(probe.status(), "Done.", "mac check");

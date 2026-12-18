@@ -152,6 +152,11 @@ int main(int argc, char** argv)
                "mac-a5.s68");
   expect_clean(codeit::check_m68000(a5), "mac-a5.s68 plain");
 
+  const auto app = read_file(root / "sixteen-bit" / "mac-app.s68");
+  expect_language(root / "sixteen-bit" / "mac-app.s68", codeit::Language::M68000, "68000");
+  expect_clean(codeit::check_m68000(app, codeit::M68kPin::Macintosh), "mac-app.s68");
+  expect_lines(codeit::check_m68000(app), 5, 5, "Unknown mnemonic.", "mac-app.s68 plain");
+
   const auto macro = read_file(root / "sixteen-bit" / "mac-macro.s68");
   expect_language(root / "sixteen-bit" / "mac-macro.s68", codeit::Language::M68000, "68000");
   expect_lines(codeit::check_m68000(macro, codeit::M68kPin::Macintosh), 2, 2, "Unchecked.",

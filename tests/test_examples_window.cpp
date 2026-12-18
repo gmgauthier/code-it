@@ -306,11 +306,22 @@ int main(int argc, char** argv)
   flush();
   expect_text(probe.language_label(), "68000", "mac.s68");
   CHECK(probe.check_sensitive());
-  CHECK(!probe.assemble_sensitive());
+  CHECK(probe.assemble_sensitive());
   const int mac_page = probe.pages() - 1;
   probe.activate_check();
   flush();
   expect_text(probe.status(), "Done.", "mac.s68");
+  CHECK(probe.note_rows() == 0);
+
+  probe.open_path((examples / "sixteen-bit" / "mac-app.s68").string());
+  flush();
+  expect_text(probe.language_label(), "68000", "mac-app.s68");
+  CHECK(probe.check_sensitive());
+  CHECK(probe.assemble_sensitive());
+  const int app_page = probe.pages() - 1;
+  probe.activate_check();
+  flush();
+  expect_text(probe.status(), "Done.", "mac-app.s68");
   CHECK(probe.note_rows() == 0);
 
   probe.open_path((examples / "sixteen-bit" / "mac-traps.s68").string());
@@ -341,6 +352,10 @@ int main(int argc, char** argv)
   flush();
   expect_text(probe.status(), "Done.", "mac-a5.s68 amiga");
   CHECK(probe.note_rows() == 0);
+
+  probe.set_page(app_page);
+  flush();
+  expect_notes(probe, "mac-app.s68 amiga", "1 note.", 5, 5, "Unknown mnemonic.");
 
   probe.choose_traditional();
   flush();
