@@ -2,7 +2,9 @@
 
 #include "editor.hpp"
 
+#include "carets.hpp"
 #include "highlight.hpp"
+#include "minimap.hpp"
 
 #include "Scintilla.h"
 
@@ -17,6 +19,7 @@ namespace {
 
 const int kBookmark = 1;
 const int kBookmarkMask = 1 << kBookmark;
+const int kMinimapMargin = 2;
 
 int eol_mode(LineEnding ending)
 {
@@ -67,7 +70,10 @@ Editor::Editor()
   widget_->set_vexpand(true);
   g_signal_connect(raw, SCINTILLA_NOTIFY, G_CALLBACK(notify_cb), this);
   setup();
-  widget_->signal_realize().connect(sigc::mem_fun(*this, &Editor::fit_line_margin));
+  widget_->signal_realize().connect([this] {
+    fit_line_margin();
+    fit_minimap();
+  });
 }
 
 Editor::~Editor()
@@ -95,6 +101,8 @@ void Editor::load(const std::string& utf8, LineEnding ending)
   send(SCI_GOTOPOS, 0, 0);
   loading_ = false;
   fit_line_margin();
+  fit_minimap();
+  paint_minimap();
   match_braces();
   restyle();
 }
@@ -356,6 +364,36 @@ void Editor::set_selection(int anchor, int caret)
   send(SCI_SCROLLCARET, 0, 0);
 }
 
+void Editor::add_caret_at(int position)
+{
+  const int length = static_cast<int>(send(SCI_GETTEXTLENGTH, 0, 0));
+  if (position < 0)
+    position = 0;
+  if (position > length)
+    position = length;
+  send(SCI_ADDSELECTION, static_cast<std::uintptr_t>(position), position);
+}
+
+void Editor::add_caret()
+{
+  const int lines = line_count();
+  const int target = extra_caret_line(current_line(), lines);
+  int pos = position_of_line(target - 1);
+  const int here = static_cast<int>(send(SCI_GETCURRENTPOS, 0, 0));
+  if (pos == here)
+    pos = end_of_line(line_of(here));
+  if (pos == here && here > 0)
+    pos = 0;
+  add_caret_at(pos);
+}
+
+int Editor::caret_at(int index) const
+{
+  if (index < 0 || index >= selection_count())
+    return -1;
+  return static_cast<int>(send(SCI_GETSELECTIONNCARET, static_cast<std::uintptr_t>(index), 0));
+}
+
 std::string Editor::selection_text() const
 {
   const auto len = send(SCI_GETSELTEXT, 0, 0);
@@ -483,7 +521,11 @@ void Editor::setup()
   send(SCI_SETMARGINMASKN, 1, 0);
   send(SCI_SETMARGINSENSITIVEN, 1, 0);
   fit_line_margin();
-  for (std::uintptr_t margin = 2; margin < 5; ++margin) {
+  send(SCI_SETMARGINTYPEN, kMinimapMargin, SC_MARGIN_TEXT);
+  send(SCI_SETMARGINMASKN, kMinimapMargin, 0);
+  send(SCI_SETMARGINSENSITIVEN, kMinimapMargin, 0);
+  fit_minimap();
+  for (std::uintptr_t margin = 3; margin < 5; ++margin) {
     send(SCI_SETMARGINWIDTHN, margin, 0);
     send(SCI_SETMARGINSENSITIVEN, margin, 0);
   }
@@ -491,6 +533,9 @@ void Editor::setup()
   send(SCI_SETEDGECOLUMN, 80, 0);
   send(SCI_SETEDGEMODE, EDGE_LINE, 0);
   send(SCI_SETEDGECOLOUR, 0xC0C0C0, 0);
+  send(SCI_SETMULTIPLESELECTION, 1, 0);
+  send(SCI_SETADDITIONALSELECTIONTYPING, 1, 0);
+  send(SCI_SETMULTIPASTE, SC_MULTIPASTE_EACH, 0);
 
   const auto drop = [this](unsigned key, unsigned mods) {
     send(SCI_CLEARCMDKEY,
@@ -542,6 +587,50 @@ void Editor::fit_line_margin()
   if (width <= 0)
     width = (digits + 1) * 8;
   send(SCI_SETMARGINWIDTHN, 1, width);
+}
+
+void Editor::fit_minimap()
+{
+  const std::string sample(static_cast<std::size_t>(kMinimapColumns), '#');
+  int width = static_cast<int>(
+      send(SCI_TEXTWIDTH, STYLE_DEFAULT, reinterpret_cast<std::intptr_t>(sample.c_str())));
+  if (width < 8)
+    width = kMinimapColumns * 8;
+  send(SCI_SETMARGINWIDTHN, kMinimapMargin, width);
+}
+
+void Editor::paint_minimap()
+{
+  if (painting_ || sci_ == nullptr)
+    return;
+  painting_ = true;
+  const std::string body = text();
+  const int lines = line_count();
+  std::size_t at = 0;
+  for (int line = 0; line < lines; ++line) {
+    const std::size_t stop = body.find('\n', at);
+    const std::size_t count = stop == std::string::npos ? std::string::npos : stop - at;
+    const std::string bar = minimap_bar(std::string_view(body).substr(at, count));
+    send(SCI_MARGINSETTEXT, static_cast<std::uintptr_t>(line),
+         reinterpret_cast<std::intptr_t>(bar.c_str()));
+    if (stop == std::string::npos)
+      break;
+    at = stop + 1;
+  }
+  painting_ = false;
+}
+
+std::string Editor::margin_text(int line) const
+{
+  if (line < 0)
+    return {};
+  const auto len = send(SCI_MARGINGETTEXT, static_cast<std::uintptr_t>(line), 0);
+  if (len <= 0)
+    return {};
+  std::string out(static_cast<std::size_t>(len), '\0');
+  send(SCI_MARGINGETTEXT, static_cast<std::uintptr_t>(line),
+       reinterpret_cast<std::intptr_t>(out.data()));
+  return out;
 }
 
 void Editor::match_braces()
@@ -667,8 +756,10 @@ void Editor::notify_cb(void*, int, void* note, void* data)
     if (scn->linesAdded != 0)
       editor->fit_line_margin();
     const int mod = scn->modificationType;
-    if (!editor->styling_ && (mod & (SC_MOD_INSERTTEXT | SC_MOD_DELETETEXT)) != 0)
+    if (!editor->styling_ && (mod & (SC_MOD_INSERTTEXT | SC_MOD_DELETETEXT)) != 0) {
       editor->restyle();
+      editor->paint_minimap();
+    }
     if (!editor->styling_)
       editor->note_activity();
   }

@@ -35,3 +35,4 @@ Description: Programmer's editor for The Lunduke Computer Operating System
  11.0 accepts $A000 through $A00F on the Atari ST pin.
  12.0 opens a MacBinary file as a list of resources, and a disk image as a list of names.
  13.0 runs gdb -batch -ex quit on a saved file.
+ 14.0 holds more than one caret, and draws a minimap in the margin.

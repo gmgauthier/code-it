@@ -45,6 +45,7 @@ class Editor {
   bool goto_line(int line);
   int margin_width(int margin) const;
   int margin_type(int margin) const;
+  std::string margin_text(int line) const;
   int edge_column() const;
   int edge_mode() const;
 
@@ -56,6 +57,9 @@ class Editor {
   void set_column_select(bool on);
   bool column_select() const;
   void set_selection(int anchor, int caret);
+  void add_caret_at(int position);
+  void add_caret();
+  int caret_at(int index) const;
   std::string selection_text() const;
   int selection_start() const;
   int selection_count() const;
@@ -77,6 +81,8 @@ class Editor {
   void restyle();
   void note_activity();
   void fit_line_margin();
+  void fit_minimap();
+  void paint_minimap();
   void match_braces();
   void bind_shift_keys(bool column);
   void toggle_bookmark_at(std::intptr_t pos);
@@ -93,6 +99,7 @@ class Editor {
   bool loading_ = false;
   bool bracing_ = false;
   bool styling_ = false;
+  bool painting_ = false;
   bool column_ = false;
   Language language_ = Language::Plain;
   int brace_at_ = -1;

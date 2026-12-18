@@ -270,7 +270,10 @@ int main(int argc, char** argv)
   CHECK(probe.editor().margin_width(0) > 0);
   CHECK(probe.editor().margin_width(1) > 0);
   CHECK(probe.editor().margin_type(1) == SC_MARGIN_NUMBER);
-  CHECK(probe.editor().margin_width(2) == 0);
+  CHECK(probe.editor().margin_type(2) == SC_MARGIN_TEXT);
+  CHECK(probe.editor().margin_width(2) > 0);
+  CHECK(probe.editor().margin_width(3) == 0);
+  CHECK(probe.editor().margin_width(4) == 0);
   CHECK(probe.editor().edge_column() == 80);
   CHECK(probe.editor().edge_mode() == EDGE_LINE);
 

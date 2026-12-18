@@ -232,6 +232,8 @@ void MainWindow::build_menu()
   column_item_->set_active(false);
   column_item_->signal_toggled().connect(sigc::mem_fun(*this, &MainWindow::on_column_select));
   edit->append(*column_item_);
+  caret_item_ =
+      add_item(*edit, "Add _Caret", sigc::mem_fun(*this, &MainWindow::on_add_caret), false);
   edit->append(*Gtk::manage(new Gtk::SeparatorMenuItem()));
   bookmark_item_ =
       add_item(*edit, "Toggle _Bookmark", sigc::mem_fun(*this, &MainWindow::on_toggle_bookmark),
@@ -1143,6 +1145,8 @@ void MainWindow::refresh_actions()
     paste_tool_->set_sensitive(have);
   if (column_item_ != nullptr)
     column_item_->set_sensitive(have);
+  if (caret_item_ != nullptr)
+    caret_item_->set_sensitive(have);
   if (bookmark_item_ != nullptr)
     bookmark_item_->set_sensitive(have);
   if (next_bookmark_item_ != nullptr)
@@ -1255,6 +1259,14 @@ void MainWindow::on_column_select()
   if (buffer == nullptr || column_item_ == nullptr)
     return;
   buffer->editor->set_column_select(column_item_->get_active());
+}
+
+void MainWindow::on_add_caret()
+{
+  Buffer* buffer = current();
+  if (buffer == nullptr)
+    return;
+  buffer->editor->add_caret();
 }
 
 void MainWindow::on_toggle_bookmark()
