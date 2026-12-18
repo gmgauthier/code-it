@@ -1,3 +1,9 @@
+code-it (7.0.0-1) unstable; urgency=medium
+
+  * A tokenized Commodore BASIC 2.0, Applesoft, Atari BASIC, or Turbo-BASIC XL file opens as a listing. Saving writes text.
+
+ -- Greg Gauthier <gmgauthier@protonmail.com>  Fri, 18 Dec 2026 17:42:00 +0000
+
 code-it (6.0.0-1) unstable; urgency=medium
 
   * Commodore and Apple II, and Check for Commodore BASIC, Applesoft, Turbo-BASIC XL, BASIC 3.5, and BASIC 7.0.

@@ -9,6 +9,7 @@
 #include "language.hpp"
 #include "m68000.hpp"
 #include "mos6502.hpp"
+#include "tokens.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -141,15 +142,53 @@ int main(int argc, char** argv)
   expect_clean(codeit::check_basic(cbm, codeit::BasicDialect::Cbm2), "hello.cb2");
   expect_style(cbm, codeit::Language::Cbm2, "PRINT", codeit::kStyleKeyword, "hello.cb2");
 
+  const auto prg = read_file(root / "eight-bit" / "hello.prg");
+  expect_language(root / "eight-bit" / "hello.prg", codeit::Language::Cbm2, "Commodore BASIC");
+  codeit::TokenKind prg_kind = codeit::TokenKind::Cbm2;
+  CHECK(codeit::token_kind((root / "eight-bit" / "hello.prg").string(), prg_kind));
+  std::string prg_list;
+  CHECK(codeit::detokenize(prg_kind, prg, prg_list));
+  expect_clean(codeit::check_basic(prg_list, codeit::BasicDialect::Cbm2), "hello.prg");
+  expect_style(prg_list, codeit::Language::Cbm2, "PRINT", codeit::kStyleKeyword, "hello.prg");
+
   const auto aps = read_file(root / "eight-bit" / "hello.aps");
   expect_language(root / "eight-bit" / "hello.aps", codeit::Language::Applesoft, "Applesoft");
   expect_clean(codeit::check_basic(aps, codeit::BasicDialect::Applesoft), "hello.aps");
   expect_style(aps, codeit::Language::Applesoft, "PRINT", codeit::kStyleKeyword, "hello.aps");
 
+  const auto apt = read_file(root / "eight-bit" / "hello.apt");
+  expect_language(root / "eight-bit" / "hello.apt", codeit::Language::Applesoft, "Applesoft");
+  codeit::TokenKind apt_kind = codeit::TokenKind::Cbm2;
+  CHECK(codeit::token_kind((root / "eight-bit" / "hello.apt").string(), apt_kind));
+  CHECK(apt_kind == codeit::TokenKind::Applesoft);
+  std::string apt_list;
+  CHECK(codeit::detokenize(apt_kind, apt, apt_list));
+  expect_clean(codeit::check_basic(apt_list, codeit::BasicDialect::Applesoft), "hello.apt");
+  expect_style(apt_list, codeit::Language::Applesoft, "COLOR=", codeit::kStyleKeyword, "hello.apt");
+
   const auto tbx = read_file(root / "eight-bit" / "hello.tbx");
   expect_language(root / "eight-bit" / "hello.tbx", codeit::Language::TurboBasic, "Turbo-BASIC XL");
   expect_clean(codeit::check_basic(tbx, codeit::BasicDialect::Turbo), "hello.tbx");
   expect_style(tbx, codeit::Language::TurboBasic, "WHILE", codeit::kStyleKeyword, "hello.tbx");
+
+  const auto abt = read_file(root / "eight-bit" / "hello.abt");
+  expect_language(root / "eight-bit" / "hello.abt", codeit::Language::AtariBasic, "Atari BASIC");
+  codeit::TokenKind abt_kind = codeit::TokenKind::Cbm2;
+  CHECK(codeit::token_kind((root / "eight-bit" / "hello.abt").string(), abt_kind));
+  std::string abt_list;
+  CHECK(codeit::detokenize(abt_kind, abt, abt_list));
+  expect_clean(codeit::check_atari_basic(abt_list), "hello.abt");
+  expect_style(abt_list, codeit::Language::AtariBasic, "PRINT", codeit::kStyleKeyword, "hello.abt");
+
+  const auto tbt = read_file(root / "eight-bit" / "hello.tbt");
+  expect_language(root / "eight-bit" / "hello.tbt", codeit::Language::TurboBasic, "Turbo-BASIC XL");
+  codeit::TokenKind tbt_kind = codeit::TokenKind::Cbm2;
+  CHECK(codeit::token_kind((root / "eight-bit" / "hello.tbt").string(), tbt_kind));
+  CHECK(tbt_kind == codeit::TokenKind::Turbo);
+  std::string tbt_list;
+  CHECK(codeit::detokenize(tbt_kind, tbt, tbt_list));
+  expect_clean(codeit::check_basic(tbt_list, codeit::BasicDialect::Turbo), "hello.tbt");
+  expect_style(tbt_list, codeit::Language::TurboBasic, "WHILE", codeit::kStyleKeyword, "hello.tbt");
 
   const auto cb35 = read_file(root / "eight-bit" / "hello.cb35");
   expect_language(root / "eight-bit" / "hello.cb35", codeit::Language::Cbm35, "BASIC 3.5");

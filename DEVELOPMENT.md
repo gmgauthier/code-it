@@ -9,7 +9,7 @@ License: The Unlicense (`UNLICENSE`)
 
 ## Status (2026-12-18)
 
-**6.0.0** is the release Sideboard installs. **6.0** adds Commodore and Apple II, and Check for Commodore BASIC 2.0, Applesoft, Turbo-BASIC XL, BASIC 3.5, and BASIC 7.0. Tag `v6.0.0`. **5.0** adds the Macintosh 128/512: A-line traps and A5 `DS` storage, RMaker, MacBinary assemble, and a 32-bit C model. Tag `v5.0.0`. `debian/`, `data/org.gmgauthier.CodeIt.desktop`, and `scripts/release.sh` produce the source tarball, the amd64 `.deb`, and the AppImage. The repository carries the GitHub topics `lcos-guest` and `lcos-project`. Sideboard 0.5.0 lists a repo from `lcos-guest`, `sideboard.ini`, and that `.deb`. Scintilla 5.7.0 is the editor. The library is compiled as C++20; the application stays C++17 and uses the C API. **1.0.0** shipped Traditional mode. **2.0** adds the Mode menu, ATASCII, Atari BASIC, 6502, and Action!. Tag `v2.0.0`. **3.0** adds 16-bit Atari ST and Amiga, the 68000 check, and assemble with `vasmm68k_mot`. Tag `v3.0.0`. **4.0** checks a C89 buffer against the 8086, Atari ST, and Amiga models. Tag `v4.0.0`.
+**7.0.0** is the release Sideboard installs. **7.0** opens a tokenized Commodore BASIC 2.0, Applesoft, Atari BASIC, or Turbo-BASIC XL file as a listing and saves text. Tag `v7.0.0`. **6.0** adds Commodore and Apple II, and Check for Commodore BASIC 2.0, Applesoft, Turbo-BASIC XL, BASIC 3.5, and BASIC 7.0. Tag `v6.0.0`. **5.0** adds the Macintosh 128/512: A-line traps and A5 `DS` storage, RMaker, MacBinary assemble, and a 32-bit C model. Tag `v5.0.0`. `debian/`, `data/org.gmgauthier.CodeIt.desktop`, and `scripts/release.sh` produce the source tarball, the amd64 `.deb`, and the AppImage. The repository carries the GitHub topics `lcos-guest` and `lcos-project`. Sideboard 0.5.0 lists a repo from `lcos-guest`, `sideboard.ini`, and that `.deb`. Scintilla 5.7.0 is the editor. The library is compiled as C++20; the application stays C++17 and uses the C API. **1.0.0** shipped Traditional mode. **2.0** adds the Mode menu, ATASCII, Atari BASIC, 6502, and Action!. Tag `v2.0.0`. **3.0** adds 16-bit Atari ST and Amiga, the 68000 check, and assemble with `vasmm68k_mot`. Tag `v3.0.0`. **4.0** checks a C89 buffer against the 8086, Atari ST, and Amiga models. Tag `v4.0.0`.
 
 ## 1. Locked decisions
 
@@ -297,6 +297,12 @@ Opening a tokenized file shows the listing. The buffer is that listing. Saving w
 | **M0 — Commodore** | A Commodore BASIC 2.0 token file opens as a listing. |
 | **M1 — Applesoft** | An Applesoft token file opens as a listing. |
 | **M2 — Atari** | An Atari BASIC token file opens as a listing. Turbo-BASIC XL tokens use that listing. |
+
+M0 reads a `.prg` file. The load address and the link words stay out of the buffer. Each token becomes the BASIC word, and the buffer is that ASCII listing. `.PRG` stays Plain. A `.prg` that is already text opens as that text. Saving writes the listing. Code-It does not write tokens.
+
+M1 reads a `.apt` file, the Applesoft memory image, or that image with a two-byte length in front. Link words stay out of the buffer. `.APT` stays Plain. Integer BASIC stays out. Saving writes the listing.
+
+M2 reads a `.abt` file, an Atari BASIC SAVE file. A `.tbt` file is a Turbo-BASIC XL SAVE file and uses that same listing, with the extra words. The line numbered 32768 stays out of the buffer. `.ABT` and `.TBT` stay Plain. A `.aba` file stays Atari BASIC text. Saving writes the listing.
 
 ### 8.0 — Action! assemble
 
