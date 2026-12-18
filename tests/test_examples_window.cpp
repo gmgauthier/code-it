@@ -283,6 +283,8 @@ int main(int argc, char** argv)
        codeit::kStyleKeyword},
       {"sixteen-bit/hello.s68", "68000", codeit::Language::M68000, true, "move.l",
        codeit::kStyleKeyword},
+      {"sixteen-bit/cpu.s68", "68000", codeit::Language::M68000, true, "movec",
+       codeit::kStyleKeyword},
       {"sixteen-bit/mac-flags.c", "C89", codeit::Language::C89, true, "char",
        codeit::kStyleKeyword},
       {"sixteen-bit/gst.c", "C89", codeit::Language::C89, true, "char", codeit::kStyleKeyword},

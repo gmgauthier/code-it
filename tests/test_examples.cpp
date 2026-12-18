@@ -241,6 +241,12 @@ int main(int argc, char** argv)
   CHECK(effectus.argv[3] == "-target:a8");
   CHECK(effectus.output == (root / "eight-bit" / "hello.xex").string());
 
+  const auto cpu = read_file(root / "sixteen-bit" / "cpu.s68");
+  expect_language(root / "sixteen-bit" / "cpu.s68", codeit::Language::M68000, "68000");
+  expect_clean(codeit::check_m68000(cpu), "cpu.s68");
+  expect_clean(codeit::check_m68000(cpu, codeit::M68kPin::Macintosh), "cpu.s68 mac");
+  expect_style(cpu, codeit::Language::M68000, "movec", codeit::kStyleKeyword, "cpu.s68");
+
   const auto tos = read_file(root / "sixteen-bit" / "hello.s68");
   expect_language(root / "sixteen-bit" / "hello.s68", codeit::Language::M68000, "68000");
   expect_clean(codeit::check_m68000(tos), "hello.s68");
