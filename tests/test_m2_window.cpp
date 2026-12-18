@@ -12,6 +12,7 @@
 #include <fstream>
 #include <functional>
 #include <iostream>
+#include <map>
 #include <memory>
 #include <string>
 #include <unistd.h>
@@ -21,7 +22,10 @@ namespace codeit {
 
 class UiProbe {
  public:
-  explicit UiProbe(MainWindow& window) : window_(window) {}
+  explicit UiProbe(MainWindow& window)
+      : window_(window)
+  {
+  }
 
   Editor& editor()
   {
@@ -136,15 +140,59 @@ class UiProbe {
   void activate_hit(int row)
   {
     const auto iter = window_.hits_->children()[static_cast<std::size_t>(row)];
-    window_.hit_list_.row_activated(window_.hits_->get_path(iter), *window_.hit_list_.get_column(0));
+    window_.hit_list_.row_activated(window_.hits_->get_path(iter),
+                                    *window_.hit_list_.get_column(0));
   }
   void search_folder(const std::string& folder, const std::string& query, bool match,
                      std::size_t limit)
   {
     window_.run_find_in_files(folder, query, match, limit);
   }
+  void check_mnemonics() const
+  {
+    walk_mnemonics(window_.menubar_, "menu");
+  }
 
  private:
+  static bool mnemonic_of(const Glib::ustring& label, gunichar& key)
+  {
+    const std::string bytes = label;
+    const auto mark = bytes.find('_');
+    if (mark == std::string::npos || mark + 1 >= bytes.size())
+      return false;
+    const unsigned char ch = static_cast<unsigned char>(bytes[mark + 1]);
+    if (ch >= 'A' && ch <= 'Z')
+      key = static_cast<gunichar>(ch - 'A' + 'a');
+    else if ((ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9'))
+      key = ch;
+    else
+      return false;
+    return true;
+  }
+
+  void walk_mnemonics(Gtk::MenuShell& shell, const std::string& path) const
+  {
+    std::map<gunichar, std::string> seen;
+    for (auto* child : shell.get_children()) {
+      auto* item = dynamic_cast<Gtk::MenuItem*>(child);
+      if (item == nullptr)
+        continue;
+      gunichar key = 0;
+      if (mnemonic_of(item->get_label(), key)) {
+        const auto found = seen.find(key);
+        if (found != seen.end()) {
+          std::cerr << path << " mnemonic collides: " << found->second << " and "
+                    << item->get_label() << "\n";
+          CHECK(false);
+        } else {
+          seen.emplace(key, std::string(item->get_label()));
+        }
+      }
+      if (Gtk::Menu* sub = item->get_submenu())
+        walk_mnemonics(*sub, item->get_label());
+    }
+  }
+
   MainWindow& window_;
 };
 
@@ -204,7 +252,8 @@ void fill_find_in_files(Gtk::Dialog& dialog, const std::string& query, const std
   dialog.response(Gtk::RESPONSE_ACCEPT);
 }
 
-void with_modal(Gtk::MenuItem& item, const char* title, const std::function<void(Gtk::Dialog&)>& fill)
+void with_modal(Gtk::MenuItem& item, const char* title,
+                const std::function<void(Gtk::Dialog&)>& fill)
 {
   bool ran = false;
   sigc::connection idle;
@@ -265,6 +314,7 @@ int main(int argc, char** argv)
   auto window = std::make_unique<codeit::MainWindow>();
   codeit::UiProbe probe(*window);
   flush();
+  probe.check_mnemonics();
 
   expect_text(probe.title(), "Code-It - Untitled", "title");
   CHECK(probe.editor().margin_width(0) > 0);
@@ -427,9 +477,8 @@ int main(int argc, char** argv)
     std::ofstream(files / "a.txt") << "alpha\nbeta\n";
     std::ofstream(files / "b.txt") << "beta\ngamma\n";
   }
-  with_modal(*probe.find_in_files_item(), "Find in Files", [&](Gtk::Dialog& dialog) {
-    fill_find_in_files(dialog, "beta", files.string());
-  });
+  with_modal(*probe.find_in_files_item(), "Find in Files",
+             [&](Gtk::Dialog& dialog) { fill_find_in_files(dialog, "beta", files.string()); });
   expect_text(probe.status(), "2 matches.", "hits");
   CHECK(probe.utility_page() == 1);
   CHECK(probe.hit_count() == 2);

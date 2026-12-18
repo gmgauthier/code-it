@@ -228,12 +228,12 @@ void MainWindow::build_menu()
       add_item(*edit, "Select _All", sigc::mem_fun(*this, &MainWindow::on_select_all), true,
                GDK_KEY_a, ctrl);
   edit->append(*Gtk::manage(new Gtk::SeparatorMenuItem()));
-  column_item_ = Gtk::manage(new Gtk::CheckMenuItem("_Column Select", true));
+  column_item_ = Gtk::manage(new Gtk::CheckMenuItem("Co_lumn Select", true));
   column_item_->set_active(false);
   column_item_->signal_toggled().connect(sigc::mem_fun(*this, &MainWindow::on_column_select));
   edit->append(*column_item_);
   caret_item_ =
-      add_item(*edit, "Add _Caret", sigc::mem_fun(*this, &MainWindow::on_add_caret), false);
+      add_item(*edit, "Add Car_et", sigc::mem_fun(*this, &MainWindow::on_add_caret), false);
   edit->append(*Gtk::manage(new Gtk::SeparatorMenuItem()));
   bookmark_item_ =
       add_item(*edit, "Toggle _Bookmark", sigc::mem_fun(*this, &MainWindow::on_toggle_bookmark),
@@ -242,7 +242,7 @@ void MainWindow::build_menu()
       add_item(*edit, "_Next Bookmark", sigc::mem_fun(*this, &MainWindow::on_next_bookmark), true,
                GDK_KEY_F2, Gdk::ModifierType(0));
   prev_bookmark_item_ =
-      add_item(*edit, "_Previous Bookmark", sigc::mem_fun(*this, &MainWindow::on_previous_bookmark),
+      add_item(*edit, "Pre_vious Bookmark", sigc::mem_fun(*this, &MainWindow::on_previous_bookmark),
                true, GDK_KEY_F2, Gdk::SHIFT_MASK);
   add_menu("_Edit", *edit);
 
@@ -252,7 +252,7 @@ void MainWindow::build_menu()
   replace_item_ = add_item(*search, "_Replace…", sigc::mem_fun(*this, &MainWindow::on_replace),
                            true, GDK_KEY_h, ctrl);
   find_in_files_item_ =
-      add_item(*search, "Find in _Files…", sigc::mem_fun(*this, &MainWindow::on_find_in_files),
+      add_item(*search, "Find in File_s…", sigc::mem_fun(*this, &MainWindow::on_find_in_files),
                true, GDK_KEY_f, ctrl | Gdk::SHIFT_MASK);
   goto_item_ = add_item(*search, "_Go to Line…", sigc::mem_fun(*this, &MainWindow::on_goto), true,
                         GDK_KEY_g, ctrl);

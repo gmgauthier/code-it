@@ -18,7 +18,7 @@ The marks are one `#` for every eight columns, up to eight marks. They do not ne
 
 `paint_minimap` splits the buffer on `\n`. A file whose ending is CR is one editor line per `\r`. Every mark is taken from the first split, and the later lines stay blank.
 
-## D4. Edit and Search mnemonics collide
+## D4. Edit and Search mnemonics collide — fixed
 
 In Edit, Copy, Column Select, and Add Caret all use C. Paste and Previous Bookmark both use P. In Search, Find and Find in Files both use F. The underlined letter does not select one item.
 
