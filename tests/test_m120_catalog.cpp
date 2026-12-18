@@ -183,6 +183,95 @@ std::string macbinary(const std::string& filename, const std::string& data_fork,
   return file;
 }
 
+std::string atr_disk(int secsize, const std::vector<std::string>& rows)
+{
+  const std::size_t image_end =
+      secsize == 128 ? 368 * 128 : 384 + static_cast<std::size_t>(365) * 256;
+  std::string image(image_end, '\0');
+  const std::size_t dir = secsize == 128 ? 360 * 128 : 384 + static_cast<std::size_t>(357) * 256;
+  std::size_t slot = 0;
+  for (const auto& row : rows) {
+    const auto mark = row.find(' ');
+    const auto dot = row.find('.');
+    const unsigned char flag = static_cast<unsigned char>(std::stoi(row.substr(0, mark)));
+    const std::string base = row.substr(mark + 1, dot - mark - 1);
+    const std::string ext = row.substr(dot + 1);
+    const std::size_t ent = dir + slot * 16;
+    image[ent] = static_cast<char>(flag);
+    for (std::size_t i = 0; i < 8; ++i)
+      image[ent + 5 + i] = i < base.size() ? base[i] : ' ';
+    for (std::size_t i = 0; i < 3; ++i)
+      image[ent + 13 + i] = i < ext.size() ? ext[i] : ' ';
+    ++slot;
+  }
+  std::string file(16 + image.size(), '\0');
+  file[0] = static_cast<char>(0x96);
+  file[1] = static_cast<char>(0x02);
+  file[4] = static_cast<char>(secsize & 0xFF);
+  file[5] = static_cast<char>((secsize >> 8) & 0xFF);
+  file.replace(16, image.size(), image);
+  return file;
+}
+
+std::size_t d64_at(int track, int sector)
+{
+  std::size_t off = 0;
+  for (int t = 1; t < track; ++t) {
+    int count = 17;
+    if (t <= 17)
+      count = 21;
+    else if (t <= 24)
+      count = 19;
+    else if (t <= 30)
+      count = 18;
+    off += static_cast<std::size_t>(count) * 256;
+  }
+  return off + static_cast<std::size_t>(sector) * 256;
+}
+
+std::string d64_disk(const std::vector<std::string>& rows)
+{
+  std::string file(174848, '\0');
+  const std::size_t dir = d64_at(18, 1);
+  std::size_t slot = 0;
+  for (const auto& row : rows) {
+    const auto mark = row.find(' ');
+    const unsigned char type = static_cast<unsigned char>(std::stoi(row.substr(0, mark)));
+    const std::string name = row.substr(mark + 1);
+    const std::size_t ent = dir + slot * 32;
+    file[ent + 2] = static_cast<char>(type);
+    for (std::size_t i = 0; i < name.size() && i < 16; ++i)
+      file[ent + 5 + i] = name[i];
+    for (std::size_t i = name.size(); i < 16; ++i)
+      file[ent + 5 + i] = static_cast<char>(0xA0);
+    ++slot;
+  }
+  return file;
+}
+
+std::string dsk_disk(const std::vector<std::string>& rows)
+{
+  std::string file(143360, '\0');
+  const std::size_t vtoc = (17 * 16) * 256;
+  file[vtoc + 1] = 17;
+  file[vtoc + 2] = 15;
+  const std::size_t dir = (17 * 16 + 15) * 256;
+  std::size_t slot = 0;
+  for (const auto& row : rows) {
+    const auto mark = row.find(' ');
+    const unsigned char track = static_cast<unsigned char>(std::stoi(row.substr(0, mark)));
+    const std::string name = row.substr(mark + 1);
+    const std::size_t ent = dir + 0x0B + slot * 35;
+    file[ent] = static_cast<char>(track);
+    for (std::size_t i = 0; i < 30; ++i) {
+      unsigned char c = i < name.size() ? static_cast<unsigned char>(name[i]) : 0x20;
+      file[ent + 3 + i] = static_cast<char>(c | 0x80);
+    }
+    ++slot;
+  }
+  return file;
+}
+
 void expect_names(const codeit::Catalog& catalog, const std::vector<std::string>& names,
                   const char* what)
 {
@@ -255,6 +344,44 @@ int main()
   CHECK(codeit::read_catalog("huge.bin", huge).kind == codeit::CatalogKind::None);
 
   CHECK(codeit::read_catalog(std::string(9, 'a'), std::string(codeit::kCatalogMax + 1, 'a')).kind ==
+        codeit::CatalogKind::None);
+
+  const auto atr = atr_disk(128, {"66 HELLO.BAS", "98 NOTES.TXT", "128 OLD.BAS"});
+  const auto atr_list = codeit::read_catalog("/tmp/DOS.ATR", atr);
+  CHECK(atr_list.kind == codeit::CatalogKind::Atr);
+  expect_names(atr_list, {"HELLO.BAS", "NOTES.TXT"}, "atr");
+  CHECK(codeit::catalog_status(atr_list) == "2 names.");
+
+  const auto wide = atr_disk(256, {"66 ONE.COM"});
+  const auto wide_list = codeit::read_catalog("wide.atr", wide);
+  expect_names(wide_list, {"ONE.COM"}, "atr 256");
+  CHECK(codeit::catalog_status(wide_list) == "1 name.");
+
+  const auto blank = atr_disk(128, {});
+  const auto blank_list = codeit::read_catalog("blank.atr", blank);
+  CHECK(blank_list.kind == codeit::CatalogKind::Atr);
+  CHECK(blank_list.entries.empty());
+  CHECK(codeit::catalog_status(blank_list) == "No names.");
+  CHECK(codeit::read_catalog("notes.atr", "Hello\n").kind == codeit::CatalogKind::None);
+
+  std::string notes = "notes";
+  notes[0] = static_cast<char>(0xCE);
+  notes[1] = static_cast<char>(0xCF);
+  notes[2] = static_cast<char>(0xD4);
+  notes[3] = static_cast<char>(0xC5);
+  notes[4] = static_cast<char>(0xD3);
+  const auto d64 = d64_disk({"130 HELLO", std::string("129 ") + notes, "0 GONE"});
+  const auto d64_list = codeit::read_catalog("disk.D64", d64);
+  CHECK(d64_list.kind == codeit::CatalogKind::D64);
+  expect_names(d64_list, {"HELLO", "notes"}, "d64");
+  CHECK(codeit::read_catalog("short.d64", std::string(256, '\0')).kind ==
+        codeit::CatalogKind::None);
+
+  const auto dsk = dsk_disk({"1 HELLO", "1 STARTUP", "255 GONE"});
+  const auto dsk_list = codeit::read_catalog("catalog.dsk", dsk);
+  CHECK(dsk_list.kind == codeit::CatalogKind::Dsk);
+  expect_names(dsk_list, {"HELLO", "STARTUP"}, "dsk");
+  CHECK(codeit::read_catalog("short.dsk", std::string(256, '\0')).kind ==
         codeit::CatalogKind::None);
 
   return suite_test::done("m120-catalog");

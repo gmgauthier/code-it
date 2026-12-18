@@ -333,5 +333,29 @@ int main(int argc, char** argv)
   CHECK(demo_catalog.entries[3].name == "STR 128 Hello");
   CHECK(codeit::catalog_status(demo_catalog) == "4 resources.");
 
+  const auto dos = read_file(root / "eight-bit" / "dos.atr");
+  const auto dos_list = codeit::read_catalog((root / "eight-bit" / "dos.atr").string(), dos);
+  CHECK(dos_list.kind == codeit::CatalogKind::Atr);
+  CHECK(dos_list.entries.size() == 2);
+  CHECK(dos_list.entries[0].name == "HELLO.BAS");
+  CHECK(dos_list.entries[1].name == "NOTES.TXT");
+  CHECK(codeit::read_catalog((root / "eight-bit" / "DOS.ATR").string(), dos).kind ==
+        codeit::CatalogKind::Atr);
+
+  const auto disk = read_file(root / "eight-bit" / "disk.d64");
+  const auto disk_list = codeit::read_catalog((root / "eight-bit" / "disk.d64").string(), disk);
+  CHECK(disk_list.kind == codeit::CatalogKind::D64);
+  CHECK(disk_list.entries.size() == 2);
+  CHECK(disk_list.entries[0].name == "HELLO");
+  CHECK(disk_list.entries[1].name == "notes");
+
+  const auto apple = read_file(root / "eight-bit" / "catalog.dsk");
+  const auto apple_list =
+      codeit::read_catalog((root / "eight-bit" / "catalog.dsk").string(), apple);
+  CHECK(apple_list.kind == codeit::CatalogKind::Dsk);
+  CHECK(apple_list.entries.size() == 2);
+  CHECK(apple_list.entries[0].name == "HELLO");
+  CHECK(apple_list.entries[1].name == "STARTUP");
+
   return suite_test::done("examples");
 }

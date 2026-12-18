@@ -252,13 +252,237 @@ Catalog read_macbinary(const std::string& bytes)
   return catalog;
 }
 
+void add_name(Catalog& catalog, const std::string& name)
+{
+  if (name.empty())
+    return;
+  CatalogEntry entry;
+  entry.name = name;
+  catalog.entries.push_back(std::move(entry));
+}
+
+bool read_le16(const std::string& bytes, std::size_t i, std::uint16_t& out)
+{
+  if (!in_range(i, 2, bytes.size()))
+    return false;
+  out = static_cast<std::uint16_t>(at(bytes, i) | (at(bytes, i + 1) << 8));
+  return true;
+}
+
+std::string trimmed_field(const std::string& bytes, std::size_t pos, std::size_t n)
+{
+  std::string text;
+  if (!in_range(pos, n, bytes.size()))
+    return text;
+  text.reserve(n);
+  for (std::size_t i = 0; i < n; ++i) {
+    unsigned char c = static_cast<unsigned char>(at(bytes, pos + i) & 0x7F);
+    if (c < 0x20 || c >= 0x7F)
+      c = '?';
+    text.push_back(static_cast<char>(c));
+  }
+  while (!text.empty() && text.back() == ' ')
+    text.pop_back();
+  return text;
+}
+
+/* DOS 2 keeps the directory in sectors 361 through 368.
+ * A 256-byte ATR still stores sectors 1 through 3 as 128 bytes. */
+bool atr_sector(int sector, int secsize, std::size_t image_len, std::size_t& off, std::size_t& len)
+{
+  if (sector < 1)
+    return false;
+  if (secsize == 128 || sector <= 3) {
+    off = static_cast<std::size_t>(sector - 1) * 128;
+    len = 128;
+  } else {
+    off = 384 + static_cast<std::size_t>(sector - 4) * 256;
+    len = 256;
+  }
+  return in_range(off, len, image_len);
+}
+
+Catalog read_atr(const std::string& bytes)
+{
+  Catalog catalog;
+  std::uint16_t magic = 0;
+  std::uint16_t secsize = 0;
+  if (!read_le16(bytes, 0, magic) || magic != 0x0296 || !read_le16(bytes, 4, secsize))
+    return catalog;
+  if (secsize != 128 && secsize != 256)
+    return catalog;
+  catalog.kind = CatalogKind::Atr;
+  const std::string image = bytes.substr(16);
+  for (int sector = 361; sector <= 368; ++sector) {
+    std::size_t off = 0;
+    std::size_t len = 0;
+    if (!atr_sector(sector, secsize, image.size(), off, len))
+      break;
+    for (std::size_t entry = 0; entry + 16 <= len; entry += 16) {
+      const unsigned char flag = at(image, off + entry);
+      if ((flag & 0x80) != 0 || (flag & 0x40) == 0)
+        continue;
+      const std::string base = trimmed_field(image, off + entry + 5, 8);
+      const std::string ext = trimmed_field(image, off + entry + 13, 3);
+      if (ext.empty())
+        add_name(catalog, base);
+      else
+        add_name(catalog, base + "." + ext);
+    }
+  }
+  return catalog;
+}
+
+int d64_sectors(int track)
+{
+  if (track >= 1 && track <= 17)
+    return 21;
+  if (track >= 18 && track <= 24)
+    return 19;
+  if (track >= 25 && track <= 30)
+    return 18;
+  if (track >= 31 && track <= 40)
+    return 17;
+  return 0;
+}
+
+std::size_t d64_offset(int track, int sector)
+{
+  std::size_t off = 0;
+  for (int t = 1; t < track; ++t)
+    off += static_cast<std::size_t>(d64_sectors(t)) * 256;
+  return off + static_cast<std::size_t>(sector) * 256;
+}
+
+std::string petscii_name(const std::string& bytes, std::size_t pos)
+{
+  std::string name;
+  if (!in_range(pos, 16, bytes.size()))
+    return name;
+  for (int i = 0; i < 16; ++i) {
+    const unsigned char c = at(bytes, pos + static_cast<std::size_t>(i));
+    if (c == 0xA0 || c == 0)
+      break;
+    if (c >= 0xC1 && c <= 0xDA)
+      name.push_back(static_cast<char>(c - 0xC1 + 'a'));
+    else if (c >= 0x20 && c <= 0x5F)
+      name.push_back(static_cast<char>(c));
+    else
+      name.push_back('?');
+  }
+  while (!name.empty() && name.back() == ' ')
+    name.pop_back();
+  return name;
+}
+
+Catalog read_d64(const std::string& bytes)
+{
+  Catalog catalog;
+  if (bytes.size() != 174848 && bytes.size() != 196608)
+    return catalog;
+  catalog.kind = CatalogKind::D64;
+  int track = 18;
+  int sector = 1;
+  for (int guard = 0; track != 0 && guard < 256; ++guard) {
+    const std::size_t off = d64_offset(track, sector);
+    if (!in_range(off, 256, bytes.size()))
+      break;
+    const int next_track = at(bytes, off);
+    const int next_sector = at(bytes, off + 1);
+    for (int entry = 0; entry < 8; ++entry) {
+      const std::size_t at_entry = off + static_cast<std::size_t>(entry) * 32;
+      if ((at(bytes, at_entry + 2) & 0x0F) == 0)
+        continue;
+      add_name(catalog, petscii_name(bytes, at_entry + 5));
+    }
+    track = next_track;
+    sector = next_sector;
+  }
+  return catalog;
+}
+
+std::size_t dsk_offset(int track, int sector)
+{
+  return (static_cast<std::size_t>(track) * 16 + static_cast<std::size_t>(sector)) * 256;
+}
+
+std::string apple_name(const std::string& bytes, std::size_t pos)
+{
+  std::string name;
+  if (!in_range(pos, 30, bytes.size()))
+    return name;
+  for (int i = 0; i < 30; ++i) {
+    unsigned char c =
+        static_cast<unsigned char>(at(bytes, pos + static_cast<std::size_t>(i)) & 0x7F);
+    if (c == 0)
+      break;
+    if (c < 0x20 || c >= 0x7F)
+      c = '?';
+    name.push_back(static_cast<char>(c));
+  }
+  while (!name.empty() && name.back() == ' ')
+    name.pop_back();
+  return name;
+}
+
+Catalog read_dsk(const std::string& bytes)
+{
+  Catalog catalog;
+  if (bytes.size() != 143360)
+    return catalog;
+  catalog.kind = CatalogKind::Dsk;
+  const std::size_t vtoc = dsk_offset(17, 0);
+  if (!in_range(vtoc, 256, bytes.size()))
+    return catalog;
+  int track = at(bytes, vtoc + 1);
+  int sector = at(bytes, vtoc + 2);
+  for (int guard = 0; track != 0 && guard < 64; ++guard) {
+    const std::size_t off = dsk_offset(track, sector);
+    if (!in_range(off, 256, bytes.size()))
+      break;
+    const int next_track = at(bytes, off + 1);
+    const int next_sector = at(bytes, off + 2);
+    for (int entry = 0; entry < 7; ++entry) {
+      const std::size_t at_entry = off + 0x0B + static_cast<std::size_t>(entry) * 35;
+      const unsigned char file_track = at(bytes, at_entry);
+      if (file_track == 0 || file_track == 0xFF)
+        continue;
+      add_name(catalog, apple_name(bytes, at_entry + 3));
+    }
+    track = next_track;
+    sector = next_sector;
+  }
+  return catalog;
+}
+
+std::string lower_ext(const std::string& path)
+{
+  const auto slash = path.find_last_of('/');
+  const std::string base = slash == std::string::npos ? path : path.substr(slash + 1);
+  const auto dot = base.rfind('.');
+  if (dot == std::string::npos || dot + 1 >= base.size())
+    return {};
+  std::string ext = base.substr(dot + 1);
+  for (char& c : ext) {
+    if (c >= 'A' && c <= 'Z')
+      c = static_cast<char>(c - 'A' + 'a');
+  }
+  return ext;
+}
+
 }  // namespace
 
 Catalog read_catalog(const std::string& path, const std::string& bytes)
 {
-  (void)path;
   if (bytes.size() > kCatalogMax)
     return {};
+  const std::string ext = lower_ext(path);
+  if (ext == "atr")
+    return read_atr(bytes);
+  if (ext == "d64")
+    return read_d64(bytes);
+  if (ext == "dsk")
+    return read_dsk(bytes);
   return read_macbinary(bytes);
 }
 
@@ -283,11 +507,13 @@ std::string catalog_status(const Catalog& catalog)
 {
   if (catalog.kind == CatalogKind::None)
     return {};
+  const bool names = catalog.kind == CatalogKind::Atr || catalog.kind == CatalogKind::D64 ||
+                     catalog.kind == CatalogKind::Dsk;
   if (catalog.entries.empty())
-    return "No resources.";
+    return names ? "No names." : "No resources.";
   if (catalog.entries.size() == 1)
-    return "1 resource.";
-  return std::to_string(catalog.entries.size()) + " resources.";
+    return names ? "1 name." : "1 resource.";
+  return std::to_string(catalog.entries.size()) + (names ? " names." : " resources.");
 }
 
 }  // namespace codeit

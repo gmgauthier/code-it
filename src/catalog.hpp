@@ -9,11 +9,14 @@
 namespace codeit {
 
 /* A catalog is a file the file list can open. The list shows names.
- * It does not edit the bytes inside the file. */
+ * It does not edit the bytes inside the file.
+ * MacBinary rows are a resource type, id, and name.
+ * An Atari .atr, a Commodore .d64, and an Apple .dsk list file names.
+ * The extension match ignores case. */
 
 inline constexpr std::size_t kCatalogMax = 8 * 1024 * 1024;
 
-enum class CatalogKind { None, MacBinary };
+enum class CatalogKind { None, MacBinary, Atr, D64, Dsk };
 
 struct CatalogEntry {
   std::string name;

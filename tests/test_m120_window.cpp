@@ -128,7 +128,11 @@ int main(int argc, char** argv)
 {
   if (argc < 2)
     return 1;
-  const std::filesystem::path sample = std::filesystem::path(argv[1]) / "sixteen-bit" / "demo.bin";
+  const std::filesystem::path examples(argv[1]);
+  const std::filesystem::path sample = examples / "sixteen-bit" / "demo.bin";
+  const std::filesystem::path atr = examples / "eight-bit" / "dos.atr";
+  const std::filesystem::path d64 = examples / "eight-bit" / "disk.d64";
+  const std::filesystem::path dsk = examples / "eight-bit" / "catalog.dsk";
 
   char tmpl[] = "/tmp/code-it-m120-XXXXXX";
   char* dir = mkdtemp(tmpl);
@@ -143,6 +147,9 @@ int main(int argc, char** argv)
   const auto proj = root / "proj";
   std::filesystem::create_directory(proj);
   std::filesystem::copy_file(sample, proj / "demo.bin");
+  std::filesystem::copy_file(atr, proj / "dos.atr");
+  std::filesystem::copy_file(d64, proj / "disk.d64");
+  std::filesystem::copy_file(dsk, proj / "catalog.dsk");
   std::ofstream(proj / "hello.c") << "int main(){return 0;}\n";
   std::ofstream(proj / "other.c") << "int ready(){return 1;}\n";
   {
@@ -185,24 +192,58 @@ int main(int argc, char** argv)
   CHECK(probe.pages() == pages + 2);
   expect_text(probe.language_label(), "Plain", "note.bin");
 
+  probe.open_path(atr.string());
+  flush();
+  CHECK(probe.pages() == pages + 2);
+  expect_text(probe.mode_label(), "Traditional", "atr mode");
+  expect_text(probe.status(), "2 names.", "atr");
+  CHECK(probe.file_count() == 1);
+  expect_text(probe.file_name(0), "dos.atr", "atr file");
+  expect_text(probe.child_name(0, 0), "HELLO.BAS", "atr hello");
+  expect_text(probe.child_name(0, 1), "NOTES.TXT", "atr notes");
+  probe.activate_child(0, 0);
+  flush();
+  CHECK(probe.pages() == pages + 2);
+
+  probe.open_path(d64.string());
+  flush();
+  expect_text(probe.status(), "2 names.", "d64");
+  expect_text(probe.file_name(0), "disk.d64", "d64 file");
+  expect_text(probe.child_name(0, 0), "HELLO", "d64 hello");
+  expect_text(probe.child_name(0, 1), "notes", "d64 notes");
+
+  probe.open_path(dsk.string());
+  flush();
+  expect_text(probe.status(), "2 names.", "dsk");
+  expect_text(probe.file_name(0), "catalog.dsk", "dsk file");
+  expect_text(probe.child_name(0, 0), "HELLO", "dsk hello");
+  expect_text(probe.child_name(0, 1), "STARTUP", "dsk startup");
+  CHECK(probe.pages() == pages + 2);
+
   probe.open_folder(proj.string());
   flush();
   expect_text(probe.status(), "Ready", "folder");
-  CHECK(probe.file_count() == 4);
-  expect_text(probe.file_name(0), "demo.bin", "folder bin");
-  CHECK(probe.file_directory(0));
-  expect_resources(probe, 0, "folder");
-  expect_text(probe.file_name(1), "hello.c", "folder c");
-  CHECK(!probe.file_directory(1));
-  expect_text(probe.file_name(2), "note.bin", "folder note");
-  expect_text(probe.file_name(3), "other.c", "folder other");
+  CHECK(probe.file_count() == 7);
+  expect_text(probe.file_name(0), "catalog.dsk", "folder dsk");
+  expect_text(probe.child_name(0, 1), "STARTUP", "folder startup");
+  expect_text(probe.file_name(1), "demo.bin", "folder bin");
+  CHECK(probe.file_directory(1));
+  expect_resources(probe, 1, "folder");
+  expect_text(probe.file_name(2), "disk.d64", "folder d64");
+  expect_text(probe.child_name(2, 1), "notes", "folder notes");
+  expect_text(probe.file_name(3), "dos.atr", "folder atr");
+  expect_text(probe.child_name(3, 0), "HELLO.BAS", "folder hello");
+  expect_text(probe.file_name(4), "hello.c", "folder c");
+  CHECK(!probe.file_directory(4));
+  expect_text(probe.file_name(5), "note.bin", "folder note");
+  expect_text(probe.file_name(6), "other.c", "folder other");
 
   const int before = probe.pages();
-  probe.activate_child(0, 0);
+  probe.activate_child(1, 0);
   flush();
   CHECK(probe.pages() == before);
 
-  probe.activate_file(3);
+  probe.activate_file(6);
   flush();
   CHECK(probe.pages() == before + 1);
   expect_text(probe.language_label(), "C89", "opened from folder");

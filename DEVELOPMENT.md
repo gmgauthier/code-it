@@ -355,6 +355,8 @@ The file list can show the inside of a file. It does not edit the bytes.
 
 M0 opens a MacBinary file as rows in the file list. Each row is the resource type, the id, and the name. An unnamed resource has no name. A trailing space in a type such as `STR ` is dropped. A MacRoman name is shown as Unicode. The editor does not take the bytes, and choosing a row does not open them. `examples/sixteen-bit/demo.bin` is the file. A folder that contains it lists the same rows under the file name. A file over 8 MiB stays a text buffer.
 
+M1 opens an Atari `.atr`, a Commodore `.d64`, and an Apple `.dsk` as file names in that same list. `.ATR`, `.D64`, and `.DSK` open the same way. The Atari image uses the DOS 2 directory at sector 361, including a 256-byte sector map whose first three sectors stay 128 bytes. The Commodore image uses the 1541 directory on track 18. A lowercase PETSCII name is shown in lowercase. The Apple image uses the DOS 3.3 catalog named from track 17 sector 0. A deleted name stays off the list. The editor does not take the bytes. `examples/eight-bit/dos.atr`, `examples/eight-bit/disk.d64`, and `examples/eight-bit/catalog.dsk` are the files.
+
 ### 13.0 — Debug
 
 Check still does not run the program. The debugger is a tool on `PATH`, not a program in the package, and it does not listen on a socket.
