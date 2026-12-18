@@ -32,3 +32,4 @@ Description: Programmer's editor for The Lunduke Computer Operating System
  8.0 assembles Action! with effectus on the 8-bit Atari pin.
  9.0 selects a 32-bit int for one ST file with #pragma gst.
  10.0 pins a 68010 or 68020 ask to the whole listing.
+ 11.0 accepts $A000 through $A00F on the Atari ST pin.

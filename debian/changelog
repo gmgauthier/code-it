@@ -1,3 +1,9 @@
+code-it (11.0.0-1) unstable; urgency=medium
+
+  * On the Atari ST pin, $A000 through $A00F are Line-A opcodes. $A010 stays unknown.
+
+ -- Greg Gauthier <gmgauthier@protonmail.com>  Fri, 18 Dec 2026 18:45:00 +0000
+
 code-it (10.0.0-1) unstable; urgency=medium
 
   * A 68010 or 68020 ask pins the whole listing, including the lines above it.
