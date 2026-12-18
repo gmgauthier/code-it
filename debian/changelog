@@ -1,3 +1,9 @@
+code-it (9.0.0-1) unstable; urgency=medium
+
+  * On the Atari ST pin, #pragma gst selects a 32-bit int and a 32-bit pointer for that file.
+
+ -- Greg Gauthier <gmgauthier@protonmail.com>  Fri, 18 Dec 2026 18:20:00 +0000
+
 code-it (8.0.0-1) unstable; urgency=medium
 
   * On the 8-bit Atari pin, Assemble runs effectus on a saved Action! file and writes name.xex.

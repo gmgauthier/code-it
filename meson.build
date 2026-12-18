@@ -2,7 +2,7 @@ project(
   'code-it',
   'cpp',
   'c',
-  version: '8.0.0',
+  version: '9.0.0',
   license: 'Unlicense',
   meson_version: '>=0.56',
   default_options: [
@@ -1269,5 +1269,47 @@ test(
   xvfb,
   args: ['-a', m80_window.full_path()],
   depends: m80_window,
+  timeout: 60,
+)
+
+m90_c89 = executable(
+  'code-it-m90-c89',
+  'tests/test_m90_c89.cpp',
+  'src/c89.cpp',
+  include_directories: include_directories('src', 'tests'),
+)
+test('m90-c89', m90_c89)
+
+m90_window = executable(
+  'code-it-m90-window',
+  'tests/test_m90_window.cpp',
+  'src/main_window.cpp',
+  'src/about_dialog.cpp',
+  'src/settings.cpp',
+  'src/text_file.cpp',
+  'src/tokens.cpp',
+  'src/editor.cpp',
+  'src/find_files.cpp',
+  'src/language.cpp',
+  'src/highlight.cpp',
+  'src/source_highlight.cpp',
+  'src/atari_basic.cpp',
+  'src/basic.cpp',
+  'src/mos6502.cpp',
+  'src/action.cpp',
+  'src/m68000.cpp',
+  'src/c89.cpp',
+  'src/assemble.cpp',
+  'src/symbols.cpp',
+  'src/clips.cpp',
+  'src/project.cpp',
+  include_directories: inc,
+  dependencies: [gtkmm, glibmm, scintilla_dep],
+)
+test(
+  'm90-window',
+  xvfb,
+  args: ['-a', m90_window.full_path()],
+  depends: m90_window,
   timeout: 60,
 )

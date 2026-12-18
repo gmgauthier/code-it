@@ -8,10 +8,12 @@
 namespace codeit {
 
 /* 8086 small Lattice, Atari ST Alcyon and Megamax, Amiga SAS/C, and
-   Macintosh 128/512. The pin selects which vendor words are legal, and the
+   Macintosh 128/512. Gst is the Lattice C / GST row for one file: a
+   `#pragma gst` line, and only while the check pin is the Atari ST. It is
+   not a Mode menu pin. The pin selects which vendor words are legal, and the
    high byte of a pointer is reported on the Macintosh pin. Sizes are compared
    across all four. */
-enum class CModel { Intel8086, AtariSt, Amiga, Macintosh };
+enum class CModel { Intel8086, AtariSt, Amiga, Macintosh, Gst };
 
 struct C89Note {
   int line = 0;

@@ -95,9 +95,17 @@ class UiProbe {
   {
     window_.amiga_item_->set_active(true);
   }
+  void choose_st()
+  {
+    window_.st_item_->set_active(true);
+  }
   void choose_macintosh()
   {
     window_.mac_item_->set_active(true);
+  }
+  void choose_8086()
+  {
+    window_.pc_item_->set_active(true);
   }
   void activate_check()
   {
@@ -277,6 +285,7 @@ int main(int argc, char** argv)
        codeit::kStyleKeyword},
       {"sixteen-bit/mac-flags.c", "C89", codeit::Language::C89, true, "char",
        codeit::kStyleKeyword},
+      {"sixteen-bit/gst.c", "C89", codeit::Language::C89, true, "char", codeit::kStyleKeyword},
       {"sixteen-bit/demo.r", "RMaker", codeit::Language::RMaker, false, "Type",
        codeit::kStyleKeyword},
   };
@@ -295,6 +304,7 @@ int main(int argc, char** argv)
   int aba_page = -1;
   int flags_page = -1;
   int act_page = -1;
+  int gst_page = -1;
   for (const auto& sample : samples) {
     open_sample(probe, examples / sample.file, sample);
     if (std::string(sample.file) == "sixteen-bit/demo.r") {
@@ -325,8 +335,11 @@ int main(int argc, char** argv)
       flags_page = page;
     if (std::string(sample.file) == "eight-bit/hello.act")
       act_page = page;
+    if (std::string(sample.file) == "sixteen-bit/gst.c")
+      gst_page = page;
   }
   CHECK(act_page > 0);
+  CHECK(gst_page > flags_page);
   CHECK(c_page > 0);
   CHECK(aba_page > c_page);
   CHECK(flags_page > aba_page);
@@ -417,6 +430,37 @@ int main(int argc, char** argv)
   probe.choose_traditional();
   flush();
   expect_text(probe.mode_label(), "Traditional", "mode after mac");
+
+  probe.set_page(gst_page);
+  flush();
+  expect_text(probe.language_label(), "C89", "gst.c");
+  probe.choose_sixteen_bit();
+  probe.choose_st();
+  flush();
+  expect_text(probe.mode_label(), "16-bit · Atari ST", "gst st");
+  probe.activate_check();
+  flush();
+  expect_text(probe.status(), "Done.", "gst st");
+  CHECK(probe.note_rows() == 0);
+  probe.choose_amiga();
+  flush();
+  expect_notes(probe, "gst amiga", "1 note.", 4, 4, "That struct's size differs.");
+  probe.choose_macintosh();
+  flush();
+  expect_notes(probe, "gst mac", "1 note.", 4, 4, "That struct's size differs.");
+  probe.choose_8086();
+  flush();
+  expect_notes(probe, "gst 8086", "1 note.", 4, 4, "That struct's size differs.");
+  probe.choose_st();
+  flush();
+  probe.activate_check();
+  flush();
+  expect_text(probe.status(), "Done.", "gst st again");
+  CHECK(probe.note_rows() == 0);
+  probe.choose_traditional();
+  flush();
+  expect_text(probe.mode_label(), "Traditional", "mode after gst");
+  expect_text(probe.language_label(), "C89", "gst language stays");
 
   probe.set_page(act_page);
   flush();

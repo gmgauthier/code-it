@@ -29,6 +29,7 @@ These files are UTF-8 with LF line endings, except `hello.prg`, `hello.apt`, `he
 | [sixteen-bit/mac-macro.s68](sixteen-bit/mac-macro.s68) | 16-bit | 68000 |
 | [sixteen-bit/mac-app.s68](sixteen-bit/mac-app.s68) | 16-bit, Macintosh | 68000 |
 | [sixteen-bit/mac-flags.c](sixteen-bit/mac-flags.c) | 16-bit, Macintosh | C89 |
+| [sixteen-bit/gst.c](sixteen-bit/gst.c) | 16-bit, Atari ST | C89 |
 | [sixteen-bit/demo.r](sixteen-bit/demo.r) | 16-bit | RMaker |
 
 Tools → Check is clean on `hello.c`, the Atari BASIC, 6502, and Action! listings, and on `hello.s68`. Check is clean on `mac.s68` and `mac-app.s68` when the pin is Macintosh. `mac-flags.c` is clean on the Atari ST, the Amiga, and the 8086. Check is off for the Makefile and for `demo.r`.
@@ -52,6 +53,8 @@ Tools → Check is clean on `hello.c`, the Atari BASIC, 6502, and Action! listin
 `mac.s68` is a Macintosh listing: trap words `$A000`, `$AFFF`, and `$A9BD`, names such as `_GetNewWindow`, and `DS` storage used as `Name(A5)`. On the Atari ST and the Amiga those trap lines are `Unknown mnemonic.` `mac-traps.s68` is `Unknown mnemonic.` on every pin: `$9FFF`, `$B000`, a short or long hex word, a sized `$A000.W`, and a name with no leading underscore. `mac-a5.s68` is `That needs A5.` on the Macintosh pin, once per instruction, and clean on the Atari ST and the Amiga. `mac-macro.s68` keeps a `DS` name inside a macro, so the use is ordinary storage. The `MACRO` line is `Unchecked.`
 
 `mac-flags.c` is a C89 function that stores `0x80000000` into a pointer with `|`. On the Macintosh pin that line is `That uses the high byte of a pointer.` A 68000 Macintosh address is 24 bits, so that byte can hold a flag. The other pins leave the line alone.
+
+`gst.c` is a C89 struct for Lattice C / GST. The line `#pragma gst` selects a 32-bit `int` and a 32-bit pointer for that file, with the Amiga's natural alignment, including a struct above the line. On the Atari ST pin, `struct Pair` is 2 bytes and Check is clean. Without the line the ST size stays 4. The Amiga, the Macintosh, and the 8086 ignore the line, and Check reports `That struct's size differs.`
 
 `mac-app.s68` is a short Macintosh program. On that pin, Assemble runs `vasmm68k_mot -Fbin -o name.binraw name.s68`, then `macstream -d name.binraw`, and writes stdout to `name.bin`. `name.binraw` is deleted. `macstream -d` uses type TEXT and creator MACA. Mini vMac imports the MacBinary file. Neither tool is in the package. Line 5, `_GetNewWindow`, is `Unknown mnemonic.` on the Atari ST and the Amiga.
 
