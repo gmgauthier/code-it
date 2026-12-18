@@ -312,6 +312,8 @@ Effectus stays on `PATH`. It is close to Action!, and it is not the same languag
 |---|---|
 | **M0 — Effectus** | On the 8-bit Atari pin, Assemble runs `effectus` on a saved Action! file and writes `name.xex` beside the source. A missing tool says `That tool could not be run.` Check still runs. |
 
+M0 turns Assemble on for a saved Action! file on the 8-bit Atari pin. The command is `effectus name.act -o:xex -target:a8`. Effectus 0.5.6 writes `name.xex` beside the source. `-o:xex` is the binary extension and `-target:a8` is the Atari. Commodore, Apple II, and 16-bit leave that command off. A missing `effectus` says `That tool could not be run.` Check still runs. Effectus is not in the package. `examples/eight-bit/hello.act` is the listing.
+
 ### 9.0 — ST Lattice / GST
 
 The default ST C row stays Alcyon and Megamax, a 16-bit `int`. This row is the other ST compiler, and it is not the default.

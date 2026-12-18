@@ -28,6 +28,11 @@ bool plan_assemble(AssembleFormat format, const std::string& source, AssembleCom
     command.macbinary = {"macstream", "-d", command.image};
     return true;
   }
+  if (format == AssembleFormat::Effectus) {
+    command.output = beside(stem + ".xex").string();
+    command.argv = {"effectus", path.string(), "-o:xex", "-target:a8"};
+    return true;
+  }
   const char* extension = format == AssembleFormat::Tos ? ".tos" : ".o";
   command.output = beside(stem + extension).string();
   const char* flag = format == AssembleFormat::Tos ? "-Ftos" : "-Fhunk";

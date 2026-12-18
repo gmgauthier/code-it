@@ -1,0 +1,8 @@
+; hello.act
+; A short Action! procedure.
+
+MODULE
+
+PROC Hello()
+  PrintE("Hi")
+RETURN

@@ -1229,3 +1229,45 @@ test(
   depends: m72_window,
   timeout: 60,
 )
+
+m80_asm = executable(
+  'code-it-m80-assemble',
+  'tests/test_m80_assemble.cpp',
+  'src/assemble.cpp',
+  include_directories: include_directories('src', 'tests'),
+)
+test('m80-assemble', m80_asm)
+
+m80_window = executable(
+  'code-it-m80-window',
+  'tests/test_m80_window.cpp',
+  'src/main_window.cpp',
+  'src/about_dialog.cpp',
+  'src/settings.cpp',
+  'src/text_file.cpp',
+  'src/tokens.cpp',
+  'src/editor.cpp',
+  'src/find_files.cpp',
+  'src/language.cpp',
+  'src/highlight.cpp',
+  'src/source_highlight.cpp',
+  'src/atari_basic.cpp',
+  'src/basic.cpp',
+  'src/mos6502.cpp',
+  'src/action.cpp',
+  'src/m68000.cpp',
+  'src/c89.cpp',
+  'src/assemble.cpp',
+  'src/symbols.cpp',
+  'src/clips.cpp',
+  'src/project.cpp',
+  include_directories: inc,
+  dependencies: [gtkmm, glibmm, scintilla_dep],
+)
+test(
+  'm80-window',
+  xvfb,
+  args: ['-a', m80_window.full_path()],
+  depends: m80_window,
+  timeout: 60,
+)

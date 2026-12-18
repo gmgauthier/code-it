@@ -71,9 +71,25 @@ class UiProbe {
   {
     window_.traditional_item_->set_active(true);
   }
+  void choose_eight_bit()
+  {
+    window_.eight_bit_item_->set_active(true);
+  }
   void choose_sixteen_bit()
   {
     window_.sixteen_bit_item_->set_active(true);
+  }
+  void choose_atari()
+  {
+    window_.atari_item_->set_active(true);
+  }
+  void choose_commodore()
+  {
+    window_.commodore_item_->set_active(true);
+  }
+  void choose_apple()
+  {
+    window_.apple_item_->set_active(true);
   }
   void choose_amiga()
   {
@@ -237,14 +253,16 @@ int main(int argc, char** argv)
        codeit::kStyleKeyword},
       {"eight-bit/dow.act", "Action!", codeit::Language::Action, true, "PROC",
        codeit::kStyleKeyword},
+      {"eight-bit/hello.act", "Action!", codeit::Language::Action, true, "PROC",
+       codeit::kStyleKeyword},
       {"eight-bit/hello.cb2", "Commodore BASIC", codeit::Language::Cbm2, true, "PRINT",
        codeit::kStyleKeyword},
       {"eight-bit/hello.prg", "Commodore BASIC", codeit::Language::Cbm2, true, "PRINT",
        codeit::kStyleKeyword},
       {"eight-bit/hello.aps", "Applesoft", codeit::Language::Applesoft, true, "PRINT",
        codeit::kStyleKeyword},
-      {"eight-bit/hello.apt", "Applesoft", codeit::Language::Applesoft, true, "COLOR=",
-       codeit::kStyleKeyword},
+      {"eight-bit/hello.apt", "Applesoft", codeit::Language::Applesoft, true,
+       "COLOR=", codeit::kStyleKeyword},
       {"eight-bit/hello.abt", "Atari BASIC", codeit::Language::AtariBasic, true, "PRINT",
        codeit::kStyleKeyword},
       {"eight-bit/hello.tbx", "Turbo-BASIC XL", codeit::Language::TurboBasic, true, "WHILE",
@@ -276,6 +294,7 @@ int main(int argc, char** argv)
   int c_page = -1;
   int aba_page = -1;
   int flags_page = -1;
+  int act_page = -1;
   for (const auto& sample : samples) {
     open_sample(probe, examples / sample.file, sample);
     if (std::string(sample.file) == "sixteen-bit/demo.r") {
@@ -304,7 +323,10 @@ int main(int argc, char** argv)
       aba_page = page;
     if (std::string(sample.file) == "sixteen-bit/mac-flags.c")
       flags_page = page;
+    if (std::string(sample.file) == "eight-bit/hello.act")
+      act_page = page;
   }
+  CHECK(act_page > 0);
   CHECK(c_page > 0);
   CHECK(aba_page > c_page);
   CHECK(flags_page > aba_page);
@@ -395,6 +417,29 @@ int main(int argc, char** argv)
   probe.choose_traditional();
   flush();
   expect_text(probe.mode_label(), "Traditional", "mode after mac");
+
+  probe.set_page(act_page);
+  flush();
+  expect_text(probe.language_label(), "Action!", "hello.act");
+  CHECK(probe.check_sensitive());
+  CHECK(!probe.assemble_sensitive());
+  probe.choose_eight_bit();
+  flush();
+  expect_text(probe.mode_label(), "8-bit · Atari", "effectus pin");
+  CHECK(probe.assemble_sensitive());
+  probe.choose_commodore();
+  flush();
+  CHECK(!probe.assemble_sensitive());
+  probe.choose_apple();
+  flush();
+  CHECK(!probe.assemble_sensitive());
+  probe.choose_atari();
+  flush();
+  CHECK(probe.assemble_sensitive());
+  probe.activate_check();
+  flush();
+  expect_text(probe.status(), "Done.", "hello.act");
+  CHECK(probe.note_rows() == 0);
 
   flush();
   const int result = suite_test::done("examples-window");
