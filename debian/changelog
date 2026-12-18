@@ -1,3 +1,9 @@
+code-it (13.0.0-1) unstable; urgency=medium
+
+  * Tools, Debug runs gdb -batch -ex quit on a saved file. gdb is not in the package, and it does not listen on a socket.
+
+ -- Greg Gauthier <gmgauthier@protonmail.com>  Fri, 18 Dec 2026 19:34:00 +0000
+
 code-it (12.0.0-1) unstable; urgency=medium
 
   * A MacBinary file opens as a list of resources. An Atari .atr, a Commodore .d64, and an Apple .dsk open as a list of names.
