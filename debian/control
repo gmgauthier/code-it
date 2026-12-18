@@ -29,3 +29,4 @@ Description: Programmer's editor for The Lunduke Computer Operating System
  Macintosh 128/512 adds traps, RMaker, MacBinary, and a 32-bit C model.
  6.0 adds Commodore and Apple II, and Check for more 8-bit BASIC.
  7.0 opens a tokenized BASIC file as a listing and saves text.
+ 8.0 assembles Action! with effectus on the 8-bit Atari pin.
