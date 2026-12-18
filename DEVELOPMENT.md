@@ -9,7 +9,7 @@ License: The Unlicense (`UNLICENSE`)
 
 ## Status (2026-12-18)
 
-**5.0.0** is the release Sideboard installs. **5.0** adds the Macintosh 128/512: A-line traps and A5 `DS` storage, RMaker, MacBinary assemble, and a 32-bit C model. Tag `v5.0.0`. `debian/`, `data/org.gmgauthier.CodeIt.desktop`, and `scripts/release.sh` produce the source tarball, the amd64 `.deb`, and the AppImage. The repository carries the GitHub topics `lcos-guest` and `lcos-project`. Sideboard 0.5.0 lists a repo from `lcos-guest`, `sideboard.ini`, and that `.deb`. Scintilla 5.7.0 is the editor. The library is compiled as C++20; the application stays C++17 and uses the C API. **1.0.0** shipped Traditional mode. **2.0** adds the Mode menu, ATASCII, Atari BASIC, 6502, and Action!. Tag `v2.0.0`. **3.0** adds 16-bit Atari ST and Amiga, the 68000 check, and assemble with `vasmm68k_mot`. Tag `v3.0.0`. **4.0** checks a C89 buffer against the 8086, Atari ST, and Amiga models. Tag `v4.0.0`.
+**6.0.0** is the release Sideboard installs. **6.0** adds Commodore and Apple II, and Check for Commodore BASIC 2.0, Applesoft, Turbo-BASIC XL, BASIC 3.5, and BASIC 7.0. Tag `v6.0.0`. **5.0** adds the Macintosh 128/512: A-line traps and A5 `DS` storage, RMaker, MacBinary assemble, and a 32-bit C model. Tag `v5.0.0`. `debian/`, `data/org.gmgauthier.CodeIt.desktop`, and `scripts/release.sh` produce the source tarball, the amd64 `.deb`, and the AppImage. The repository carries the GitHub topics `lcos-guest` and `lcos-project`. Sideboard 0.5.0 lists a repo from `lcos-guest`, `sideboard.ini`, and that `.deb`. Scintilla 5.7.0 is the editor. The library is compiled as C++20; the application stays C++17 and uses the C API. **1.0.0** shipped Traditional mode. **2.0** adds the Mode menu, ATASCII, Atari BASIC, 6502, and Action!. Tag `v2.0.0`. **3.0** adds 16-bit Atari ST and Amiga, the 68000 check, and assemble with `vasmm68k_mot`. Tag `v3.0.0`. **4.0** checks a C89 buffer against the 8086, Atari ST, and Amiga models. Tag `v4.0.0`.
 
 ## 1. Locked decisions
 
@@ -22,7 +22,7 @@ License: The Unlicense (`UNLICENSE`)
 | Editor | Scintilla 5.7.0, vendored, its license notice kept. The library is C++20. The application stays C++17 and uses the C API |
 | Look | One decorated window. Clearlooks-Phenix draws the controls. The window manager draws the title bar |
 | Modes | Traditional in 1.0. 8-bit and 16-bit are later majors. The status bar names both the mode and the machine |
-| 8-bit default | Atari. New files use ATASCII and end lines with `$9B` |
+| 8-bit default | Atari. Commodore and Apple II are the other 8-bit machines. A new Atari file uses ATASCII and ends lines with `$9B` |
 | 16-bit default | Atari ST. Motorola / Devpac syntax. The Amiga is the second machine. The Macintosh 128/512 is the third |
 | Check | A checker inside Code-It. It does not run the program |
 | Assemble | A tool on `PATH`. vasm, a C compiler, and emulators are not in the package |
@@ -265,22 +265,104 @@ The Macintosh C model uses a 32-bit `int` and a 32-bit pointer, with the natural
 
 On the Macintosh pin, `|` or `|=` with a constant that sets bits 24 through 31 is `That uses the high byte of a pointer.` `0x80000000` and `0x01000000` do. `0x00FFFFFF` does not, and `||` does not. The same constant assigned to an `int` is quiet. The Atari ST, the Amiga, and the 8086 do not report it. `examples/sixteen-bit/mac-flags.c` is the listing. Tag `v5.0.0`.
 
+### 6.0 — More 8-bit BASIC
+
+Commodore and Apple II join 8-bit. Atari stays the default. Turbo-BASIC XL is a language on the Atari pin. The 8-bit Atari and the Atari ST stay two machines. The 16-bit group is unchanged.
+
+| Milestone | Done when |
+|---|---|
+| **M0 — Machines** | The status can read `8-bit · Commodore` and `8-bit · Apple II`. A new Commodore file is PETSCII and ends lines with CR. A new Apple II file is high-bit text and ends lines with `$8D`. A new Atari file stays ATASCII and `$9B`. Switching the machine leaves open buffers alone. |
+| **M1 — Commodore BASIC 2.0** | Check reads a VIC-20 and C64 BASIC 2.0 listing. `ELSE` is not in this dialect. |
+| **M2 — Applesoft** | Check reads an Applesoft listing. Integer BASIC stays out. |
+| **M3 — Turbo-BASIC XL** | Check reads Turbo-BASIC XL on the Atari pin. A `.aba` file stays Atari BASIC. |
+| **M4 — BASIC 3.5** | Check accepts the BASIC 3.5 words, including `ELSE`, on the Commodore pin. |
+| **M5 — BASIC 7.0** | Check accepts the BASIC 7.0 words. |
+
+M0 adds `Ata_ri`, `_Commodore`, and `Apple _II` to the Mode menu. They are their own radio group, sensitive only in 8-bit. The 16-bit radios stay sensitive only in 16-bit. Launch stays Traditional. The 8-bit pin starts at Atari. A new 8-bit file stays Plain.
+
+PETSCII in the editor is Unicode. On disk, `A`–`Z` are `$C1`–`$DA`, `a`–`z` are `$41`–`$5A`, and a line break is `$0D`. `$20`–`$40` and `$5B`–`$5F` keep their byte values. A file opens as PETSCII when it is not UTF-8 and every byte is in that set. An ASCII file that breaks lines with CR stays UTF-8. The graphics set stays out. A character with no byte does not save.
+
+Apple II high-bit text sets bit 7 on `$20`–`$7E`. A line break is `$8D` on disk and LF in the editor. A file opens as Apple text when every byte is `$8D` or `$A0`–`$FE`.
+
+M1 is Commodore BASIC 2.0. A `.cb2` file opens as that language. `.CB2` stays Plain. The sentences stay `Unknown keyword.`, `Broken statement.`, `FOR without NEXT.`, `No such line.`, and `That line is too long.` A logical line of 80 is allowed. 81 is too long. Keywords are case-insensitive. An abbreviation is the keyword's first letter, not an Atari period form. `?` is `PRINT`. There is no `ELSE`. One statement parser uses a dialect table. The buffer is an ASCII listing.
+
+M2 is Applesoft. A `.aps` file opens as that language. `.APS` stays Plain. Integer BASIC stays out, so `MOD` and `CLR` are `Unknown keyword.`. There is no `ELSE`. A logical line of 239 is allowed. 240 is too long. A one-letter abbreviation is not accepted. `?` is `PRINT`. `COLOR=`, `HIMEM:`, and `&` are statements. M3 is Turbo-BASIC XL, the Atari dialect people write, and it does not replace Atari BASIC. A `.tbx` file opens as that language. `.TBX` stays Plain. A `.aba` file stays Atari BASIC. The statement list is the Atari list plus `ELSE`, `ENDIF`, `WHILE`, `WEND`, `DO`, `LOOP`, `PROC`, `ENDPROC`, `REPEAT`, and `UNTIL`. An unmatched block is `Broken statement.` Period abbreviations and a leading dot remark match Atari BASIC. `DO.` is still `DOS`. A logical line of 120 is allowed. 121 is too long. M4 is BASIC 3.5. A `.cb35` file opens as that language. `.CB35` stays Plain. The 2.0 words stay, and `ELSE` is a statement. `DO` needs `LOOP`. An unmatched pair is `Broken statement.` `WHILE` and `UNTIL` are glue on a `DO` or `LOOP` line, not a second block. A 2.0 listing still rejects `ELSE`. `SPRITE` stays `Unknown keyword.` A logical line of 80 is allowed. M5 is BASIC 7.0. A `.cb7` file opens as that language. `.CB7` stays Plain. It accepts the 3.5 words and the 7.0 words. `SPRITE` and `SLEEP` are clean on 7.0 and `Unknown keyword.` on 3.5. `W` is `WAIT` on 3.5 and unknown on 7.0, because `WINDOW` shares that letter. A logical line of 80 is allowed. Tag `v6.0.0` at M5.
+
+### 7.0 — Tokenized BASIC
+
+Opening a tokenized file shows the listing. The buffer is that listing. Saving writes text. Code-It does not write tokens.
+
+| Milestone | Done when |
+|---|---|
+| **M0 — Commodore** | A Commodore BASIC 2.0 token file opens as a listing. |
+| **M1 — Applesoft** | An Applesoft token file opens as a listing. |
+| **M2 — Atari** | An Atari BASIC token file opens as a listing. Turbo-BASIC XL tokens use that listing. |
+
+### 8.0 — Action! assemble
+
+Effectus stays on `PATH`. It is close to Action!, and it is not the same language. It is not in the package.
+
+| Milestone | Done when |
+|---|---|
+| **M0 — Effectus** | On the 8-bit Atari pin, Assemble runs `effectus` on a saved Action! file and writes `name.xex` beside the source. A missing tool says `That tool could not be run.` Check still runs. |
+
+### 9.0 — ST Lattice / GST
+
+The default ST C row stays Alcyon and Megamax, a 16-bit `int`. This row is the other ST compiler, and it is not the default.
+
+| Milestone | Done when |
+|---|---|
+| **M0 — int 32** | A line `#pragma gst` selects a 32-bit `int` and a 32-bit pointer for that file, with the Amiga's natural alignment. The other pins ignore the line. Without it, `struct Pair { char a; char b; }` stays 4 on the ST. |
+
+### 10.0 — CPU file pin
+
+68010 and 68020 stay out of the Mode menu. The file already asks with `OPT` or `MACHINE`, and that ask applies from that line on.
+
+| Milestone | Done when |
+|---|---|
+| **M0 — Whole file** | `OPT P=68010`, `OPT P=68020`, `MACHINE 68010`, and `MACHINE 68020` pin the whole listing, including the lines above the ask. |
+
+### 11.0 — ST Line-A
+
+ST system calls stay `TRAP`. Line-A is the graphics overlay. An A-line word stays illegal on the Amiga. The Macintosh pin keeps `$A000` through `$AFFF`.
+
+| Milestone | Done when |
+|---|---|
+| **M0 — Line-A** | On the Atari ST pin, `$A000` through `$A00F` are legal. `$A010` stays `Unknown mnemonic.` |
+
+### 12.0 — File list roots
+
+The file list can show the inside of a file. It does not edit the bytes.
+
+| Milestone | Done when |
+|---|---|
+| **M0 — Resources** | A MacBinary file opens as a list of resources: type, id, and name. |
+| **M1 — Disk image** | An Atari `.atr`, a Commodore `.d64`, and an Apple `.dsk` open as a folder of names. |
+
+### 13.0 — Debug
+
+Check still does not run the program. The debugger is a tool on `PATH`, not a program in the package, and it does not listen on a socket.
+
+| Milestone | Done when |
+|---|---|
+| **M0 — Debug** | Tools → Debug runs that tool. A missing tool says `That tool could not be run.` |
+
+### 14.0 — Carets and a minimap
+
+| Milestone | Done when |
+|---|---|
+| **M0 — Carets** | The editor holds more than one caret. |
+| **M1 — Minimap** | A minimap sits in the editor margin. |
+
 ## 7. Parked
 
-- Commodore BASIC, Applesoft, and Turbo-BASIC XL
-- A tokenized BASIC open filter
-- Effectus, or any Action! compiler, as an Assemble preset
-- The ST Lattice / GST 32-bit `int` model
-- ST Line-A
-- A resource-fork browser, and a disk-image root in the file list
-- A read-only hex dump of a build product
-- A debugger, for any machine
-- 68010 and 68020 as anything but a later file pin
-- A language server, multiple carets, a minimap, and a package system
+The parked list is the plan above, from 6.0 through 14.0.
 
 ## 8. Traps
 
-- A second notepad, or a hex editor
+- A second notepad, or a hex editor, including a read-only dump of a build product
+- A language server. The house rule is no daemon
+- A package system. Clips and project tools are already local files
 - Shipping vasm, a C compiler, or an emulator inside the package
 - Treating the 8-bit Atari and the Atari ST as one machine
 - Letting Check mean "run this program"

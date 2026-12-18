@@ -2,6 +2,7 @@
 
 #include "action.hpp"
 #include "atari_basic.hpp"
+#include "basic.hpp"
 #include "c89.hpp"
 #include "check.hpp"
 #include "highlight.hpp"
@@ -134,6 +135,31 @@ int main(int argc, char** argv)
   expect_clean(codeit::check_mos6502(directives), "directives.m65");
   expect_style(directives, codeit::Language::Mos6502, "LDA", codeit::kStyleKeyword,
                "directives.m65");
+
+  const auto cbm = read_file(root / "eight-bit" / "hello.cb2");
+  expect_language(root / "eight-bit" / "hello.cb2", codeit::Language::Cbm2, "Commodore BASIC");
+  expect_clean(codeit::check_basic(cbm, codeit::BasicDialect::Cbm2), "hello.cb2");
+  expect_style(cbm, codeit::Language::Cbm2, "PRINT", codeit::kStyleKeyword, "hello.cb2");
+
+  const auto aps = read_file(root / "eight-bit" / "hello.aps");
+  expect_language(root / "eight-bit" / "hello.aps", codeit::Language::Applesoft, "Applesoft");
+  expect_clean(codeit::check_basic(aps, codeit::BasicDialect::Applesoft), "hello.aps");
+  expect_style(aps, codeit::Language::Applesoft, "PRINT", codeit::kStyleKeyword, "hello.aps");
+
+  const auto tbx = read_file(root / "eight-bit" / "hello.tbx");
+  expect_language(root / "eight-bit" / "hello.tbx", codeit::Language::TurboBasic, "Turbo-BASIC XL");
+  expect_clean(codeit::check_basic(tbx, codeit::BasicDialect::Turbo), "hello.tbx");
+  expect_style(tbx, codeit::Language::TurboBasic, "WHILE", codeit::kStyleKeyword, "hello.tbx");
+
+  const auto cb35 = read_file(root / "eight-bit" / "hello.cb35");
+  expect_language(root / "eight-bit" / "hello.cb35", codeit::Language::Cbm35, "BASIC 3.5");
+  expect_clean(codeit::check_basic(cb35, codeit::BasicDialect::Cbm35), "hello.cb35");
+  expect_style(cb35, codeit::Language::Cbm35, "ELSE", codeit::kStyleKeyword, "hello.cb35");
+
+  const auto cb7 = read_file(root / "eight-bit" / "hello.cb7");
+  expect_language(root / "eight-bit" / "hello.cb7", codeit::Language::Cbm7, "BASIC 7.0");
+  expect_clean(codeit::check_basic(cb7, codeit::BasicDialect::Cbm7), "hello.cb7");
+  expect_style(cb7, codeit::Language::Cbm7, "SPRITE", codeit::kStyleKeyword, "hello.cb7");
 
   const auto dow = read_file(root / "eight-bit" / "dow.act");
   expect_language(root / "eight-bit" / "dow.act", codeit::Language::Action, "Action!");

@@ -19,6 +19,7 @@ namespace codeit {
 
 enum class EditorMode { Traditional, EightBit, SixteenBit };
 enum class Machine { AtariSt, Amiga, Macintosh, Intel8086 };
+enum class EightMachine { Atari, Commodore, AppleII };
 
 class UiProbe;
 
@@ -73,12 +74,20 @@ class MainWindow : public Gtk::Window {
   void on_machine_amiga();
   void on_machine_mac();
   void on_machine_8086();
+  void on_eight_atari();
+  void on_eight_commodore();
+  void on_eight_apple();
   void show_mode();
   void on_atari_basic();
   void on_mos6502();
   void on_action();
   void on_m68000();
   void on_rmaker();
+  void on_cbm2();
+  void on_applesoft();
+  void on_turbo();
+  void on_cbm35();
+  void on_cbm7();
   void on_check();
   void on_column_select();
   void on_toggle_bookmark();
@@ -212,11 +221,16 @@ class MainWindow : public Gtk::Window {
   Gtk::Label mode_label_;
   EditorMode mode_ = EditorMode::Traditional;
   Machine machine_ = Machine::AtariSt;
+  EightMachine eight_machine_ = EightMachine::Atari;
   Gtk::RadioMenuItem::Group mode_group_;
   Gtk::RadioMenuItem::Group machine_group_;
+  Gtk::RadioMenuItem::Group eight_group_;
   Gtk::RadioMenuItem* traditional_item_ = nullptr;
   Gtk::RadioMenuItem* eight_bit_item_ = nullptr;
   Gtk::RadioMenuItem* sixteen_bit_item_ = nullptr;
+  Gtk::RadioMenuItem* atari_item_ = nullptr;
+  Gtk::RadioMenuItem* commodore_item_ = nullptr;
+  Gtk::RadioMenuItem* apple_item_ = nullptr;
   Gtk::RadioMenuItem* st_item_ = nullptr;
   Gtk::RadioMenuItem* amiga_item_ = nullptr;
   Gtk::RadioMenuItem* mac_item_ = nullptr;
@@ -264,6 +278,11 @@ class MainWindow : public Gtk::Window {
   Gtk::MenuItem* action_item_ = nullptr;
   Gtk::MenuItem* m68000_item_ = nullptr;
   Gtk::MenuItem* rmaker_item_ = nullptr;
+  Gtk::MenuItem* cbm2_item_ = nullptr;
+  Gtk::MenuItem* applesoft_item_ = nullptr;
+  Gtk::MenuItem* turbo_item_ = nullptr;
+  Gtk::MenuItem* cbm35_item_ = nullptr;
+  Gtk::MenuItem* cbm7_item_ = nullptr;
   Gtk::MenuItem* build_item_ = nullptr;
   Gtk::MenuItem* options_item_ = nullptr;
   std::vector<Gtk::MenuItem*> tool_items_;

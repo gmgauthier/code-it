@@ -12,6 +12,11 @@ These files are UTF-8 with LF line endings. Opening one leaves the Mode menu whe
 | [eight-bit/vblank.s65](eight-bit/vblank.s65) | 8-bit | 6502 |
 | [eight-bit/directives.m65](eight-bit/directives.m65) | 8-bit | 6502 |
 | [eight-bit/dow.act](eight-bit/dow.act) | 8-bit | Action! |
+| [eight-bit/hello.cb2](eight-bit/hello.cb2) | 8-bit | Commodore BASIC |
+| [eight-bit/hello.aps](eight-bit/hello.aps) | 8-bit | Applesoft |
+| [eight-bit/hello.tbx](eight-bit/hello.tbx) | 8-bit | Turbo-BASIC XL |
+| [eight-bit/hello.cb35](eight-bit/hello.cb35) | 8-bit | BASIC 3.5 |
+| [eight-bit/hello.cb7](eight-bit/hello.cb7) | 8-bit | BASIC 7.0 |
 | [sixteen-bit/hello.s68](sixteen-bit/hello.s68) | 16-bit | 68000 |
 | [sixteen-bit/mac.s68](sixteen-bit/mac.s68) | 16-bit, Macintosh | 68000 |
 | [sixteen-bit/mac-traps.s68](sixteen-bit/mac-traps.s68) | 16-bit | 68000 |
@@ -22,6 +27,14 @@ These files are UTF-8 with LF line endings. Opening one leaves the Mode menu whe
 | [sixteen-bit/demo.r](sixteen-bit/demo.r) | 16-bit | RMaker |
 
 Tools → Check is clean on `hello.c`, the Atari BASIC, 6502, and Action! listings, and on `hello.s68`. Check is clean on `mac.s68` and `mac-app.s68` when the pin is Macintosh. `mac-flags.c` is clean on the Atari ST, the Amiga, and the 8086. Check is off for the Makefile and for `demo.r`.
+
+`hello.aps` is Applesoft. `COLOR=` and `HIMEM:` are statements. Integer BASIC stays out.
+
+`hello.tbx` is Turbo-BASIC XL. `PR.` is `PRINT`. A line that starts with `.` is a remark. `WHILE` needs `WEND`. A `.aba` file stays Atari BASIC.
+
+`hello.cb35` is BASIC 3.5. `ELSE` is a statement. `DO` needs `LOOP`. A `.cb2` file still rejects `ELSE`.
+
+`hello.cb7` is BASIC 7.0. `SPRITE` and `SLEEP` are statements. A `.cb35` file rejects both.
 
 `greet.aba` asks for a name. `vblank.s65` waits for a scanline. `directives.m65` is MAC/65, with line numbers and `.BYTE`. `dow.act` names the day of the week. `hello.s68` prints through GEMDOS. `MOVEQ` holds the function number 9. `ADDQ` adds 6. In 16-bit, Tools → Assemble runs `vasmm68k_mot` on that file when the program is on `PATH`.
 

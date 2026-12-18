@@ -63,6 +63,11 @@ const Named kNames[] = {
     {Language::Action, "Action!"},
     {Language::M68000, "68000"},
     {Language::RMaker, "RMaker"},
+    {Language::Cbm2, "Commodore BASIC"},
+    {Language::Applesoft, "Applesoft"},
+    {Language::TurboBasic, "Turbo-BASIC XL"},
+    {Language::Cbm35, "BASIC 3.5"},
+    {Language::Cbm7, "BASIC 7.0"},
 };
 
 struct Ext {
@@ -106,7 +111,9 @@ const Ext kExtensions[] = {
     {".aba", Language::AtariBasic}, {".s65", Language::Mos6502},
     {".m65", Language::Mos6502},    {".act", Language::Action},
     {".action", Language::Action},  {".s68", Language::M68000},
-    {".r", Language::RMaker},
+    {".r", Language::RMaker},       {".cb2", Language::Cbm2},
+    {".aps", Language::Applesoft},  {".tbx", Language::TurboBasic},
+    {".cb35", Language::Cbm35},     {".cb7", Language::Cbm7},
 };
 
 Language match_text(const Ext* table, std::size_t count, const std::string& text)

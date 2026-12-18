@@ -4,6 +4,7 @@
 
 #include "action.hpp"
 #include "atari_basic.hpp"
+#include "basic.hpp"
 #include "m68000.hpp"
 #include "mos6502.hpp"
 
@@ -714,6 +715,8 @@ std::vector<unsigned char> highlight(Language language, const std::string& text)
     return highlight_m68000(text);
   if (language == Language::RMaker)
     return highlight_rmaker(text);
+  if (is_basic(language))
+    return highlight_basic(text, basic_dialect(language));
   std::vector<unsigned char> styles;
   if (try_highlight_source(language, text, styles))
     return styles;

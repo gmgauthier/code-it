@@ -1,0 +1,4 @@
+10 REM Commodore BASIC 2.0
+20 FOR I=1 TO 3
+30 PRINT "HI"
+40 NEXT I
