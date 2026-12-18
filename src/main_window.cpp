@@ -1731,7 +1731,11 @@ void MainWindow::on_check()
     for (const auto& note : check_action(text))
       found.push_back(Found{note.line, note.message});
   } else if (buffer->language == Language::M68000) {
-    const M68kPin pin = machine_ == Machine::Macintosh ? M68kPin::Macintosh : M68kPin::Plain;
+    M68kPin pin = M68kPin::Plain;
+    if (machine_ == Machine::Macintosh)
+      pin = M68kPin::Macintosh;
+    else if (machine_ == Machine::AtariSt)
+      pin = M68kPin::AtariSt;
     const std::vector<M68kNote> notes = check_m68000(text, pin);
     for (const auto& note : notes)
       found.push_back(Found{note.line, note.message});

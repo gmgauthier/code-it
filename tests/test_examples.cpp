@@ -247,6 +247,13 @@ int main(int argc, char** argv)
   expect_clean(codeit::check_m68000(cpu, codeit::M68kPin::Macintosh), "cpu.s68 mac");
   expect_style(cpu, codeit::Language::M68000, "movec", codeit::kStyleKeyword, "cpu.s68");
 
+  const auto linea = read_file(root / "sixteen-bit" / "linea.s68");
+  expect_language(root / "sixteen-bit" / "linea.s68", codeit::Language::M68000, "68000");
+  expect_clean(codeit::check_m68000(linea, codeit::M68kPin::AtariSt), "linea.s68");
+  expect_clean(codeit::check_m68000(linea, codeit::M68kPin::Macintosh), "linea.s68 mac");
+  expect_lines(codeit::check_m68000(linea), 2, 3, "Unknown mnemonic.", "linea.s68 plain");
+  expect_style(linea, codeit::Language::M68000, "rts", codeit::kStyleKeyword, "linea.s68");
+
   const auto tos = read_file(root / "sixteen-bit" / "hello.s68");
   expect_language(root / "sixteen-bit" / "hello.s68", codeit::Language::M68000, "68000");
   expect_clean(codeit::check_m68000(tos), "hello.s68");
@@ -256,6 +263,8 @@ int main(int argc, char** argv)
   expect_language(root / "sixteen-bit" / "mac.s68", codeit::Language::M68000, "68000");
   expect_clean(codeit::check_m68000(mac, codeit::M68kPin::Macintosh), "mac.s68");
   expect_lines(codeit::check_m68000(mac), 4, 11, "Unknown mnemonic.", "mac.s68 plain");
+  expect_lines(codeit::check_m68000(mac, codeit::M68kPin::AtariSt), 5, 11, "Unknown mnemonic.",
+               "mac.s68 st");
   expect_style(mac, codeit::Language::M68000, "move.l", codeit::kStyleKeyword, "mac.s68");
 
   const auto traps = read_file(root / "sixteen-bit" / "mac-traps.s68");
@@ -263,6 +272,8 @@ int main(int argc, char** argv)
   expect_lines(codeit::check_m68000(traps, codeit::M68kPin::Macintosh), 3, 9, "Unknown mnemonic.",
                "mac-traps.s68");
   expect_lines(codeit::check_m68000(traps), 3, 9, "Unknown mnemonic.", "mac-traps.s68 plain");
+  expect_lines(codeit::check_m68000(traps, codeit::M68kPin::AtariSt), 3, 9, "Unknown mnemonic.",
+               "mac-traps.s68 st");
 
   const auto a5 = read_file(root / "sixteen-bit" / "mac-a5.s68");
   expect_language(root / "sixteen-bit" / "mac-a5.s68", codeit::Language::M68000, "68000");

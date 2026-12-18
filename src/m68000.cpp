@@ -535,6 +535,21 @@ bool is_trap_word(const std::string& word, char size)
   return true;
 }
 
+/* Atari ST Line-A. $A010 and a _Name stay unknown on that pin. */
+bool linea_opcode(const std::string& word)
+{
+  if (word.size() != 5 || word[0] != '$')
+    return false;
+  int value = 0;
+  for (std::size_t i = 1; i < word.size(); ++i) {
+    const int digit = hex_val(static_cast<unsigned char>(word[i]));
+    if (digit < 0)
+      return false;
+    value = value * 16 + digit;
+  }
+  return value >= 0xA000 && value <= 0xA00F;
+}
+
 bool parse_digits(const std::string& text, int base, long long& value)
 {
   if (text.empty())
@@ -1491,8 +1506,11 @@ void check_line(const std::string& text, int& cpu, int floor, int& depth,
   if (parsed.blank || parsed.equate)
     return;
   if (parsed.kind == Word::Trap) {
-    if (pin != M68kPin::Macintosh)
-      add_note(notes, line, kUnknown);
+    if (pin == M68kPin::Macintosh)
+      return;
+    if (pin == M68kPin::AtariSt && linea_opcode(parsed.name))
+      return;
+    add_note(notes, line, kUnknown);
     return;
   }
   if (parsed.kind == Word::Dir) {

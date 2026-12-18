@@ -2,7 +2,7 @@ project(
   'code-it',
   'cpp',
   'c',
-  version: '10.0.0',
+  version: '11.0.0',
   license: 'Unlicense',
   meson_version: '>=0.56',
   default_options: [
@@ -1353,5 +1353,47 @@ test(
   xvfb,
   args: ['-a', m100_window.full_path()],
   depends: m100_window,
+  timeout: 60,
+)
+
+m110_linea = executable(
+  'code-it-m110-linea',
+  'tests/test_m110_linea.cpp',
+  'src/m68000.cpp',
+  include_directories: include_directories('src', 'tests'),
+)
+test('m110-linea', m110_linea)
+
+m110_window = executable(
+  'code-it-m110-window',
+  'tests/test_m110_window.cpp',
+  'src/main_window.cpp',
+  'src/about_dialog.cpp',
+  'src/settings.cpp',
+  'src/text_file.cpp',
+  'src/tokens.cpp',
+  'src/editor.cpp',
+  'src/find_files.cpp',
+  'src/language.cpp',
+  'src/highlight.cpp',
+  'src/source_highlight.cpp',
+  'src/atari_basic.cpp',
+  'src/basic.cpp',
+  'src/mos6502.cpp',
+  'src/action.cpp',
+  'src/m68000.cpp',
+  'src/c89.cpp',
+  'src/assemble.cpp',
+  'src/symbols.cpp',
+  'src/clips.cpp',
+  'src/project.cpp',
+  include_directories: inc,
+  dependencies: [gtkmm, glibmm, scintilla_dep],
+)
+test(
+  'm110-window',
+  xvfb,
+  args: ['-a', m110_window.full_path()],
+  depends: m110_window,
   timeout: 60,
 )
