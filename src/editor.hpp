@@ -4,6 +4,7 @@
 
 #include "language.hpp"
 #include "text_file.hpp"
+#include "theme.hpp"
 
 #include <gtkmm.h>
 
@@ -75,6 +76,11 @@ class Editor {
   void set_language(Language language);
   Language language() const;
   int style_at(int pos) const;
+  void apply_theme(const Theme& theme);
+  int style_fore(int style) const;
+  int style_back(int style) const;
+  int caret_fore() const;
+  int edge_colour() const;
 
  private:
   void setup();
@@ -104,6 +110,12 @@ class Editor {
   Language language_ = Language::Plain;
   int brace_at_ = -1;
   int brace_other_ = -1;
+  int chrome_line_fore_ = 0;
+  int chrome_line_back_ = 0xE0E0E0;
+  int chrome_brace_fore_ = 0;
+  int chrome_brace_back_ = 0xFFFFFF;
+  int chrome_bad_fore_ = 0;
+  int chrome_bad_back_ = 0xFFFFFF;
 };
 
 }  // namespace codeit
