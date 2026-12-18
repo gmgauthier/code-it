@@ -1593,6 +1593,8 @@ void MainWindow::on_check()
     CModel model = CModel::AtariSt;
     if (machine_ == Machine::Amiga)
       model = CModel::Amiga;
+    else if (machine_ == Machine::Macintosh)
+      model = CModel::Macintosh;
     else if (machine_ == Machine::Intel8086)
       model = CModel::Intel8086;
     const C89Report report = check_c89(text, model);

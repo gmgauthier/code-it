@@ -104,6 +104,17 @@ int main(int argc, char** argv)
   expect_clean(codeit::check_c89(hello).notes, "hello.c");
   expect_style(hello, codeit::Language::C89, "int", codeit::kStyleKeyword, "hello.c");
 
+  const auto flags = read_file(root / "sixteen-bit" / "mac-flags.c");
+  expect_language(root / "sixteen-bit" / "mac-flags.c", codeit::Language::C89, "C89");
+  expect_clean(codeit::check_c89(flags).notes, "mac-flags.c");
+  expect_clean(codeit::check_c89(flags, codeit::CModel::Amiga).notes, "mac-flags.c amiga");
+  expect_clean(codeit::check_c89(flags, codeit::CModel::Intel8086).notes, "mac-flags.c 8086");
+  const auto flagged = codeit::check_c89(flags, codeit::CModel::Macintosh);
+  CHECK(flagged.notes.size() == 1);
+  CHECK(flagged.notes[0].line == 6);
+  CHECK(flagged.notes[0].message == "That uses the high byte of a pointer.");
+  expect_style(flags, codeit::Language::C89, "char", codeit::kStyleKeyword, "mac-flags.c");
+
   const auto make = read_file(root / "traditional" / "Makefile");
   expect_language(root / "traditional" / "Makefile", codeit::Language::Make, "Make");
   expect_style(make, codeit::Language::Make, "hello", codeit::kStyleHeading, "Makefile");

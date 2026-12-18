@@ -239,6 +239,8 @@ int main(int argc, char** argv)
        codeit::kStyleKeyword},
       {"sixteen-bit/hello.s68", "68000", codeit::Language::M68000, true, "move.l",
        codeit::kStyleKeyword},
+      {"sixteen-bit/mac-flags.c", "C89", codeit::Language::C89, true, "char",
+       codeit::kStyleKeyword},
       {"sixteen-bit/demo.r", "RMaker", codeit::Language::RMaker, false, "Type",
        codeit::kStyleKeyword},
   };
@@ -255,6 +257,7 @@ int main(int argc, char** argv)
 
   int c_page = -1;
   int aba_page = -1;
+  int flags_page = -1;
   for (const auto& sample : samples) {
     open_sample(probe, examples / sample.file, sample);
     if (std::string(sample.file) == "sixteen-bit/demo.r") {
@@ -281,9 +284,12 @@ int main(int argc, char** argv)
       c_page = page;
     if (std::string(sample.file) == "eight-bit/greet.aba")
       aba_page = page;
+    if (std::string(sample.file) == "sixteen-bit/mac-flags.c")
+      flags_page = page;
   }
   CHECK(c_page > 0);
   CHECK(aba_page > c_page);
+  CHECK(flags_page > aba_page);
 
   probe.set_page(c_page);
   flush();
@@ -324,6 +330,10 @@ int main(int argc, char** argv)
   expect_text(probe.status(), "Done.", "mac-app.s68");
   CHECK(probe.note_rows() == 0);
 
+  probe.set_page(flags_page);
+  flush();
+  expect_notes(probe, "mac-flags.c", "1 note.", 6, 6, "That uses the high byte of a pointer.");
+
   probe.open_path((examples / "sixteen-bit" / "mac-traps.s68").string());
   flush();
   expect_notes(probe, "mac-traps.s68", "7 notes.", 3, 9, "Unknown mnemonic.");
@@ -356,6 +366,13 @@ int main(int argc, char** argv)
   probe.set_page(app_page);
   flush();
   expect_notes(probe, "mac-app.s68 amiga", "1 note.", 5, 5, "Unknown mnemonic.");
+
+  probe.set_page(flags_page);
+  flush();
+  probe.activate_check();
+  flush();
+  expect_text(probe.status(), "Done.", "mac-flags.c amiga");
+  CHECK(probe.note_rows() == 0);
 
   probe.choose_traditional();
   flush();

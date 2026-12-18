@@ -18,13 +18,16 @@ These files are UTF-8 with LF line endings. Opening one leaves the Mode menu whe
 | [sixteen-bit/mac-a5.s68](sixteen-bit/mac-a5.s68) | 16-bit, Macintosh | 68000 |
 | [sixteen-bit/mac-macro.s68](sixteen-bit/mac-macro.s68) | 16-bit | 68000 |
 | [sixteen-bit/mac-app.s68](sixteen-bit/mac-app.s68) | 16-bit, Macintosh | 68000 |
+| [sixteen-bit/mac-flags.c](sixteen-bit/mac-flags.c) | 16-bit, Macintosh | C89 |
 | [sixteen-bit/demo.r](sixteen-bit/demo.r) | 16-bit | RMaker |
 
-Tools → Check is clean on the C89, Atari BASIC, 6502, and Action! listings, and on `hello.s68`. Check is clean on `mac.s68` and `mac-app.s68` when the pin is Macintosh. Check is off for the Makefile and for `demo.r`.
+Tools → Check is clean on `hello.c`, the Atari BASIC, 6502, and Action! listings, and on `hello.s68`. Check is clean on `mac.s68` and `mac-app.s68` when the pin is Macintosh. `mac-flags.c` is clean on the Atari ST, the Amiga, and the 8086. Check is off for the Makefile and for `demo.r`.
 
 `greet.aba` asks for a name. `vblank.s65` waits for a scanline. `directives.m65` is MAC/65, with line numbers and `.BYTE`. `dow.act` names the day of the week. `hello.s68` prints through GEMDOS. `MOVEQ` holds the function number 9. `ADDQ` adds 6. In 16-bit, Tools → Assemble runs `vasmm68k_mot` on that file when the program is on `PATH`.
 
 `mac.s68` is a Macintosh listing: trap words `$A000`, `$AFFF`, and `$A9BD`, names such as `_GetNewWindow`, and `DS` storage used as `Name(A5)`. On the Atari ST and the Amiga those trap lines are `Unknown mnemonic.` `mac-traps.s68` is `Unknown mnemonic.` on every pin: `$9FFF`, `$B000`, a short or long hex word, a sized `$A000.W`, and a name with no leading underscore. `mac-a5.s68` is `That needs A5.` on the Macintosh pin, once per instruction, and clean on the Atari ST and the Amiga. `mac-macro.s68` keeps a `DS` name inside a macro, so the use is ordinary storage. The `MACRO` line is `Unchecked.`
+
+`mac-flags.c` is a C89 function that stores `0x80000000` into a pointer with `|`. On the Macintosh pin that line is `That uses the high byte of a pointer.` A 68000 Macintosh address is 24 bits, so that byte can hold a flag. The other pins leave the line alone.
 
 `mac-app.s68` is a short Macintosh program. On that pin, Assemble runs `vasmm68k_mot -Fbin -o name.binraw name.s68`, then `macstream -d name.binraw`, and writes stdout to `name.bin`. `name.binraw` is deleted. `macstream -d` uses type TEXT and creator MACA. Mini vMac imports the MacBinary file. Neither tool is in the package. Line 5, `_GetNewWindow`, is `Unknown mnemonic.` on the Atari ST and the Amiga.
 
