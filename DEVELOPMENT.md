@@ -342,6 +342,8 @@ ST system calls stay `TRAP`. Line-A is the graphics overlay. An A-line word stay
 |---|---|
 | **M0 — Line-A** | On the Atari ST pin, `$A000` through `$A00F` are legal. `$A010` stays `Unknown mnemonic.` |
 
+M0 accepts `$A000` through `$A00F` on the Atari ST pin only. `$A010`, a sized `$A000.W`, and a `_Name` trap stay `Unknown mnemonic.` on that pin. The Amiga and the 8086 keep every A-line word illegal. The Macintosh pin still accepts `$A000` through `$AFFF` and a `_Name` trap. A5 storage stays on the Macintosh pin. `examples/sixteen-bit/linea.s68` is the listing.
+
 ### 12.0 — File list roots
 
 The file list can show the inside of a file. It does not edit the bytes.

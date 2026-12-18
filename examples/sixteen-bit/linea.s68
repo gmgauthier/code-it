@@ -1,0 +1,4 @@
+; Atari ST Line-A. $A000 through $A00F.
+        $A000
+        $A00F
+        rts
