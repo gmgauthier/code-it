@@ -156,6 +156,11 @@ int main(int argc, char** argv)
   expect_clean(codeit::check_basic(cb35, codeit::BasicDialect::Cbm35), "hello.cb35");
   expect_style(cb35, codeit::Language::Cbm35, "ELSE", codeit::kStyleKeyword, "hello.cb35");
 
+  const auto cb7 = read_file(root / "eight-bit" / "hello.cb7");
+  expect_language(root / "eight-bit" / "hello.cb7", codeit::Language::Cbm7, "BASIC 7.0");
+  expect_clean(codeit::check_basic(cb7, codeit::BasicDialect::Cbm7), "hello.cb7");
+  expect_style(cb7, codeit::Language::Cbm7, "SPRITE", codeit::kStyleKeyword, "hello.cb7");
+
   const auto dow = read_file(root / "eight-bit" / "dow.act");
   expect_language(root / "eight-bit" / "dow.act", codeit::Language::Action, "Action!");
   expect_clean(codeit::check_action(dow), "dow.act");

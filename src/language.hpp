@@ -42,7 +42,8 @@ enum class Language {
   Cbm2,
   Applesoft,
   TurboBasic,
-  Cbm35
+  Cbm35,
+  Cbm7
 };
 
 const char* language_name(Language language);

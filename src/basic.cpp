@@ -53,6 +53,17 @@ const char* kCbm35Functions[] = {
 
 const char* kCbm35Glue[] = {"AND", "OR", "NOT", "TO", "STEP", "THEN", "WHILE", "UNTIL"};
 
+const char* kCbm7Statements[] = {
+    "BANK",    "BOOT",     "BLOAD",  "BSAVE", "COLLISION", "CONCAT", "DCLEAR",   "DCLOSE", "DOPEN",
+    "DVERIFY", "ENVELOPE", "FAST",   "FETCH", "FILTER",    "GO64",   "MOVSPR",   "PLAY",   "RECORD",
+    "RREG",    "RSPCOLOR", "RSPPOS", "SLEEP", "SLOW",      "SOUND",  "SPRCOLOR", "SPRDEF", "SPRITE",
+    "SPRSAV",  "STASH",    "SWAP",   "TEMPO", "WIDTH",     "WINDOW",
+};
+
+const char* kCbm7Functions[] = {"BUMP", "PEN", "POINTER", "POT", "RSPRITE"};
+
+const char* kCbm7Glue[] = {"XOR"};
+
 const char* kApsStatements[] = {
     "CALL",    "CLEAR",   "COLOR=", "CONT",   "DATA",   "DEF",  "DEL",   "DIM",     "DRAW",
     "END",     "FLASH",   "FOR",    "GET",    "GOSUB",  "GOTO", "GR",    "HCOLOR=", "HGR",
@@ -146,6 +157,24 @@ Table make_table(const char* const* statements, int statement_count, const char*
   return table;
 }
 
+Table cbm7_table()
+{
+  static std::vector<const char*> statements;
+  static std::vector<const char*> functions;
+  static std::vector<const char*> glue;
+  if (statements.empty()) {
+    statements.insert(statements.end(), std::begin(kCbm35Statements), std::end(kCbm35Statements));
+    statements.insert(statements.end(), std::begin(kCbm7Statements), std::end(kCbm7Statements));
+    functions.insert(functions.end(), std::begin(kCbm35Functions), std::end(kCbm35Functions));
+    functions.insert(functions.end(), std::begin(kCbm7Functions), std::end(kCbm7Functions));
+    glue.insert(glue.end(), std::begin(kCbm35Glue), std::end(kCbm35Glue));
+    glue.insert(glue.end(), std::begin(kCbm7Glue), std::end(kCbm7Glue));
+  }
+  return make_table(statements.data(), static_cast<int>(statements.size()), functions.data(),
+                    static_cast<int>(functions.size()), glue.data(), static_cast<int>(glue.size()),
+                    80, true, true, false);
+}
+
 Table table_for(BasicDialect dialect)
 {
   if (dialect == BasicDialect::Applesoft) {
@@ -154,6 +183,8 @@ Table table_for(BasicDialect dialect)
                       count_of(std::begin(kApsFunctions), std::end(kApsFunctions)), kApsGlue,
                       count_of(std::begin(kApsGlue), std::end(kApsGlue)), 239, true, false, true);
   }
+  if (dialect == BasicDialect::Cbm7)
+    return cbm7_table();
   if (dialect == BasicDialect::Cbm35) {
     return make_table(
         kCbm35Statements, count_of(std::begin(kCbm35Statements), std::end(kCbm35Statements)),
@@ -512,7 +543,8 @@ void add_note(std::vector<BasicNote>& notes, int line, const char* message)
 bool is_basic(Language language)
 {
   return language == Language::Cbm2 || language == Language::Applesoft ||
-         language == Language::TurboBasic || language == Language::Cbm35;
+         language == Language::TurboBasic || language == Language::Cbm35 ||
+         language == Language::Cbm7;
 }
 
 BasicDialect basic_dialect(Language language)
@@ -523,6 +555,8 @@ BasicDialect basic_dialect(Language language)
     return BasicDialect::Turbo;
   if (language == Language::Cbm35)
     return BasicDialect::Cbm35;
+  if (language == Language::Cbm7)
+    return BasicDialect::Cbm7;
   return BasicDialect::Cbm2;
 }
 

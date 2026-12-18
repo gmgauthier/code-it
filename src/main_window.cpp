@@ -320,6 +320,8 @@ void MainWindow::build_menu()
                          sigc::mem_fun(*this, &MainWindow::on_turbo), false);
   cbm35_item_ =
       add_item(*language_menu, "BASIC _3.5", sigc::mem_fun(*this, &MainWindow::on_cbm35), false);
+  cbm7_item_ =
+      add_item(*language_menu, "BASIC _7.0", sigc::mem_fun(*this, &MainWindow::on_cbm7), false);
   add_menu("_Language", *language_menu);
 
   auto* project = Gtk::manage(new Gtk::Menu());
@@ -1171,6 +1173,8 @@ void MainWindow::refresh_actions()
     turbo_item_->set_sensitive(have);
   if (cbm35_item_ != nullptr)
     cbm35_item_->set_sensitive(have);
+  if (cbm7_item_ != nullptr)
+    cbm7_item_->set_sensitive(have);
   const bool project_open = !project_root_.empty();
   if (close_project_item_ != nullptr)
     close_project_item_->set_sensitive(project_open);
@@ -1679,6 +1683,16 @@ void MainWindow::on_cbm35()
     return;
   buffer->language = Language::Cbm35;
   buffer->editor->set_language(Language::Cbm35);
+  refresh_actions();
+}
+
+void MainWindow::on_cbm7()
+{
+  Buffer* buffer = current();
+  if (buffer == nullptr)
+    return;
+  buffer->language = Language::Cbm7;
+  buffer->editor->set_language(Language::Cbm7);
   refresh_actions();
 }
 
