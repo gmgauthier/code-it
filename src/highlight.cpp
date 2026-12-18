@@ -522,6 +522,173 @@ std::vector<unsigned char> highlight_markdown(const std::string& text)
   return styles;
 }
 
+std::size_t skip_line_space(const std::string& text, std::size_t i, std::size_t end)
+{
+  while (i < end && is_space(static_cast<unsigned char>(text[i])))
+    ++i;
+  return i;
+}
+
+bool same_word(const std::string& text, std::size_t from, std::size_t to, const char* word)
+{
+  std::size_t n = 0;
+  while (word[n] != '\0')
+    ++n;
+  if (to < from || to - from != n)
+    return false;
+  for (std::size_t i = 0; i < n; ++i) {
+    unsigned char ch = static_cast<unsigned char>(text[from + i]);
+    if (ch >= 'a' && ch <= 'z')
+      ch = static_cast<unsigned char>(ch - 'a' + 'A');
+    if (ch != static_cast<unsigned char>(word[i]))
+      return false;
+  }
+  return true;
+}
+
+std::size_t read_ident(const std::string& text, std::size_t i, std::size_t end)
+{
+  while (i < end && is_ident(static_cast<unsigned char>(text[i])))
+    ++i;
+  return i;
+}
+
+void paint_rmaker_numbers(const std::string& text, std::size_t i, std::size_t end,
+                          std::vector<unsigned char>& styles)
+{
+  while (i < end) {
+    const unsigned char ch = static_cast<unsigned char>(text[i]);
+    if (ch == '$' && i + 1 < end && is_hex(static_cast<unsigned char>(text[i + 1]))) {
+      const std::size_t begin = i++;
+      while (i < end && is_hex(static_cast<unsigned char>(text[i])))
+        ++i;
+      paint(styles, begin, i, kStyleNumber);
+      continue;
+    }
+    if ((ch == '-' || ch == '+') && i + 1 < end &&
+        is_digit(static_cast<unsigned char>(text[i + 1]))) {
+      const std::size_t begin = i++;
+      while (i < end && is_digit(static_cast<unsigned char>(text[i])))
+        ++i;
+      paint(styles, begin, i, kStyleNumber);
+      continue;
+    }
+    if (is_digit(ch)) {
+      const std::size_t begin = i++;
+      while (i < end && is_digit(static_cast<unsigned char>(text[i])))
+        ++i;
+      paint(styles, begin, i, kStyleNumber);
+      continue;
+    }
+    ++i;
+  }
+}
+
+void paint_rmaker_hex(const std::string& text, std::size_t i, std::size_t end,
+                      std::vector<unsigned char>& styles)
+{
+  while (i < end) {
+    if (is_hex(static_cast<unsigned char>(text[i]))) {
+      const std::size_t begin = i++;
+      while (i < end && is_hex(static_cast<unsigned char>(text[i])))
+        ++i;
+      paint(styles, begin, i, kStyleNumber);
+      continue;
+    }
+    ++i;
+  }
+}
+
+bool rmaker_data_letter(unsigned char ch)
+{
+  if (ch >= 'a' && ch <= 'z')
+    ch = static_cast<unsigned char>(ch - 'a' + 'A');
+  return ch == 'B' || ch == 'W' || ch == 'L' || ch == 'H' || ch == 'P' || ch == 'S' || ch == 'I' ||
+         ch == 'C';
+}
+
+void paint_rmaker_line(const std::string& text, std::size_t line, std::size_t end,
+                       std::vector<unsigned char>& styles, bool& seen_file)
+{
+  std::size_t i = skip_line_space(text, line, end);
+  if (i >= end)
+    return;
+  if (text[i] == '*') {
+    paint(styles, i, end, kStyleComment);
+    return;
+  }
+  const std::size_t word = read_ident(text, i, end);
+  if (same_word(text, i, word, "TYPE")) {
+    paint(styles, i, word, kStyleKeyword);
+    i = skip_line_space(text, word, end);
+    const std::size_t type_begin = i;
+    while (i < end && (is_ident(static_cast<unsigned char>(text[i])) || text[i] == '#'))
+      ++i;
+    if (i > type_begin)
+      paint(styles, type_begin, i, kStyleKeyword);
+    i = skip_line_space(text, i, end);
+    if (i < end && text[i] == '=') {
+      i = skip_line_space(text, i + 1, end);
+      const std::size_t form = read_ident(text, i, end);
+      if (same_word(text, i, form, "GNRL"))
+        paint(styles, i, form, kStyleKeyword);
+    }
+    return;
+  }
+  if (text[i] == '.' && i + 1 < end &&
+      rmaker_data_letter(static_cast<unsigned char>(text[i + 1]))) {
+    const std::size_t after = i + 2;
+    const bool one = after >= end || !is_ident(static_cast<unsigned char>(text[after]));
+    if (one) {
+      paint(styles, i, after, kStylePreprocessor);
+      unsigned char kind = static_cast<unsigned char>(text[i + 1]);
+      if (kind >= 'a' && kind <= 'z')
+        kind = static_cast<unsigned char>(kind - 'a' + 'A');
+      i = skip_line_space(text, after, end);
+      if (kind == 'H')
+        paint_rmaker_hex(text, i, end, styles);
+      else if (kind == 'P' || kind == 'S')
+        paint(styles, i, end, kStyleString);
+      else
+        paint_rmaker_numbers(text, i, end, styles);
+      return;
+    }
+  }
+  if (text[i] == ',') {
+    paint_rmaker_numbers(text, i, end, styles);
+    return;
+  }
+  if (!seen_file) {
+    std::size_t last = end;
+    while (last > i && is_space(static_cast<unsigned char>(text[last - 1])))
+      --last;
+    paint(styles, i, last, kStyleHeading);
+    seen_file = true;
+    return;
+  }
+  paint_rmaker_numbers(text, i, end, styles);
+}
+
+std::vector<unsigned char> highlight_rmaker(const std::string& text)
+{
+  std::vector<unsigned char> styles(text.size(), kStyleDefault);
+  bool seen_file = false;
+  std::size_t start = 0;
+  while (start < text.size()) {
+    std::size_t stop = text.find('\n', start);
+    if (stop == std::string::npos)
+      stop = text.size();
+    std::size_t end = stop;
+    if (end > start && text[end - 1] == '\r')
+      --end;
+    paint_rmaker_line(text, start, end, styles, seen_file);
+    if (stop == text.size())
+      break;
+    start = stop + 1;
+  }
+  return styles;
+}
+
 }  // namespace
 
 bool try_highlight_source(Language language, const std::string& text,
@@ -545,6 +712,8 @@ std::vector<unsigned char> highlight(Language language, const std::string& text)
     return highlight_action(text);
   if (language == Language::M68000)
     return highlight_m68000(text);
+  if (language == Language::RMaker)
+    return highlight_rmaker(text);
   std::vector<unsigned char> styles;
   if (try_highlight_source(language, text, styles))
     return styles;

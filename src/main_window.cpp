@@ -272,10 +272,12 @@ void MainWindow::build_menu()
       sigc::mem_fun(*this, &MainWindow::on_mode_sixteen_bit));
   st_item_ = Gtk::manage(new Gtk::RadioMenuItem(machine_group_, "Atari _ST", true));
   amiga_item_ = Gtk::manage(new Gtk::RadioMenuItem(machine_group_, "_Amiga", true));
+  mac_item_ = Gtk::manage(new Gtk::RadioMenuItem(machine_group_, "_Macintosh", true));
   pc_item_ = Gtk::manage(new Gtk::RadioMenuItem(machine_group_, "80_86", true));
   st_item_->set_active(true);
   st_item_->signal_toggled().connect(sigc::mem_fun(*this, &MainWindow::on_machine_st));
   amiga_item_->signal_toggled().connect(sigc::mem_fun(*this, &MainWindow::on_machine_amiga));
+  mac_item_->signal_toggled().connect(sigc::mem_fun(*this, &MainWindow::on_machine_mac));
   pc_item_->signal_toggled().connect(sigc::mem_fun(*this, &MainWindow::on_machine_8086));
   mode->append(*traditional_item_);
   mode->append(*eight_bit_item_);
@@ -283,6 +285,7 @@ void MainWindow::build_menu()
   mode->append(*Gtk::manage(new Gtk::SeparatorMenuItem()));
   mode->append(*st_item_);
   mode->append(*amiga_item_);
+  mode->append(*mac_item_);
   mode->append(*pc_item_);
   add_menu("_Mode", *mode);
 
@@ -295,6 +298,8 @@ void MainWindow::build_menu()
       add_item(*language_menu, "_Action!", sigc::mem_fun(*this, &MainWindow::on_action), false);
   m68000_item_ =
       add_item(*language_menu, "680_00", sigc::mem_fun(*this, &MainWindow::on_m68000), false);
+  rmaker_item_ =
+      add_item(*language_menu, "_RMaker", sigc::mem_fun(*this, &MainWindow::on_rmaker), false);
   add_menu("_Language", *language_menu);
 
   auto* project = Gtk::manage(new Gtk::Menu());
@@ -609,6 +614,15 @@ void MainWindow::on_machine_amiga()
     show_mode();
 }
 
+void MainWindow::on_machine_mac()
+{
+  if (mac_item_ == nullptr || !mac_item_->get_active())
+    return;
+  machine_ = Machine::Macintosh;
+  if (mode_ == EditorMode::SixteenBit)
+    show_mode();
+}
+
 void MainWindow::on_machine_8086()
 {
   if (pc_item_ == nullptr || !pc_item_->get_active())
@@ -625,12 +639,16 @@ void MainWindow::show_mode()
     st_item_->set_sensitive(sixteen);
   if (amiga_item_ != nullptr)
     amiga_item_->set_sensitive(sixteen);
+  if (mac_item_ != nullptr)
+    mac_item_->set_sensitive(sixteen);
   if (pc_item_ != nullptr)
     pc_item_->set_sensitive(sixteen);
   if (mode_ == EditorMode::EightBit)
     mode_label_.set_text("8-bit · Atari");
   else if (sixteen && machine_ == Machine::Amiga)
     mode_label_.set_text("16-bit · Amiga");
+  else if (sixteen && machine_ == Machine::Macintosh)
+    mode_label_.set_text("16-bit · Macintosh");
   else if (sixteen && machine_ == Machine::Intel8086)
     mode_label_.set_text("16-bit · 8086");
   else if (sixteen)
@@ -1061,7 +1079,7 @@ void MainWindow::refresh_actions()
   if (check_item_ != nullptr)
     check_item_->set_sensitive(can_check);
   const bool can_assemble = have && mode_ == EditorMode::SixteenBit &&
-                            machine_ != Machine::Intel8086 &&
+                            machine_ != Machine::Intel8086 && machine_ != Machine::Macintosh &&
                             buffer->language == Language::M68000 && !buffer->path.empty();
   if (assemble_item_ != nullptr)
     assemble_item_->set_sensitive(can_assemble);
@@ -1073,6 +1091,8 @@ void MainWindow::refresh_actions()
     action_item_->set_sensitive(have);
   if (m68000_item_ != nullptr)
     m68000_item_->set_sensitive(have);
+  if (rmaker_item_ != nullptr)
+    rmaker_item_->set_sensitive(have);
   const bool project_open = !project_root_.empty();
   if (close_project_item_ != nullptr)
     close_project_item_->set_sensitive(project_open);
@@ -1534,6 +1554,16 @@ void MainWindow::on_m68000()
   refresh_actions();
 }
 
+void MainWindow::on_rmaker()
+{
+  Buffer* buffer = current();
+  if (buffer == nullptr)
+    return;
+  buffer->language = Language::RMaker;
+  buffer->editor->set_language(Language::RMaker);
+  refresh_actions();
+}
+
 void MainWindow::on_check()
 {
   Buffer* buffer = current();
@@ -1555,7 +1585,9 @@ void MainWindow::on_check()
     for (const auto& note : check_action(text))
       found.push_back(Found{note.line, note.message});
   } else if (buffer->language == Language::M68000) {
-    for (const auto& note : check_m68000(text))
+    const M68kPin pin = machine_ == Machine::Macintosh ? M68kPin::Macintosh : M68kPin::Plain;
+    const std::vector<M68kNote> notes = check_m68000(text, pin);
+    for (const auto& note : notes)
       found.push_back(Found{note.line, note.message});
   } else if (buffer->language == Language::C89) {
     CModel model = CModel::AtariSt;
@@ -1599,7 +1631,8 @@ void MainWindow::on_assemble()
 {
   Buffer* buffer = current();
   if (buffer == nullptr || buffer->path.empty() || buffer->language != Language::M68000 ||
-      mode_ != EditorMode::SixteenBit || machine_ == Machine::Intel8086)
+      mode_ != EditorMode::SixteenBit || machine_ == Machine::Intel8086 ||
+      machine_ == Machine::Macintosh)
     return;
   AssembleCommand command;
   const AssembleFormat format =

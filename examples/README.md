@@ -13,7 +13,16 @@ These files are UTF-8 with LF line endings. Opening one leaves the Mode menu whe
 | [eight-bit/directives.m65](eight-bit/directives.m65) | 8-bit | 6502 |
 | [eight-bit/dow.act](eight-bit/dow.act) | 8-bit | Action! |
 | [sixteen-bit/hello.s68](sixteen-bit/hello.s68) | 16-bit | 68000 |
+| [sixteen-bit/mac.s68](sixteen-bit/mac.s68) | 16-bit, Macintosh | 68000 |
+| [sixteen-bit/mac-traps.s68](sixteen-bit/mac-traps.s68) | 16-bit | 68000 |
+| [sixteen-bit/mac-a5.s68](sixteen-bit/mac-a5.s68) | 16-bit, Macintosh | 68000 |
+| [sixteen-bit/mac-macro.s68](sixteen-bit/mac-macro.s68) | 16-bit | 68000 |
+| [sixteen-bit/demo.r](sixteen-bit/demo.r) | 16-bit | RMaker |
 
-Tools → Check is clean on the C89, Atari BASIC, 6502, Action!, and 68000 listings. Check is off for the Makefile.
+Tools → Check is clean on the C89, Atari BASIC, 6502, and Action! listings, and on `hello.s68`. Check is clean on `mac.s68` when the pin is Macintosh. Check is off for the Makefile and for `demo.r`.
 
 `greet.aba` asks for a name. `vblank.s65` waits for a scanline. `directives.m65` is MAC/65, with line numbers and `.BYTE`. `dow.act` names the day of the week. `hello.s68` prints through GEMDOS. `MOVEQ` holds the function number 9. `ADDQ` adds 6. In 16-bit, Tools → Assemble runs `vasmm68k_mot` on that file when the program is on `PATH`.
+
+`mac.s68` is a Macintosh listing: trap words `$A000`, `$AFFF`, and `$A9BD`, names such as `_GetNewWindow`, and `DS` storage used as `Name(A5)`. On the Atari ST and the Amiga those trap lines are `Unknown mnemonic.` `mac-traps.s68` is `Unknown mnemonic.` on every pin: `$9FFF`, `$B000`, a short or long hex word, a sized `$A000.W`, and a name with no leading underscore. `mac-a5.s68` is `That needs A5.` on the Macintosh pin, once per instruction, and clean on the Atari ST and the Amiga. `mac-macro.s68` keeps a `DS` name inside a macro, so the use is ordinary storage. The `MACRO` line is `Unchecked.`
+
+`demo.r` is an RMaker script. A star comment, the resource file name, `Type`, a type name such as `MENU` or `STR#`, `GNRL`, and the data directives `.B`, `.W`, `.L`, `.H`, `.P`, `.S`, `.I`, and `.C` are highlighted. `.P` and `.S` paint the rest of their line as a string. Resource text such as `About Demo` stays plain. `.R` is not RMaker.

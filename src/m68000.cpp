@@ -43,6 +43,7 @@ const char* kRange = "That immediate is out of range.";
 const char* k010 = "That needs the 68010.";
 const char* k020 = "That needs the 68020.";
 const char* kUnchecked = "Unchecked.";
+const char* kA5 = "That needs A5.";
 
 enum class Form {
   None,
@@ -101,7 +102,7 @@ enum class Kind {
   MemIndPc
 };
 
-enum class Word { None, Op, Dir, Cpu010, Cpu020 };
+enum class Word { None, Op, Dir, Cpu010, Cpu020, Trap };
 
 struct Op {
   const char* name;
@@ -413,6 +414,8 @@ std::string read_word(const std::string& text, std::size_t& i)
   return text.substr(begin, i - begin);
 }
 
+bool is_trap_word(const std::string& word, char size);
+
 Word classify_word(const std::string& raw, std::string& name, char& size)
 {
   std::string word = upper_copy(raw);
@@ -435,6 +438,8 @@ Word classify_word(const std::string& raw, std::string& name, char& size)
     return Word::Dir;
   if (local)
     return Word::None;
+  if (is_trap_word(word, size))
+    return Word::Trap;
   if (is_010(word))
     return Word::Cpu010;
   if (is_020(word))
@@ -502,6 +507,32 @@ int hex_val(unsigned char c)
   if (c >= 'A' && c <= 'F')
     return c - 'A' + 10;
   return -1;
+}
+
+bool is_trap_word(const std::string& word, char size)
+{
+  if (size != 0 || word.size() < 2)
+    return false;
+  if (word[0] == '$') {
+    if (word.size() != 5)
+      return false;
+    int value = 0;
+    for (std::size_t i = 1; i < word.size(); ++i) {
+      const int digit = hex_val(static_cast<unsigned char>(word[i]));
+      if (digit < 0)
+        return false;
+      value = value * 16 + digit;
+    }
+    return value >= 0xA000 && value <= 0xAFFF;
+  }
+  if (word[0] != '_' || !is_letter(static_cast<unsigned char>(word[1])))
+    return false;
+  for (std::size_t i = 2; i < word.size(); ++i) {
+    const unsigned char c = static_cast<unsigned char>(word[i]);
+    if (!is_letter(c) && !is_digit(c))
+      return false;
+  }
+  return true;
 }
 
 bool parse_digits(const std::string& text, int base, long long& value)
@@ -1331,8 +1362,109 @@ Parsed parse_line(const std::string& input)
   return parsed;
 }
 
+bool is_a5_name(const std::vector<std::string>& names, const std::string& word)
+{
+  for (const std::string& name : names) {
+    if (name == word)
+      return true;
+  }
+  return false;
+}
+
+bool a5_form(const std::string& text, std::size_t i)
+{
+  skip_space(text, i);
+  if (i >= text.size() || text[i] != '(')
+    return false;
+  ++i;
+  skip_space(text, i);
+  if (i + 1 >= text.size() || text[i] != 'A' || text[i + 1] != '5')
+    return false;
+  const std::size_t after = i + 2;
+  return after >= text.size() || !is_word(static_cast<unsigned char>(text[after]));
+}
+
+void note_a5(const std::string& operand, const std::vector<std::string>& names, int line,
+             std::vector<M68kNote>& notes)
+{
+  if (names.empty() || operand.empty())
+    return;
+  const std::string text = upper_copy(operand);
+  bool bad = false;
+  std::size_t i = 0;
+  while (i < text.size()) {
+    const char ch = text[i];
+    if (ch == '"' || ch == '\'') {
+      ++i;
+      while (i < text.size()) {
+        if (text[i] == ch) {
+          if (i + 1 < text.size() && text[i + 1] == ch)
+            i += 2;
+          else {
+            ++i;
+            break;
+          }
+        } else {
+          ++i;
+        }
+      }
+      continue;
+    }
+    if (ch == '.' || is_word(static_cast<unsigned char>(ch))) {
+      const std::size_t start = i;
+      const std::string word = read_word(text, i);
+      if (word.empty()) {
+        ++i;
+        continue;
+      }
+      if (is_a5_name(names, word) && !a5_form(text, i))
+        bad = true;
+      if (i == start)
+        ++i;
+      continue;
+    }
+    ++i;
+  }
+  if (bad)
+    add_note(notes, line, kA5);
+}
+
+std::vector<std::string> a5_names(const std::string& text)
+{
+  std::vector<std::string> names;
+  int depth = 0;
+  std::size_t start = 0;
+  while (start <= text.size()) {
+    std::size_t stop = text.find('\n', start);
+    if (stop == std::string::npos)
+      stop = text.size();
+    std::string line = text.substr(start, stop - start);
+    if (!line.empty() && line.back() == '\r')
+      line.pop_back();
+    const bool trailing = stop == text.size() && line.empty() && start != 0;
+    if (!trailing) {
+      const Parsed parsed = parse_line(line);
+      if (depth > 0) {
+        if (parsed.name == "MACRO")
+          ++depth;
+        else if (parsed.name == "ENDM" && depth > 0)
+          --depth;
+      } else if (parsed.name == "MACRO") {
+        ++depth;
+      } else if (parsed.kind == Word::Dir && parsed.name == "DS" && !parsed.label.empty()) {
+        names.push_back(parsed.label);
+      }
+    }
+    if (stop == text.size())
+      break;
+    start = stop + 1;
+  }
+  return names;
+}
+
 void check_line(const std::string& text, int& cpu, int& depth, std::vector<std::string>& macros,
-                int line, std::vector<M68kNote>& notes)
+                const std::vector<std::string>& a5, M68kPin pin, int line,
+                std::vector<M68kNote>& notes)
 {
   const Parsed parsed = parse_line(text);
   if (depth > 0) {
@@ -1344,6 +1476,11 @@ void check_line(const std::string& text, int& cpu, int& depth, std::vector<std::
   }
   if (parsed.blank || parsed.equate)
     return;
+  if (parsed.kind == Word::Trap) {
+    if (pin != M68kPin::Macintosh)
+      add_note(notes, line, kUnknown);
+    return;
+  }
   if (parsed.kind == Word::Dir) {
     if (parsed.name == "OPT")
       apply_opt(parsed.operand, cpu);
@@ -1367,11 +1504,15 @@ void check_line(const std::string& text, int& cpu, int& depth, std::vector<std::
   if (parsed.kind == Word::Cpu010) {
     if (cpu < 1)
       add_note(notes, line, k010);
+    if (pin == M68kPin::Macintosh)
+      note_a5(parsed.operand, a5, line, notes);
     return;
   }
   if (parsed.kind == Word::Cpu020) {
     if (cpu < 2)
       add_note(notes, line, k020);
+    if (pin == M68kPin::Macintosh)
+      note_a5(parsed.operand, a5, line, notes);
     return;
   }
   if (parsed.kind != Word::Op) {
@@ -1386,6 +1527,8 @@ void check_line(const std::string& text, int& cpu, int& depth, std::vector<std::
     add_note(notes, line, kUnknown);
     return;
   }
+  if (pin == M68kPin::Macintosh)
+    note_a5(parsed.operand, a5, line, notes);
   if (!size_ok(*op, parsed.size, cpu, line, notes))
     return;
   check_form(*op, parsed.size, parsed.operand, cpu, line, notes);
@@ -1478,10 +1621,12 @@ void paint_line(const std::string& text, std::size_t begin, std::size_t end,
 
 }  // namespace
 
-std::vector<M68kNote> check_m68000(const std::string& text)
+std::vector<M68kNote> check_m68000(const std::string& text, M68kPin pin)
 {
   std::vector<M68kNote> notes;
   std::vector<std::string> macros;
+  const std::vector<std::string> a5 =
+      pin == M68kPin::Macintosh ? a5_names(text) : std::vector<std::string>();
   int cpu = 0;
   int depth = 0;
   std::size_t start = 0;
@@ -1495,7 +1640,7 @@ std::vector<M68kNote> check_m68000(const std::string& text)
       line.pop_back();
     const bool trailing = stop == text.size() && line.empty() && start != 0;
     if (!trailing)
-      check_line(line, cpu, depth, macros, editor_line, notes);
+      check_line(line, cpu, depth, macros, a5, pin, editor_line, notes);
     if (stop == text.size())
       break;
     start = stop + 1;

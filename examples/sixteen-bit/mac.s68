@@ -1,0 +1,22 @@
+; Macintosh 128/512. Check is clean on that pin.
+; A word from $A000 through $AFFF is a trap, and so is a name such as _GetNewWindow.
+; A DS name is A5 storage. The use is Name(A5), with an optional space before the parenthesis.
+        $A000
+        $AFFF
+        $A9BD
+        $a9bd
+        _GetNewWindow
+        _getnewwindow
+        _GetNewWindow #1
+place   _GetNewWindow
+        move.l  ThePort(A5),a0
+        move.l  ThePort (A5),a0
+        move.l  ThePort(A5,d0.w),d0
+        lea     ThePort(A5),a0
+        move.w  Rows(A5),d0
+        move.b  Flag(A5),d1
+        move.l  Wide(A5),d2
+Rows    ds.w    1
+Flag    ds.b    1
+ThePort ds.l    1
+Wide:   ds.l    1

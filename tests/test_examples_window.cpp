@@ -63,6 +63,26 @@ class UiProbe {
   {
     return window_.check_item_->get_sensitive();
   }
+  bool assemble_sensitive() const
+  {
+    return window_.assemble_item_->get_sensitive();
+  }
+  void choose_traditional()
+  {
+    window_.traditional_item_->set_active(true);
+  }
+  void choose_sixteen_bit()
+  {
+    window_.sixteen_bit_item_->set_active(true);
+  }
+  void choose_amiga()
+  {
+    window_.amiga_item_->set_active(true);
+  }
+  void choose_macintosh()
+  {
+    window_.mac_item_->set_active(true);
+  }
   void activate_check()
   {
     window_.check_item_->activate();
@@ -105,6 +125,32 @@ void expect_text(const std::string& got, const std::string& want, const char* wh
   if (got != want)
     std::cerr << what << " got [" << got << "] want [" << want << "]\n";
   CHECK(got == want);
+}
+
+bool has_note(const codeit::UiProbe& probe, int line, const char* message)
+{
+  for (int row = 0; row < probe.note_rows(); ++row) {
+    if (probe.note_line(row) == line && probe.note_text(row) == message)
+      return true;
+  }
+  return false;
+}
+
+void expect_notes(codeit::UiProbe& probe, const char* what, const char* status, int first, int last,
+                  const char* message)
+{
+  probe.activate_check();
+  flush();
+  expect_text(probe.status(), status, what);
+  const int count = last - first + 1;
+  if (probe.note_rows() != count)
+    std::cerr << what << " rows " << probe.note_rows() << " want " << count << "\n";
+  CHECK(probe.note_rows() == count);
+  for (int line = first; line <= last; ++line) {
+    if (!has_note(probe, line, message))
+      std::cerr << what << " missing line " << line << " [" << message << "]\n";
+    CHECK(has_note(probe, line, message));
+  }
 }
 
 void expect_styled(codeit::UiProbe& probe, const std::string& token, int want, const char* what)
@@ -193,6 +239,8 @@ int main(int argc, char** argv)
        codeit::kStyleKeyword},
       {"sixteen-bit/hello.s68", "68000", codeit::Language::M68000, true, "move.l",
        codeit::kStyleKeyword},
+      {"sixteen-bit/demo.r", "RMaker", codeit::Language::RMaker, false, "Type",
+       codeit::kStyleKeyword},
   };
 
   Gtk::Main kit(argc, argv);
@@ -209,6 +257,25 @@ int main(int argc, char** argv)
   int aba_page = -1;
   for (const auto& sample : samples) {
     open_sample(probe, examples / sample.file, sample);
+    if (std::string(sample.file) == "sixteen-bit/demo.r") {
+      expect_styled(probe, "* Macintosh", codeit::kStyleComment, "demo comment");
+      expect_styled(probe, "indented star", codeit::kStyleComment, "demo indented");
+      expect_styled(probe, "Demo.rsrc", codeit::kStyleHeading, "demo file");
+      expect_styled(probe, "MENU", codeit::kStyleKeyword, "demo menu");
+      expect_styled(probe, "STR#", codeit::kStyleKeyword, "demo str");
+      expect_styled(probe, "GNRL", codeit::kStyleKeyword, "demo gnrl");
+      expect_styled(probe, ".H", codeit::kStylePreprocessor, "demo hex");
+      expect_styled(probe, ".P", codeit::kStylePreprocessor, "demo pascal");
+      expect_styled(probe, ".S", codeit::kStylePreprocessor, "demo c dir");
+      expect_styled(probe, "Code-It", codeit::kStyleString, "demo pascal text");
+      expect_styled(probe, "C string", codeit::kStyleString, "demo c text");
+      expect_styled(probe, "5880", codeit::kStyleNumber, "demo hex number");
+      expect_styled(probe, "$80", codeit::kStyleNumber, "demo dollar");
+      expect_styled(probe, "-1", codeit::kStyleNumber, "demo negative");
+      expect_styled(probe, "About", codeit::kStyleDefault, "demo data");
+      expect_styled(probe, "Hello", codeit::kStyleDefault, "demo hello");
+      CHECK(!probe.check_sensitive());
+    }
     const int page = probe.pages() - 1;
     if (std::string(sample.file) == "traditional/hello.c")
       c_page = page;
@@ -229,6 +296,55 @@ int main(int argc, char** argv)
   expect_text(probe.language_label(), "Atari BASIC", "back to aba");
   CHECK(probe.check_sensitive());
   expect_text(probe.mode_label(), "Traditional", "mode after aba");
+
+  probe.choose_sixteen_bit();
+  probe.choose_macintosh();
+  flush();
+  expect_text(probe.mode_label(), "16-bit · Macintosh", "mac pin");
+
+  probe.open_path((examples / "sixteen-bit" / "mac.s68").string());
+  flush();
+  expect_text(probe.language_label(), "68000", "mac.s68");
+  CHECK(probe.check_sensitive());
+  CHECK(!probe.assemble_sensitive());
+  const int mac_page = probe.pages() - 1;
+  probe.activate_check();
+  flush();
+  expect_text(probe.status(), "Done.", "mac.s68");
+  CHECK(probe.note_rows() == 0);
+
+  probe.open_path((examples / "sixteen-bit" / "mac-traps.s68").string());
+  flush();
+  expect_notes(probe, "mac-traps.s68", "7 notes.", 3, 9, "Unknown mnemonic.");
+
+  probe.open_path((examples / "sixteen-bit" / "mac-a5.s68").string());
+  flush();
+  const int a5_page = probe.pages() - 1;
+  expect_notes(probe, "mac-a5.s68", "7 notes.", 3, 9, "That needs A5.");
+
+  probe.open_path((examples / "sixteen-bit" / "mac-macro.s68").string());
+  flush();
+  expect_notes(probe, "mac-macro.s68", "1 note.", 2, 2, "Unchecked.");
+
+  probe.set_page(mac_page);
+  flush();
+  probe.choose_amiga();
+  flush();
+  expect_text(probe.mode_label(), "16-bit · Amiga", "amiga pin");
+  CHECK(probe.assemble_sensitive());
+  expect_notes(probe, "mac.s68 amiga", "8 notes.", 4, 11, "Unknown mnemonic.");
+  CHECK(!has_note(probe, 12, "That needs A5."));
+
+  probe.set_page(a5_page);
+  flush();
+  probe.activate_check();
+  flush();
+  expect_text(probe.status(), "Done.", "mac-a5.s68 amiga");
+  CHECK(probe.note_rows() == 0);
+
+  probe.choose_traditional();
+  flush();
+  expect_text(probe.mode_label(), "Traditional", "mode after mac");
 
   flush();
   const int result = suite_test::done("examples-window");

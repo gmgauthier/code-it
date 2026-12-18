@@ -37,6 +37,32 @@ void expect_clean(const std::vector<Note>& notes, const char* what)
   CHECK(notes.empty());
 }
 
+bool note_at(const std::vector<codeit::M68kNote>& notes, int line, const char* message)
+{
+  for (const auto& note : notes) {
+    if (note.line == line && note.message == message)
+      return true;
+  }
+  return false;
+}
+
+void expect_lines(const std::vector<codeit::M68kNote>& notes, int first, int last,
+                  const char* message, const char* what)
+{
+  const int count = last - first + 1;
+  if (static_cast<int>(notes.size()) != count) {
+    std::cerr << what << " notes " << notes.size() << " want " << count << "\n";
+    for (const auto& note : notes)
+      std::cerr << "  line " << note.line << " [" << note.message << "]\n";
+  }
+  CHECK(static_cast<int>(notes.size()) == count);
+  for (int line = first; line <= last; ++line) {
+    if (!note_at(notes, line, message))
+      std::cerr << what << " missing line " << line << " [" << message << "]\n";
+    CHECK(note_at(notes, line, message));
+  }
+}
+
 void expect_language(const std::filesystem::path& path, codeit::Language language, const char* name)
 {
   CHECK(codeit::language_from_path(path.string()) == language);
@@ -107,6 +133,58 @@ int main(int argc, char** argv)
   expect_language(root / "sixteen-bit" / "hello.s68", codeit::Language::M68000, "68000");
   expect_clean(codeit::check_m68000(tos), "hello.s68");
   expect_style(tos, codeit::Language::M68000, "move.l", codeit::kStyleKeyword, "hello.s68");
+
+  const auto mac = read_file(root / "sixteen-bit" / "mac.s68");
+  expect_language(root / "sixteen-bit" / "mac.s68", codeit::Language::M68000, "68000");
+  expect_clean(codeit::check_m68000(mac, codeit::M68kPin::Macintosh), "mac.s68");
+  expect_lines(codeit::check_m68000(mac), 4, 11, "Unknown mnemonic.", "mac.s68 plain");
+  expect_style(mac, codeit::Language::M68000, "move.l", codeit::kStyleKeyword, "mac.s68");
+
+  const auto traps = read_file(root / "sixteen-bit" / "mac-traps.s68");
+  expect_language(root / "sixteen-bit" / "mac-traps.s68", codeit::Language::M68000, "68000");
+  expect_lines(codeit::check_m68000(traps, codeit::M68kPin::Macintosh), 3, 9, "Unknown mnemonic.",
+               "mac-traps.s68");
+  expect_lines(codeit::check_m68000(traps), 3, 9, "Unknown mnemonic.", "mac-traps.s68 plain");
+
+  const auto a5 = read_file(root / "sixteen-bit" / "mac-a5.s68");
+  expect_language(root / "sixteen-bit" / "mac-a5.s68", codeit::Language::M68000, "68000");
+  expect_lines(codeit::check_m68000(a5, codeit::M68kPin::Macintosh), 3, 9, "That needs A5.",
+               "mac-a5.s68");
+  expect_clean(codeit::check_m68000(a5), "mac-a5.s68 plain");
+
+  const auto macro = read_file(root / "sixteen-bit" / "mac-macro.s68");
+  expect_language(root / "sixteen-bit" / "mac-macro.s68", codeit::Language::M68000, "68000");
+  expect_lines(codeit::check_m68000(macro, codeit::M68kPin::Macintosh), 2, 2, "Unchecked.",
+               "mac-macro.s68");
+  expect_lines(codeit::check_m68000(macro), 2, 2, "Unchecked.", "mac-macro.s68 plain");
+
+  const auto rmaker = read_file(root / "sixteen-bit" / "demo.r");
+  expect_language(root / "sixteen-bit" / "demo.r", codeit::Language::RMaker, "RMaker");
+  CHECK(codeit::language_from_path("Demo.R") == codeit::Language::Plain);
+  expect_style(rmaker, codeit::Language::RMaker, "* Macintosh", codeit::kStyleComment, "demo.r");
+  expect_style(rmaker, codeit::Language::RMaker, "indented star", codeit::kStyleComment, "demo.r");
+  expect_style(rmaker, codeit::Language::RMaker, "Demo.rsrc", codeit::kStyleHeading, "demo.r");
+  expect_style(rmaker, codeit::Language::RMaker, "Type", codeit::kStyleKeyword, "demo.r");
+  expect_style(rmaker, codeit::Language::RMaker, "MENU", codeit::kStyleKeyword, "demo.r");
+  expect_style(rmaker, codeit::Language::RMaker, "STR#", codeit::kStyleKeyword, "demo.r");
+  expect_style(rmaker, codeit::Language::RMaker, "GNRL", codeit::kStyleKeyword, "demo.r");
+  expect_style(rmaker, codeit::Language::RMaker, ".H", codeit::kStylePreprocessor, "demo.r");
+  expect_style(rmaker, codeit::Language::RMaker, ".P", codeit::kStylePreprocessor, "demo.r");
+  expect_style(rmaker, codeit::Language::RMaker, ".S", codeit::kStylePreprocessor, "demo.r");
+  expect_style(rmaker, codeit::Language::RMaker, ".L", codeit::kStylePreprocessor, "demo.r");
+  expect_style(rmaker, codeit::Language::RMaker, ".W", codeit::kStylePreprocessor, "demo.r");
+  expect_style(rmaker, codeit::Language::RMaker, ".B", codeit::kStylePreprocessor, "demo.r");
+  expect_style(rmaker, codeit::Language::RMaker, ".I", codeit::kStylePreprocessor, "demo.r");
+  expect_style(rmaker, codeit::Language::RMaker, ".C", codeit::kStylePreprocessor, "demo.r");
+  expect_style(rmaker, codeit::Language::RMaker, "5880", codeit::kStyleNumber, "demo.r");
+  expect_style(rmaker, codeit::Language::RMaker, "Code-It", codeit::kStyleString, "demo.r");
+  expect_style(rmaker, codeit::Language::RMaker, "C string", codeit::kStyleString, "demo.r");
+  expect_style(rmaker, codeit::Language::RMaker, "80000", codeit::kStyleNumber, "demo.r");
+  expect_style(rmaker, codeit::Language::RMaker, "$80", codeit::kStyleNumber, "demo.r");
+  expect_style(rmaker, codeit::Language::RMaker, "-1", codeit::kStyleNumber, "demo.r");
+  expect_style(rmaker, codeit::Language::RMaker, "32", codeit::kStyleNumber, "demo.r");
+  expect_style(rmaker, codeit::Language::RMaker, "About", codeit::kStyleDefault, "demo.r");
+  expect_style(rmaker, codeit::Language::RMaker, "Hello", codeit::kStyleDefault, "demo.r");
 
   return suite_test::done("examples");
 }
