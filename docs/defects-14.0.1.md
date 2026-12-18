@@ -14,7 +14,7 @@ The marks are one `#` for every eight columns, up to eight marks. They do not ne
 
 `rebuild_tools` inserts at menu index 3. The Tools menu is Check, Assemble, Debug, Build, Options. Index 3 is Build, so a project tool lands between Debug and Build. The project ini says a tool sits between Build and Options.
 
-## D3. The minimap ignores a CR line ending
+## D3. The minimap ignores a CR line ending — fixed
 
 `paint_minimap` splits the buffer on `\n`. A file whose ending is CR is one editor line per `\r`. Every mark is taken from the first split, and the later lines stay blank.
 

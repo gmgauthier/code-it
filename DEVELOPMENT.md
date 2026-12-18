@@ -377,7 +377,7 @@ M0 runs `gdb -batch -ex quit` on the saved file. Debug is available for any save
 
 M0 keeps more than one caret in the editor. Edit → Add Caret puts another caret on the next line. On the last line of a longer file it puts that caret on line 1. Typing, backspace, and paste apply to every caret. `examples/traditional/carets.c` is the listing.
 
-M1 draws a minimap in the margin beside the line numbers. Each line gets one mark for every eight columns, up to eight marks. A blank line has none. The marks are drawn smaller than the editor text, so the gray column is narrower than eight columns of that text. The margin stays while the text changes. `examples/traditional/minimap.c` is the listing.
+M1 draws a minimap in the margin beside the line numbers. Each line gets one mark for every eight columns, up to eight marks. A blank line has none. The marks are drawn smaller than the editor text, so the gray column is narrower than eight columns of that text. A CR line ending is a line of its own, the same as LF. The margin stays while the text changes. `examples/traditional/minimap.c` is the listing.
 
 ## 7. Parked
 

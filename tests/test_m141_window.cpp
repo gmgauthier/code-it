@@ -99,13 +99,14 @@ std::vector<std::string> lines_of(const std::string& text)
   return lines;
 }
 
-const char* kMap = "/* The minimap draws one mark for each eight columns. */\n"
-                   "int a;\n"
-                   "\n"
-                   "int longer_name(void)\n"
-                   "{\n"
-                   "    return 1;\n"
-                   "}\n";
+const char* kMap =
+    "/* The minimap draws one mark for each eight columns. */\n"
+    "int a;\n"
+    "\n"
+    "int longer_name(void)\n"
+    "{\n"
+    "    return 1;\n"
+    "}\n";
 
 }  // namespace
 
@@ -175,6 +176,12 @@ int main(int argc, char** argv)
   CHECK(probe.editor().margin_text(1) == codeit::minimap_bar(grown[1]));
   CHECK(probe.editor().margin_text(1).size() > 1);
   expect_text(probe.mode_label(), "Traditional", "mode after check");
+
+  probe.editor().load("ab\rcd", codeit::LineEnding::Cr);
+  flush();
+  CHECK(probe.editor().line_count() >= 2);
+  CHECK(probe.editor().margin_text(0) == codeit::minimap_bar("ab"));
+  CHECK(probe.editor().margin_text(1) == codeit::minimap_bar("cd"));
 
   return suite_test::done("m141-window");
 }
