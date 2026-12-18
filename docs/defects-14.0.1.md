@@ -22,6 +22,6 @@ The marks are one `#` for every eight columns, up to eight marks. They do not ne
 
 In Edit, Copy, Column Select, and Add Caret all use C. Paste and Previous Bookmark both use P. In Search, Find and Find in Files both use F. The underlined letter does not select one item.
 
-## D5. Opening a catalog drops an open project's file list
+## D5. Opening a catalog drops an open project's file list — fixed
 
 `show_catalog` clears the file list. File → Open of a MacBinary, `.atr`, `.d64`, or `.dsk` while a project is open replaces the project tree. Close Project stays available, and the list no longer shows the project. With no project open, the catalog replaces the list, which is the 12.0 behavior.

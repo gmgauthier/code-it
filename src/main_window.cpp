@@ -2033,7 +2033,36 @@ void MainWindow::show_catalog(const std::string& path, const Catalog& catalog)
 {
   if (!files_)
     return;
-  files_->clear();
+  /* A catalog opened on its own replaces the list. Inside a project it stays in the tree. */
+  if (!project_root_.empty()) {
+    struct Seeker {
+      const FileColumns& columns;
+      const std::string& path;
+      Gtk::TreeModel::iterator find(const Gtk::TreeNodeChildren& rows) const
+      {
+        for (auto row = rows.begin(); row != rows.end(); ++row) {
+          const Glib::ustring stored = (*row)[columns.path];
+          if (!stored.empty() && canonical_path(std::string(stored)) == path)
+            return row;
+          if (!row->children().empty()) {
+            const Gtk::TreeModel::iterator nested = find(row->children());
+            if (nested)
+              return nested;
+          }
+        }
+        return {};
+      }
+    };
+    const Seeker seek{file_columns_, path};
+    const Gtk::TreeModel::iterator found = seek.find(files_->children());
+    if (found) {
+      file_list_.expand_to_path(files_->get_path(found));
+      set_status(catalog_status(catalog));
+      return;
+    }
+  } else {
+    files_->clear();
+  }
   const Gtk::TreeModel::iterator parent = files_->append();
   (*parent)[file_columns_.name] = Glib::path_get_basename(path);
   (*parent)[file_columns_.path] = path;
