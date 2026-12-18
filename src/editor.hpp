@@ -56,6 +56,9 @@ class Editor {
   void set_column_select(bool on);
   bool column_select() const;
   void set_selection(int anchor, int caret);
+  void add_caret_at(int position);
+  void add_caret();
+  int caret_at(int index) const;
   std::string selection_text() const;
   int selection_start() const;
   int selection_count() const;

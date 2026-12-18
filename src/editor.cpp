@@ -2,6 +2,7 @@
 
 #include "editor.hpp"
 
+#include "carets.hpp"
 #include "highlight.hpp"
 
 #include "Scintilla.h"
@@ -356,6 +357,36 @@ void Editor::set_selection(int anchor, int caret)
   send(SCI_SCROLLCARET, 0, 0);
 }
 
+void Editor::add_caret_at(int position)
+{
+  const int length = static_cast<int>(send(SCI_GETTEXTLENGTH, 0, 0));
+  if (position < 0)
+    position = 0;
+  if (position > length)
+    position = length;
+  send(SCI_ADDSELECTION, static_cast<std::uintptr_t>(position), position);
+}
+
+void Editor::add_caret()
+{
+  const int lines = line_count();
+  const int target = extra_caret_line(current_line(), lines);
+  int pos = position_of_line(target - 1);
+  const int here = static_cast<int>(send(SCI_GETCURRENTPOS, 0, 0));
+  if (pos == here)
+    pos = end_of_line(line_of(here));
+  if (pos == here && here > 0)
+    pos = 0;
+  add_caret_at(pos);
+}
+
+int Editor::caret_at(int index) const
+{
+  if (index < 0 || index >= selection_count())
+    return -1;
+  return static_cast<int>(send(SCI_GETSELECTIONNCARET, static_cast<std::uintptr_t>(index), 0));
+}
+
 std::string Editor::selection_text() const
 {
   const auto len = send(SCI_GETSELTEXT, 0, 0);
@@ -491,6 +522,9 @@ void Editor::setup()
   send(SCI_SETEDGECOLUMN, 80, 0);
   send(SCI_SETEDGEMODE, EDGE_LINE, 0);
   send(SCI_SETEDGECOLOUR, 0xC0C0C0, 0);
+  send(SCI_SETMULTIPLESELECTION, 1, 0);
+  send(SCI_SETADDITIONALSELECTIONTYPING, 1, 0);
+  send(SCI_SETMULTIPASTE, SC_MULTIPASTE_EACH, 0);
 
   const auto drop = [this](unsigned key, unsigned mods) {
     send(SCI_CLEARCMDKEY,

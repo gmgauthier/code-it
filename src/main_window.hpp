@@ -91,6 +91,7 @@ class MainWindow : public Gtk::Window {
   void on_cbm7();
   void on_check();
   void on_column_select();
+  void on_add_caret();
   void on_toggle_bookmark();
   void on_next_bookmark();
   void on_previous_bookmark();
@@ -258,6 +259,7 @@ class MainWindow : public Gtk::Window {
   Gtk::MenuItem* delete_item_ = nullptr;
   Gtk::MenuItem* select_all_item_ = nullptr;
   Gtk::CheckMenuItem* column_item_ = nullptr;
+  Gtk::MenuItem* caret_item_ = nullptr;
   Gtk::MenuItem* bookmark_item_ = nullptr;
   Gtk::MenuItem* next_bookmark_item_ = nullptr;
   Gtk::MenuItem* prev_bookmark_item_ = nullptr;

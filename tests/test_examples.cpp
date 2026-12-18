@@ -5,6 +5,7 @@
 #include "atari_basic.hpp"
 #include "basic.hpp"
 #include "c89.hpp"
+#include "carets.hpp"
 #include "catalog.hpp"
 #include "check.hpp"
 #include "debug.hpp"
@@ -118,6 +119,21 @@ int main(int argc, char** argv)
   CHECK(codeit::plan_debug(debug_path, debug));
   CHECK(debug.argv == std::vector<std::string>({"gdb", "-batch", "-ex", "quit", debug_path}));
   CHECK(debug.directory == (root / "traditional").string());
+
+  const auto carets = read_file(root / "traditional" / "carets.c");
+  expect_language(root / "traditional" / "carets.c", codeit::Language::C89, "C89");
+  expect_clean(codeit::check_c89(carets).notes, "carets.c");
+  expect_style(carets, codeit::Language::C89, "int", codeit::kStyleKeyword, "carets.c");
+  int caret_lines = 1;
+  for (char byte : carets) {
+    if (byte == '\n')
+      ++caret_lines;
+  }
+  if (!carets.empty() && carets.back() == '\n')
+    --caret_lines;
+  CHECK(caret_lines > 1);
+  CHECK(codeit::extra_caret_line(1, caret_lines) == 2);
+  CHECK(codeit::extra_caret_line(caret_lines, caret_lines) == 1);
 
   const auto flags = read_file(root / "sixteen-bit" / "mac-flags.c");
   expect_language(root / "sixteen-bit" / "mac-flags.c", codeit::Language::C89, "C89");

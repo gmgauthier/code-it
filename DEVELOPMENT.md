@@ -375,6 +375,8 @@ M0 runs `gdb -batch -ex quit` on the saved file. Debug is available for any save
 | **M0 — Carets** | The editor holds more than one caret. |
 | **M1 — Minimap** | A minimap sits in the editor margin. |
 
+M0 keeps more than one caret in the editor. Edit → Add Caret puts another caret on the next line. On the last line of a longer file it puts that caret on line 1. Typing, backspace, and paste apply to every caret. `examples/traditional/carets.c` is the listing.
+
 ## 7. Parked
 
 The parked list is the plan above, from 6.0 through 14.0.
