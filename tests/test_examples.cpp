@@ -118,6 +118,27 @@ int main(int argc, char** argv)
   CHECK(flagged.notes[0].message == "That uses the high byte of a pointer.");
   expect_style(flags, codeit::Language::C89, "char", codeit::kStyleKeyword, "mac-flags.c");
 
+  const auto gst = read_file(root / "sixteen-bit" / "gst.c");
+  expect_language(root / "sixteen-bit" / "gst.c", codeit::Language::C89, "C89");
+  const auto gst_st = codeit::check_c89(gst);
+  expect_clean(gst_st.notes, "gst.c");
+  CHECK(gst_st.structs.size() == 1);
+  CHECK(gst_st.structs[0].name == "Pair");
+  CHECK(gst_st.structs[0].size.intel8086 == 2);
+  CHECK(gst_st.structs[0].size.atari_st == 2);
+  CHECK(gst_st.structs[0].size.amiga == 2);
+  CHECK(gst_st.structs[0].size.macintosh == 2);
+  for (const auto model :
+       {codeit::CModel::Intel8086, codeit::CModel::Amiga, codeit::CModel::Macintosh}) {
+    const auto ignored = codeit::check_c89(gst, model);
+    CHECK(ignored.notes.size() == 1);
+    CHECK(ignored.notes[0].line == 4);
+    CHECK(ignored.notes[0].message == "That struct's size differs.");
+    CHECK(ignored.structs.size() == 1);
+    CHECK(ignored.structs[0].size.atari_st == 4);
+  }
+  expect_style(gst, codeit::Language::C89, "char", codeit::kStyleKeyword, "gst.c");
+
   const auto make = read_file(root / "traditional" / "Makefile");
   expect_language(root / "traditional" / "Makefile", codeit::Language::Make, "Make");
   expect_style(make, codeit::Language::Make, "hello", codeit::kStyleHeading, "Makefile");

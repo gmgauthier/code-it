@@ -68,19 +68,20 @@ Span scalar_span(CModel model, Base base)
   if (base == Base::Short)
     return {2, 2};
   if (base == Base::Int) {
-    if (model == CModel::Amiga || model == CModel::Macintosh)
+    if (model == CModel::Amiga || model == CModel::Macintosh || model == CModel::Gst)
       return {4, 4};
     return {2, 2};
   }
   if (base == Base::Long) {
-    if (model == CModel::Amiga || model == CModel::Macintosh)
+    if (model == CModel::Amiga || model == CModel::Macintosh || model == CModel::Gst)
       return {4, 4};
     return {4, 2};
   }
   return {-1, 1};
 }
 
-/* Amiga SAS/C and the Macintosh model use a 32-bit pointer on a longword. */
+/* Amiga SAS/C, the Macintosh model, and the GST row use a 32-bit pointer
+   on a longword. The default ST row keeps that pointer on a word. */
 Span pointer_span(CModel model)
 {
   if (model == CModel::Intel8086)
@@ -88,6 +89,57 @@ Span pointer_span(CModel model)
   if (model == CModel::AtariSt)
     return {4, 2};
   return {4, 4};
+}
+
+bool space_byte(char c)
+{
+  return c == ' ' || c == '\t' || c == '\r';
+}
+
+bool match_word(const std::string& text, std::size_t& begin, std::size_t end, const char* word)
+{
+  for (std::size_t k = 0; word[k] != '\0'; ++k) {
+    if (begin >= end || text[begin] != word[k])
+      return false;
+    ++begin;
+  }
+  return true;
+}
+
+/* The line, aside from leading and trailing whitespace, is `#pragma gst`. */
+bool gst_directive(const std::string& text, std::size_t begin, std::size_t end)
+{
+  while (begin < end && space_byte(text[begin]))
+    ++begin;
+  if (begin >= end || text[begin] != '#')
+    return false;
+  ++begin;
+  while (begin < end && space_byte(text[begin]))
+    ++begin;
+  if (!match_word(text, begin, end, "pragma"))
+    return false;
+  if (begin >= end || !space_byte(text[begin]))
+    return false;
+  while (begin < end && space_byte(text[begin]))
+    ++begin;
+  if (!match_word(text, begin, end, "gst"))
+    return false;
+  while (begin < end && space_byte(text[begin]))
+    ++begin;
+  return begin == end;
+}
+
+bool file_has_gst(const std::string& text)
+{
+  std::size_t begin = 0;
+  for (std::size_t i = 0; i <= text.size(); ++i) {
+    if (i == text.size() || text[i] == '\n') {
+      if (gst_directive(text, begin, i))
+        return true;
+      begin = i + 1;
+    }
+  }
+  return false;
 }
 
 int align_up(int offset, int align)
@@ -154,7 +206,8 @@ class Parser {
  public:
   Parser(const std::string& text, CModel model)
       : text_(text),
-        model_(model)
+        model_(model),
+        gst_(file_has_gst(text))
   {
     scopes_.emplace_back();
   }
@@ -166,6 +219,11 @@ class Parser {
       if (done())
         break;
       if (at_line_start_ && peek_char('#')) {
+        std::size_t end = i_;
+        while (end < text_.size() && text_[end] != '\n')
+          ++end;
+        if (gst_directive(text_, i_, end))
+          gst_ = true;
         skip_preproc();
         continue;
       }
@@ -183,6 +241,7 @@ class Parser {
  private:
   const std::string& text_;
   CModel model_;
+  bool gst_ = false;
   std::size_t i_ = 0;
   int line_ = 1;
   bool at_line_start_ = true;
@@ -496,8 +555,9 @@ class Parser {
       structs_[name] = StructDef{fields, known};
     if (!known)
       return;
+    const CModel st_model = gst_ && model_ == CModel::AtariSt ? CModel::Gst : CModel::AtariSt;
     const int s86 = layout(CModel::Intel8086, fields, structs_, 0).size;
-    const int sst = layout(CModel::AtariSt, fields, structs_, 0).size;
+    const int sst = layout(st_model, fields, structs_, 0).size;
     const int sam = layout(CModel::Amiga, fields, structs_, 0).size;
     const int smac = layout(CModel::Macintosh, fields, structs_, 0).size;
     if (s86 < 0 || sst < 0 || sam < 0 || smac < 0) {

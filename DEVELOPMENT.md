@@ -322,6 +322,8 @@ The default ST C row stays Alcyon and Megamax, a 16-bit `int`. This row is the o
 |---|---|
 | **M0 — int 32** | A line `#pragma gst` selects a 32-bit `int` and a 32-bit pointer for that file, with the Amiga's natural alignment. The other pins ignore the line. Without it, `struct Pair { char a; char b; }` stays 4 on the ST. |
 
+M0 recognizes a line `#pragma gst`, including leading and trailing whitespace. The word is `gst`. On the Atari ST pin that line selects a 32-bit `int`, a 32-bit `long`, and a 32-bit pointer, with the Amiga's natural alignment, for the whole file. `struct Pair { char a; char b; }` is then 2 on every column, so Check is clean. Without the line the ST size stays 4. The Amiga, the Macintosh, and the 8086 ignore the line: their columns stay put, and `far`, `__chip`, and the high byte of a pointer stay on their own pins. `A pointer does not fit in an int.` still fires, because the 8086 and the default ST cannot hold a pointer in an `int`. `examples/sixteen-bit/gst.c` is the listing.
+
 ### 10.0 — CPU file pin
 
 68010 and 68020 stay out of the Mode menu. The file already asks with `OPT` or `MACHINE`, and that ask applies from that line on.
