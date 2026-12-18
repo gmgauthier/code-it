@@ -138,6 +138,13 @@ m0_settings = executable(
 )
 test('m0-settings', m0_settings)
 
+theme_table = executable(
+  'code-it-theme',
+  'tests/test_theme.cpp',
+  include_directories: include_directories('src', 'tests'),
+)
+test('theme', theme_table)
+
 m1_text = executable(
   'code-it-m1-text-file',
   'tests/test_text_file.cpp',

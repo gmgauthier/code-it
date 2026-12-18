@@ -11,6 +11,7 @@ namespace codeit {
 /* One mark for every eight columns, up to eight marks. A blank line has none. */
 
 inline constexpr int kMinimapColumns = 8;
+inline constexpr int kMinimapStyle = 40;
 
 inline std::string minimap_bar(std::string_view line)
 {

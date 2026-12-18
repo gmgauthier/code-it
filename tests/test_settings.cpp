@@ -77,7 +77,46 @@ int main()
   CHECK(loaded.height == 720);
   CHECK(loaded.recent.empty());
   CHECK(loaded.last_dir.empty());
+  CHECK(loaded.theme.empty());
+  {
+    std::ifstream in(round);
+    const std::string body((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    CHECK(body.find("theme=") == std::string::npos);
+  }
   ::unlink(round.c_str());
+
+  const std::string themed = temp_path("theme");
+  codeit::Settings night;
+  night.theme = "Night";
+  night.save(themed);
+  codeit::Settings got;
+  got.load(themed);
+  CHECK(got.theme == "Night");
+  {
+    std::ifstream in(themed);
+    const std::string body((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    CHECK(body.find("theme=Night") != std::string::npos);
+  }
+  ::unlink(themed.c_str());
+
+  const std::string junk = temp_path("junk-theme");
+  write_file(junk,
+             "[code-it]\n"
+             "theme=nope\n");
+  codeit::Settings unknown;
+  unknown.theme = "Night";
+  unknown.load(junk);
+  CHECK(unknown.theme.empty());
+  ::unlink(junk.c_str());
+
+  const std::string paper = temp_path("paper-theme");
+  write_file(paper,
+             "[code-it]\n"
+             "theme=Paper\n");
+  codeit::Settings plain;
+  plain.load(paper);
+  CHECK(plain.theme.empty());
+  ::unlink(paper.c_str());
 
   codeit::Settings seeded;
   seeded.recent.push_back("/tmp/old.txt");

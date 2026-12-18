@@ -1,7 +1,9 @@
 /* SPDX-License-Identifier: Unlicense */
 
 #include "check.hpp"
+#include "highlight.hpp"
 #include "main_window.hpp"
+#include "minimap.hpp"
 
 #include "Scintilla.h"
 
@@ -152,8 +154,32 @@ class UiProbe {
   {
     walk_mnemonics(window_.menubar_, "menu");
   }
+  void choose_theme(const char* label)
+  {
+    Gtk::MenuItem* item = find_item(window_.menubar_, label);
+    auto* radio = dynamic_cast<Gtk::RadioMenuItem*>(item);
+    CHECK(radio != nullptr);
+    if (radio != nullptr)
+      radio->set_active(true);
+  }
 
  private:
+  static Gtk::MenuItem* find_item(Gtk::MenuShell& shell, const char* label)
+  {
+    for (auto* child : shell.get_children()) {
+      auto* item = dynamic_cast<Gtk::MenuItem*>(child);
+      if (item == nullptr)
+        continue;
+      if (item->get_label() == label)
+        return item;
+      if (Gtk::Menu* sub = item->get_submenu()) {
+        if (Gtk::MenuItem* found = find_item(*sub, label))
+          return found;
+      }
+    }
+    return nullptr;
+  }
+
   static bool mnemonic_of(const Glib::ustring& label, gunichar& key)
   {
     const std::string bytes = label;
@@ -326,6 +352,43 @@ int main(int argc, char** argv)
   CHECK(probe.editor().margin_width(4) == 0);
   CHECK(probe.editor().edge_column() == 80);
   CHECK(probe.editor().edge_mode() == EDGE_LINE);
+
+  const int chrome = probe.editor().style_back(STYLE_LINENUMBER);
+  CHECK(probe.editor().style_fore(codeit::kStyleKeyword) == 0x800000);
+  CHECK(probe.editor().style_back(codeit::kStyleDefault) == 0xFFFFFF);
+  CHECK(probe.editor().style_fore(codeit::kMinimapStyle) == 0x404040);
+  CHECK(probe.editor().style_back(codeit::kMinimapStyle) == 0xE0E0E0);
+  CHECK(probe.editor().caret_fore() == 0);
+  CHECK(probe.editor().edge_colour() == 0xC0C0C0);
+  probe.choose_theme("_Warm");
+  CHECK(probe.editor().style_back(codeit::kStyleDefault) == 0xE6F0F4);
+  CHECK(probe.editor().style_fore(codeit::kStyleKeyword) == 0x142878);
+  CHECK(probe.editor().style_back(STYLE_LINENUMBER) == 0xD0DEE4);
+  probe.choose_theme("P_hosphor");
+  CHECK(probe.editor().style_back(codeit::kStyleDefault) == 0x000800);
+  CHECK(probe.editor().style_fore(codeit::kStyleKeyword) == 0xB4FFB4);
+  CHECK(probe.editor().style_back(STYLE_LINENUMBER) == 0x000400);
+  CHECK(probe.editor().caret_fore() == 0xB4FFB4);
+  CHECK(probe.editor().edge_colour() == 0x003C00);
+  const int phosphor_page = probe.page();
+  probe.new_file();
+  const int born = probe.page();
+  CHECK(born != phosphor_page);
+  CHECK(probe.editor().style_back(codeit::kStyleDefault) == 0x000800);
+  probe.set_page(phosphor_page);
+  CHECK(probe.editor().style_back(codeit::kStyleDefault) == 0x000800);
+  const auto ini = root / "code-it" / "code-it.ini";
+  CHECK(read_bytes(ini).find("theme=Phosphor") != std::string::npos);
+  probe.choose_theme("_Paper");
+  CHECK(probe.editor().style_back(codeit::kStyleDefault) == 0xFFFFFF);
+  CHECK(probe.editor().style_fore(codeit::kStyleKeyword) == 0x800000);
+  CHECK(probe.editor().style_back(STYLE_LINENUMBER) == chrome);
+  CHECK(probe.editor().caret_fore() == 0);
+  CHECK(probe.editor().edge_colour() == 0xC0C0C0);
+  probe.set_page(born);
+  CHECK(probe.editor().style_back(codeit::kStyleDefault) == 0xFFFFFF);
+  probe.set_page(phosphor_page);
+  CHECK(read_bytes(ini).find("theme=") == std::string::npos);
 
   probe.editor().insert_text("x");
   expect_text(probe.title(), "Code-It - Untitled*", "dirty");

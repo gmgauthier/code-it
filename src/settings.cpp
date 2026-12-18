@@ -2,6 +2,8 @@
 
 #include "settings.hpp"
 
+#include "theme.hpp"
+
 #include <glib.h>
 #include <glibmm/keyfile.h>
 #include <glibmm/miscutils.h>
@@ -76,6 +78,7 @@ void Settings::load(const std::string& path)
   height = kDefaultHeight;
   recent.clear();
   last_dir.clear();
+  theme.clear();
 
   Glib::KeyFile kf;
   try {
@@ -111,6 +114,9 @@ void Settings::load(const std::string& path)
   } catch (const Glib::Error&) {
   }
   last_dir = get_str(kf, "last-dir");
+  const std::string stored = get_str(kf, "theme");
+  if (stored != "Paper" && known_theme_name(stored))
+    theme = stored;
 }
 
 void Settings::save(const std::string& path) const
@@ -136,6 +142,8 @@ void Settings::save(const std::string& path) const
   }
   if (!last_dir.empty())
     kf.set_string(kGroup, "last-dir", last_dir);
+  if (!theme.empty() && theme != "Paper" && known_theme_name(theme))
+    kf.set_string(kGroup, "theme", theme);
 
   try {
     kf.save_to_file(file);

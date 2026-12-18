@@ -20,7 +20,6 @@ namespace {
 const int kBookmark = 1;
 const int kBookmarkMask = 1 << kBookmark;
 const int kMinimapMargin = 2;
-const int kMinimapStyle = 40;
 const int kMinimapPointSize = 6;
 
 int eol_mode(LineEnding ending)
@@ -556,6 +555,82 @@ void Editor::setup()
   drop(static_cast<unsigned>('Z'), SCMOD_CTRL | SCMOD_SHIFT);
   drop(SCK_DELETE, 0);
   drop(SCK_DELETE, SCMOD_SHIFT);
+
+  chrome_line_fore_ = static_cast<int>(send(SCI_STYLEGETFORE, STYLE_LINENUMBER, 0));
+  chrome_line_back_ = static_cast<int>(send(SCI_STYLEGETBACK, STYLE_LINENUMBER, 0));
+  chrome_brace_fore_ = static_cast<int>(send(SCI_STYLEGETFORE, STYLE_BRACELIGHT, 0));
+  chrome_brace_back_ = static_cast<int>(send(SCI_STYLEGETBACK, STYLE_BRACELIGHT, 0));
+  chrome_bad_fore_ = static_cast<int>(send(SCI_STYLEGETFORE, STYLE_BRACEBAD, 0));
+  chrome_bad_back_ = static_cast<int>(send(SCI_STYLEGETBACK, STYLE_BRACEBAD, 0));
+}
+
+void Editor::apply_theme(const Theme& theme)
+{
+  const auto paint = [this](unsigned style, int fore, int back, bool bold) {
+    send(SCI_STYLESETFORE, style, fore);
+    send(SCI_STYLESETBACK, style, back);
+    send(SCI_STYLESETBOLD, style, bold ? 1 : 0);
+  };
+  paint(STYLE_DEFAULT, theme.ink, theme.paper, false);
+  paint(kStyleDefault, theme.ink, theme.paper, false);
+  paint(kStyleComment, theme.comment, theme.paper, false);
+  paint(kStyleString, theme.string, theme.paper, false);
+  paint(kStyleKeyword, theme.keyword, theme.paper, true);
+  paint(kStyleNumber, theme.number, theme.paper, false);
+  paint(kStylePreprocessor, theme.preprocessor, theme.paper, false);
+  paint(kStyleHeading, theme.heading, theme.paper, true);
+  paint(kStyleCode, theme.code, theme.paper, false);
+  send(SCI_STYLESETFORE, static_cast<std::uintptr_t>(kMinimapStyle), theme.minimap_fore);
+  send(SCI_STYLESETBACK, static_cast<std::uintptr_t>(kMinimapStyle), theme.minimap_back);
+
+  if (theme.chrome_gutter) {
+    send(SCI_STYLESETFORE, STYLE_LINENUMBER, chrome_line_fore_);
+    send(SCI_STYLESETBACK, STYLE_LINENUMBER, chrome_line_back_);
+    send(SCI_STYLESETFORE, STYLE_BRACELIGHT, chrome_brace_fore_);
+    send(SCI_STYLESETBACK, STYLE_BRACELIGHT, chrome_brace_back_);
+    send(SCI_STYLESETFORE, STYLE_BRACEBAD, chrome_bad_fore_);
+    send(SCI_STYLESETBACK, STYLE_BRACEBAD, chrome_bad_back_);
+    send(SCI_SETSELFORE, 0, 0);
+    send(SCI_SETSELBACK, 0, 0);
+    send(SCI_SETWHITESPACEFORE, 0, 0);
+    send(SCI_SETWHITESPACEBACK, 0, 0);
+  } else {
+    send(SCI_STYLESETFORE, STYLE_LINENUMBER, theme.line_fore);
+    send(SCI_STYLESETBACK, STYLE_LINENUMBER, theme.gutter);
+    send(SCI_STYLESETFORE, STYLE_BRACELIGHT, theme.keyword);
+    send(SCI_STYLESETBACK, STYLE_BRACELIGHT, theme.brace_back);
+    send(SCI_STYLESETFORE, STYLE_BRACEBAD, 0x3333D0);
+    send(SCI_STYLESETBACK, STYLE_BRACEBAD, theme.paper);
+    send(SCI_SETSELFORE, 1, theme.ink);
+    send(SCI_SETSELBACK, 1, theme.selection);
+    send(SCI_SETADDITIONALSELFORE, static_cast<std::uintptr_t>(theme.ink), 0);
+    send(SCI_SETADDITIONALSELBACK, static_cast<std::uintptr_t>(theme.selection), 0);
+    send(SCI_SETWHITESPACEFORE, 1, theme.code);
+    send(SCI_SETWHITESPACEBACK, 1, theme.paper);
+  }
+  send(SCI_SETCARETFORE, static_cast<std::uintptr_t>(theme.caret), 0);
+  send(SCI_SETEDGECOLOUR, static_cast<std::uintptr_t>(theme.edge), 0);
+  send(SCI_MARKERSETBACK, kBookmark, theme.bookmark);
+}
+
+int Editor::style_fore(int style) const
+{
+  return static_cast<int>(send(SCI_STYLEGETFORE, static_cast<std::uintptr_t>(style), 0));
+}
+
+int Editor::style_back(int style) const
+{
+  return static_cast<int>(send(SCI_STYLEGETBACK, static_cast<std::uintptr_t>(style), 0));
+}
+
+int Editor::caret_fore() const
+{
+  return static_cast<int>(send(SCI_GETCARETFORE, 0, 0));
+}
+
+int Editor::edge_colour() const
+{
+  return static_cast<int>(send(SCI_GETEDGECOLOUR, 0, 0));
 }
 
 void Editor::restyle()

@@ -125,6 +125,7 @@ MainWindow::MainWindow()
   add_accel_group(accel_);
 
   settings_.load();
+  theme_name_ = theme_named(settings_.theme).name;
   if (settings_.have_size)
     resize(settings_.width, settings_.height);
 
@@ -263,6 +264,30 @@ void MainWindow::build_menu()
   add_check(*view, "_File List");
   add_check(*view, "_Utility Panel");
   add_check(*view, "_Status Bar");
+  view->append(*Gtk::manage(new Gtk::SeparatorMenuItem()));
+  auto* theme_menu = Gtk::manage(new Gtk::Menu());
+  auto* theme_top = Gtk::manage(new Gtk::MenuItem("The_me", true));
+  theme_top->set_submenu(*theme_menu);
+  view->append(*theme_top);
+  std::vector<Gtk::RadioMenuItem*> theme_items;
+  std::vector<const char*> theme_names;
+  for (const Theme& theme : themes()) {
+    auto* radio = Gtk::manage(new Gtk::RadioMenuItem(theme_group_, theme.label, true));
+    if (theme_name_ == theme.name)
+      radio->set_active(true);
+    theme_menu->append(*radio);
+    theme_items.push_back(radio);
+    theme_names.push_back(theme.name);
+  }
+  for (std::size_t i = 0; i < theme_items.size(); ++i) {
+    Gtk::RadioMenuItem* radio = theme_items[i];
+    const char* name = theme_names[i];
+    radio->signal_toggled().connect([this, radio, name] {
+      if (!radio->get_active())
+        return;
+      choose_theme(name);
+    });
+  }
   add_menu("_View", *view);
 
   auto* mode = Gtk::manage(new Gtk::Menu());
@@ -901,6 +926,7 @@ void MainWindow::add_buffer(const TextFile& file, const std::string& path, const
   editor->load(file.text, file.ending);
   buffer->language = language_from_path(path);
   editor->set_language(buffer->language);
+  paint_theme(*editor);
 
   auto* tab = Gtk::manage(new Gtk::Box(Gtk::ORIENTATION_HORIZONTAL, 0));
   buffer->label = Gtk::manage(new Gtk::Label(name));
@@ -1096,6 +1122,25 @@ void MainWindow::rebuild_recent()
     ++pos;
   }
   recent_top_->set_visible(!settings_.recent.empty());
+}
+
+void MainWindow::choose_theme(const char* name)
+{
+  const Theme& theme = theme_named(name);
+  if (theme_name_ == theme.name)
+    return;
+  theme_name_ = theme.name;
+  for (auto& buffer : buffers_) {
+    if (buffer->editor)
+      paint_theme(*buffer->editor);
+  }
+  settings_.theme = theme_name_ == "Paper" ? std::string() : theme_name_;
+  settings_.save();
+}
+
+void MainWindow::paint_theme(Editor& editor)
+{
+  editor.apply_theme(theme_named(theme_name_));
 }
 
 void MainWindow::paint(Buffer& buffer)

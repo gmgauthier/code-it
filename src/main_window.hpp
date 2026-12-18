@@ -138,6 +138,8 @@ class MainWindow : public Gtk::Window {
   void remember(const std::string& path);
   void rebuild_recent();
   void paint(Buffer& buffer);
+  void choose_theme(const char* name);
+  void paint_theme(Editor& editor);
   void refresh_actions();
   void on_editor_changed(Editor* editor);
   void tell(const Glib::ustring& message);
@@ -224,6 +226,8 @@ class MainWindow : public Gtk::Window {
   Gtk::Label ready_;
   Gtk::Label language_label_;
   Gtk::Label mode_label_;
+  std::string theme_name_ = "Paper";
+  Gtk::RadioMenuItem::Group theme_group_;
   EditorMode mode_ = EditorMode::Traditional;
   Machine machine_ = Machine::AtariSt;
   EightMachine eight_machine_ = EightMachine::Atari;
