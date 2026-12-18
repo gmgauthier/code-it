@@ -171,6 +171,25 @@ int main(int argc, char** argv)
   expect_clean(codeit::check_basic(tbx, codeit::BasicDialect::Turbo), "hello.tbx");
   expect_style(tbx, codeit::Language::TurboBasic, "WHILE", codeit::kStyleKeyword, "hello.tbx");
 
+  const auto abt = read_file(root / "eight-bit" / "hello.abt");
+  expect_language(root / "eight-bit" / "hello.abt", codeit::Language::AtariBasic, "Atari BASIC");
+  codeit::TokenKind abt_kind = codeit::TokenKind::Cbm2;
+  CHECK(codeit::token_kind((root / "eight-bit" / "hello.abt").string(), abt_kind));
+  std::string abt_list;
+  CHECK(codeit::detokenize(abt_kind, abt, abt_list));
+  expect_clean(codeit::check_atari_basic(abt_list), "hello.abt");
+  expect_style(abt_list, codeit::Language::AtariBasic, "PRINT", codeit::kStyleKeyword, "hello.abt");
+
+  const auto tbt = read_file(root / "eight-bit" / "hello.tbt");
+  expect_language(root / "eight-bit" / "hello.tbt", codeit::Language::TurboBasic, "Turbo-BASIC XL");
+  codeit::TokenKind tbt_kind = codeit::TokenKind::Cbm2;
+  CHECK(codeit::token_kind((root / "eight-bit" / "hello.tbt").string(), tbt_kind));
+  CHECK(tbt_kind == codeit::TokenKind::Turbo);
+  std::string tbt_list;
+  CHECK(codeit::detokenize(tbt_kind, tbt, tbt_list));
+  expect_clean(codeit::check_basic(tbt_list, codeit::BasicDialect::Turbo), "hello.tbt");
+  expect_style(tbt_list, codeit::Language::TurboBasic, "WHILE", codeit::kStyleKeyword, "hello.tbt");
+
   const auto cb35 = read_file(root / "eight-bit" / "hello.cb35");
   expect_language(root / "eight-bit" / "hello.cb35", codeit::Language::Cbm35, "BASIC 3.5");
   expect_clean(codeit::check_basic(cb35, codeit::BasicDialect::Cbm35), "hello.cb35");

@@ -302,6 +302,8 @@ M0 reads a `.prg` file. The load address and the link words stay out of the buff
 
 M1 reads a `.apt` file, the Applesoft memory image, or that image with a two-byte length in front. Link words stay out of the buffer. `.APT` stays Plain. Integer BASIC stays out. Saving writes the listing.
 
+M2 reads a `.abt` file, an Atari BASIC SAVE file. A `.tbt` file is a Turbo-BASIC XL SAVE file and uses that same listing, with the extra words. The line numbered 32768 stays out of the buffer. `.ABT` and `.TBT` stay Plain. A `.aba` file stays Atari BASIC text. Saving writes the listing.
+
 ### 8.0 — Action! assemble
 
 Effectus stays on `PATH`. It is close to Action!, and it is not the same language. It is not in the package.
