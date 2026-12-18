@@ -2,7 +2,7 @@ project(
   'code-it',
   'cpp',
   'c',
-  version: '4.0.0',
+  version: '5.0.0',
   license: 'Unlicense',
   meson_version: '>=0.56',
   default_options: [
@@ -665,5 +665,77 @@ test(
   xvfb,
   args: ['-a', m40_window.full_path()],
   depends: m40_window,
+  timeout: 60,
+)
+
+m50_mac = executable(
+  'code-it-m50-mac',
+  'tests/test_m50_mac.cpp',
+  'src/m68000.cpp',
+  include_directories: include_directories('src', 'tests'),
+)
+test('m50-mac', m50_mac)
+
+m50_window = executable(
+  'code-it-m50-window',
+  'tests/test_m50_window.cpp',
+  'src/main_window.cpp',
+  'src/about_dialog.cpp',
+  'src/settings.cpp',
+  'src/text_file.cpp',
+  'src/editor.cpp',
+  'src/find_files.cpp',
+  'src/language.cpp',
+  'src/highlight.cpp',
+  'src/source_highlight.cpp',
+  'src/atari_basic.cpp',
+  'src/mos6502.cpp',
+  'src/action.cpp',
+  'src/m68000.cpp',
+  'src/c89.cpp',
+  'src/assemble.cpp',
+  'src/symbols.cpp',
+  'src/clips.cpp',
+  'src/project.cpp',
+  include_directories: inc,
+  dependencies: [gtkmm, glibmm, scintilla_dep],
+)
+test(
+  'm50-window',
+  xvfb,
+  args: ['-a', m50_window.full_path()],
+  depends: m50_window,
+  timeout: 60,
+)
+
+m52_window = executable(
+  'code-it-m52-window',
+  'tests/test_m52_window.cpp',
+  'src/main_window.cpp',
+  'src/about_dialog.cpp',
+  'src/settings.cpp',
+  'src/text_file.cpp',
+  'src/editor.cpp',
+  'src/find_files.cpp',
+  'src/language.cpp',
+  'src/highlight.cpp',
+  'src/source_highlight.cpp',
+  'src/atari_basic.cpp',
+  'src/mos6502.cpp',
+  'src/action.cpp',
+  'src/m68000.cpp',
+  'src/c89.cpp',
+  'src/assemble.cpp',
+  'src/symbols.cpp',
+  'src/clips.cpp',
+  'src/project.cpp',
+  include_directories: inc,
+  dependencies: [gtkmm, glibmm, scintilla_dep],
+)
+test(
+  'm52-window',
+  xvfb,
+  args: ['-a', m52_window.full_path()],
+  depends: m52_window,
   timeout: 60,
 )

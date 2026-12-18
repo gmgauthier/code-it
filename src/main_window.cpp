@@ -272,10 +272,12 @@ void MainWindow::build_menu()
       sigc::mem_fun(*this, &MainWindow::on_mode_sixteen_bit));
   st_item_ = Gtk::manage(new Gtk::RadioMenuItem(machine_group_, "Atari _ST", true));
   amiga_item_ = Gtk::manage(new Gtk::RadioMenuItem(machine_group_, "_Amiga", true));
+  mac_item_ = Gtk::manage(new Gtk::RadioMenuItem(machine_group_, "_Macintosh", true));
   pc_item_ = Gtk::manage(new Gtk::RadioMenuItem(machine_group_, "80_86", true));
   st_item_->set_active(true);
   st_item_->signal_toggled().connect(sigc::mem_fun(*this, &MainWindow::on_machine_st));
   amiga_item_->signal_toggled().connect(sigc::mem_fun(*this, &MainWindow::on_machine_amiga));
+  mac_item_->signal_toggled().connect(sigc::mem_fun(*this, &MainWindow::on_machine_mac));
   pc_item_->signal_toggled().connect(sigc::mem_fun(*this, &MainWindow::on_machine_8086));
   mode->append(*traditional_item_);
   mode->append(*eight_bit_item_);
@@ -283,6 +285,7 @@ void MainWindow::build_menu()
   mode->append(*Gtk::manage(new Gtk::SeparatorMenuItem()));
   mode->append(*st_item_);
   mode->append(*amiga_item_);
+  mode->append(*mac_item_);
   mode->append(*pc_item_);
   add_menu("_Mode", *mode);
 
@@ -295,6 +298,8 @@ void MainWindow::build_menu()
       add_item(*language_menu, "_Action!", sigc::mem_fun(*this, &MainWindow::on_action), false);
   m68000_item_ =
       add_item(*language_menu, "680_00", sigc::mem_fun(*this, &MainWindow::on_m68000), false);
+  rmaker_item_ =
+      add_item(*language_menu, "_RMaker", sigc::mem_fun(*this, &MainWindow::on_rmaker), false);
   add_menu("_Language", *language_menu);
 
   auto* project = Gtk::manage(new Gtk::Menu());
@@ -609,6 +614,15 @@ void MainWindow::on_machine_amiga()
     show_mode();
 }
 
+void MainWindow::on_machine_mac()
+{
+  if (mac_item_ == nullptr || !mac_item_->get_active())
+    return;
+  machine_ = Machine::Macintosh;
+  if (mode_ == EditorMode::SixteenBit)
+    show_mode();
+}
+
 void MainWindow::on_machine_8086()
 {
   if (pc_item_ == nullptr || !pc_item_->get_active())
@@ -625,12 +639,16 @@ void MainWindow::show_mode()
     st_item_->set_sensitive(sixteen);
   if (amiga_item_ != nullptr)
     amiga_item_->set_sensitive(sixteen);
+  if (mac_item_ != nullptr)
+    mac_item_->set_sensitive(sixteen);
   if (pc_item_ != nullptr)
     pc_item_->set_sensitive(sixteen);
   if (mode_ == EditorMode::EightBit)
     mode_label_.set_text("8-bit · Atari");
   else if (sixteen && machine_ == Machine::Amiga)
     mode_label_.set_text("16-bit · Amiga");
+  else if (sixteen && machine_ == Machine::Macintosh)
+    mode_label_.set_text("16-bit · Macintosh");
   else if (sixteen && machine_ == Machine::Intel8086)
     mode_label_.set_text("16-bit · 8086");
   else if (sixteen)
@@ -1073,6 +1091,8 @@ void MainWindow::refresh_actions()
     action_item_->set_sensitive(have);
   if (m68000_item_ != nullptr)
     m68000_item_->set_sensitive(have);
+  if (rmaker_item_ != nullptr)
+    rmaker_item_->set_sensitive(have);
   const bool project_open = !project_root_.empty();
   if (close_project_item_ != nullptr)
     close_project_item_->set_sensitive(project_open);
@@ -1534,6 +1554,16 @@ void MainWindow::on_m68000()
   refresh_actions();
 }
 
+void MainWindow::on_rmaker()
+{
+  Buffer* buffer = current();
+  if (buffer == nullptr)
+    return;
+  buffer->language = Language::RMaker;
+  buffer->editor->set_language(Language::RMaker);
+  refresh_actions();
+}
+
 void MainWindow::on_check()
 {
   Buffer* buffer = current();
@@ -1555,12 +1585,16 @@ void MainWindow::on_check()
     for (const auto& note : check_action(text))
       found.push_back(Found{note.line, note.message});
   } else if (buffer->language == Language::M68000) {
-    for (const auto& note : check_m68000(text))
+    const M68kPin pin = machine_ == Machine::Macintosh ? M68kPin::Macintosh : M68kPin::Plain;
+    const std::vector<M68kNote> notes = check_m68000(text, pin);
+    for (const auto& note : notes)
       found.push_back(Found{note.line, note.message});
   } else if (buffer->language == Language::C89) {
     CModel model = CModel::AtariSt;
     if (machine_ == Machine::Amiga)
       model = CModel::Amiga;
+    else if (machine_ == Machine::Macintosh)
+      model = CModel::Macintosh;
     else if (machine_ == Machine::Intel8086)
       model = CModel::Intel8086;
     const C89Report report = check_c89(text, model);
@@ -1602,46 +1636,86 @@ void MainWindow::on_assemble()
       mode_ != EditorMode::SixteenBit || machine_ == Machine::Intel8086)
     return;
   AssembleCommand command;
-  const AssembleFormat format =
-      machine_ == Machine::Amiga ? AssembleFormat::Hunk : AssembleFormat::Tos;
+  AssembleFormat format = AssembleFormat::Tos;
+  if (machine_ == Machine::Amiga)
+    format = AssembleFormat::Hunk;
+  else if (machine_ == Machine::Macintosh)
+    format = AssembleFormat::MacBinary;
   if (!plan_assemble(format, buffer->path, command) || !is_dir(command.directory)) {
     set_status("That tool could not be run.");
     return;
   }
+
+  const auto show_notes = [&](const std::string& output) {
+    const auto parsed = notes_from_output(output, std::string());
+    if (notes_)
+      notes_->clear();
+    int located = 0;
+    for (const auto& note : parsed) {
+      if (!notes_)
+        break;
+      auto row = *notes_->append();
+      const bool hit = note.line >= 1 && !note.file.empty();
+      row[hit_columns_.file] = hit ? utf8_text(note.file) : "";
+      row[hit_columns_.line] = hit ? note.line : 0;
+      row[hit_columns_.text] = utf8_text(note.text);
+      const std::string resolved =
+          hit ? resolve_note_path(note.file, command.directory) : std::string();
+      if (hit && g_utf8_validate(resolved.data(), static_cast<gssize>(resolved.size()), nullptr))
+        row[hit_columns_.path] = resolved;
+      else
+        row[hit_columns_.path] = "";
+      if (hit)
+        ++located;
+    }
+    if (utility_.get_n_pages() > 0)
+      utility_.set_current_page(0);
+    if (located == 1)
+      set_status("1 note.");
+    else if (located > 1)
+      set_status(std::to_string(located) + " notes.");
+    else
+      set_status("Done.");
+  };
+  const auto drop_image = [&]() {
+    if (command.image.empty())
+      return;
+    std::error_code ec;
+    std::filesystem::remove(command.image, ec);
+  };
+
   const ToolResult result = run_tool_command(shell_command(command.argv), command.directory);
   if (!result.started) {
     set_status("That tool could not be run.");
     return;
   }
-  const auto parsed = notes_from_output(result.output, std::string());
-  if (notes_)
-    notes_->clear();
-  int located = 0;
-  for (const auto& note : parsed) {
-    if (!notes_)
-      break;
-    auto row = *notes_->append();
-    const bool hit = note.line >= 1 && !note.file.empty();
-    row[hit_columns_.file] = hit ? utf8_text(note.file) : "";
-    row[hit_columns_.line] = hit ? note.line : 0;
-    row[hit_columns_.text] = utf8_text(note.text);
-    const std::string resolved =
-        hit ? resolve_note_path(note.file, command.directory) : std::string();
-    if (hit && g_utf8_validate(resolved.data(), static_cast<gssize>(resolved.size()), nullptr))
-      row[hit_columns_.path] = resolved;
-    else
-      row[hit_columns_.path] = "";
-    if (hit)
-      ++located;
-  }
-  if (utility_.get_n_pages() > 0)
-    utility_.set_current_page(0);
-  if (located == 1)
-    set_status("1 note.");
-  else if (located > 1)
-    set_status(std::to_string(located) + " notes.");
-  else
+  if (format == AssembleFormat::MacBinary) {
+    if (result.status != 0) {
+      show_notes(result.output);
+      drop_image();
+      return;
+    }
+    const ToolResult wrapped =
+        run_tool_command(shell_command(command.macbinary), command.directory);
+    drop_image();
+    if (!wrapped.started) {
+      set_status("That tool could not be run.");
+      return;
+    }
+    if (wrapped.status != 0) {
+      show_notes(wrapped.output);
+      return;
+    }
+    if (!write_bytes(command.output, wrapped.stdout_text)) {
+      set_status("That tool could not be run.");
+      return;
+    }
+    if (notes_)
+      notes_->clear();
     set_status("Done.");
+    return;
+  }
+  show_notes(result.output);
 }
 
 void MainWindow::on_build()

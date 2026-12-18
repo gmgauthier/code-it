@@ -64,6 +64,10 @@ class UiProbe {
   {
     window_.amiga_item_->set_active(true);
   }
+  void choose_macintosh()
+  {
+    window_.mac_item_->set_active(true);
+  }
   void choose_8086()
   {
     window_.pc_item_->set_active(true);
@@ -151,6 +155,11 @@ int main(int argc, char** argv)
                                        "  return 0;\n"
                                        "}\n";
     std::ofstream(root / "hello.s68") << "        nop\n";
+    std::ofstream(root / "flags.c") << "char *p;\n"
+                                       "void mark(void)\n"
+                                       "{\n"
+                                       "    p = p | 0x80000000;\n"
+                                       "}\n";
   }
 
   Gtk::Main kit(argc, argv);
@@ -195,11 +204,34 @@ int main(int argc, char** argv)
   flush();
   CHECK(probe.check_sensitive());
   CHECK(!probe.assemble_sensitive());
+  const int s68_page = probe.pages() - 1;
+
+  probe.choose_macintosh();
+  flush();
+  expect_text(probe.mode_label(), "16-bit · Macintosh", "mac pin");
+  probe.open_path((root / "flags.c").string());
+  flush();
+  expect_text(probe.language_label(), "C89", "flags language");
+  const int flags_page = probe.pages() - 1;
+  probe.set_utility(1);
+  probe.activate_check();
+  flush();
+  expect_text(probe.status(), "1 note.", "mac high byte");
+  CHECK(has_note(probe, 4, "That uses the high byte of a pointer."));
 
   probe.choose_amiga();
   flush();
   expect_text(probe.mode_label(), "16-bit · Amiga", "amiga pin");
+  probe.set_page(s68_page);
+  flush();
   CHECK(probe.assemble_sensitive());
+  probe.set_page(flags_page);
+  flush();
+  probe.set_utility(1);
+  probe.activate_check();
+  flush();
+  expect_text(probe.status(), "Done.", "amiga high byte");
+  CHECK(probe.note_rows() == 0);
 
   probe.choose_traditional();
   flush();

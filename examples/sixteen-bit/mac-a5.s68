@@ -1,0 +1,12 @@
+; On the Macintosh pin each instruction is That needs A5, once per line.
+; On the Atari ST and the Amiga this DS storage is ordinary, and Check is clean.
+        move.l  ThePort,a0
+        move.l  #ThePort,d0
+        move.l  ThePort(a0),d0
+        move.l  ThePort(pc),d0
+        move.l  ThePort,ThePort
+        move.w  Rows,d0
+        move.b  Flag,d0
+ThePort ds.l    1
+Rows:   ds.w    1
+Flag    ds.b    1

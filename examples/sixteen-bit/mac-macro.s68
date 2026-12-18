@@ -1,0 +1,5 @@
+; A DS name inside a macro is not A5 storage. The MACRO line is Unchecked.
+        macro
+ThePort ds.l    1
+        endm
+        move.l  ThePort,a0

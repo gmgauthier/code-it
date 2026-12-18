@@ -37,7 +37,8 @@ enum class Language {
   AtariBasic,
   Mos6502,
   Action,
-  M68000
+  M68000,
+  RMaker
 };
 
 const char* language_name(Language language);

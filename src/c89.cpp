@@ -14,6 +14,7 @@ constexpr const char* kPointer = "A pointer does not fit in an int.";
 constexpr const char* kStruct = "That struct's size differs.";
 constexpr const char* k8086 = "That needs the 8086.";
 constexpr const char* kAmiga = "That needs the Amiga.";
+constexpr const char* kHighByte = "That uses the high byte of a pointer.";
 
 enum class Base { None, Void, Char, Short, Int, Long, Struct, Float };
 
@@ -67,18 +68,19 @@ Span scalar_span(CModel model, Base base)
   if (base == Base::Short)
     return {2, 2};
   if (base == Base::Int) {
-    if (model == CModel::Amiga)
+    if (model == CModel::Amiga || model == CModel::Macintosh)
       return {4, 4};
     return {2, 2};
   }
   if (base == Base::Long) {
-    if (model == CModel::Amiga)
+    if (model == CModel::Amiga || model == CModel::Macintosh)
       return {4, 4};
     return {4, 2};
   }
   return {-1, 1};
 }
 
+/* Amiga SAS/C and the Macintosh model use a 32-bit pointer on a longword. */
 Span pointer_span(CModel model)
 {
   if (model == CModel::Intel8086)
@@ -497,14 +499,15 @@ class Parser {
     const int s86 = layout(CModel::Intel8086, fields, structs_, 0).size;
     const int sst = layout(CModel::AtariSt, fields, structs_, 0).size;
     const int sam = layout(CModel::Amiga, fields, structs_, 0).size;
-    if (s86 < 0 || sst < 0 || sam < 0) {
+    const int smac = layout(CModel::Macintosh, fields, structs_, 0).size;
+    if (s86 < 0 || sst < 0 || sam < 0 || smac < 0) {
       if (!name.empty())
         structs_[name].known = false;
       return;
     }
     if (!name.empty())
-      structs_out_.push_back(C89Struct{name, C89Size{s86, sst, sam}});
-    if (s86 != sst || sst != sam)
+      structs_out_.push_back(C89Struct{name, C89Size{s86, sst, sam, smac}});
+    if (s86 != sst || sst != sam || sam != smac)
       add_note(line, kStruct);
   }
 
@@ -839,11 +842,109 @@ class Parser {
     return level > 0;
   }
 
+  int hex_digit(char c) const
+  {
+    if (c >= '0' && c <= '9')
+      return c - '0';
+    if (c >= 'a' && c <= 'f')
+      return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F')
+      return c - 'A' + 10;
+    return -1;
+  }
+
+  /* Bits 24 through 31 are the high byte of a 32-bit pointer. A 68000
+     Macintosh address uses 24 bits, so a program can hide a flag there. */
+  bool take_high_constant(bool& high)
+  {
+    skip_space();
+    if (cur() < '0' || cur() > '9')
+      return false;
+    unsigned long value = 0;
+    const bool hex = cur() == '0' && i_ + 2 < text_.size() &&
+                     (text_[i_ + 1] == 'x' || text_[i_ + 1] == 'X') &&
+                     hex_digit(text_[i_ + 2]) >= 0;
+    if (hex) {
+      bump();
+      bump();
+      int digit = hex_digit(cur());
+      while (digit >= 0) {
+        value = value * 16UL + static_cast<unsigned long>(digit);
+        bump();
+        digit = hex_digit(cur());
+      }
+    } else {
+      while (!done() && cur() >= '0' && cur() <= '9') {
+        value = value * 10UL + static_cast<unsigned long>(cur() - '0');
+        bump();
+      }
+    }
+    while (!done() && (cur() == 'u' || cur() == 'U' || cur() == 'l' || cur() == 'L'))
+      bump();
+    high = (value & 0xFF000000UL) != 0;
+    return true;
+  }
+
+  void note_high_byte(int line, bool comma_stops, bool saw_or)
+  {
+    bool saw_high = false;
+    int paren = 0;
+    while (!done()) {
+      skip_space();
+      if (done())
+        break;
+      if (cur() == '"' || cur() == '\'') {
+        skip_string();
+        continue;
+      }
+      if (cur() == '(') {
+        ++paren;
+        bump();
+        continue;
+      }
+      if (cur() == ')') {
+        if (paren > 0)
+          --paren;
+        bump();
+        continue;
+      }
+      if (paren == 0 && comma_stops && cur() == ',')
+        break;
+      if (paren == 0 && (cur() == ';' || cur() == '{' || cur() == '}')) {
+        if (cur() == ';')
+          bump();
+        break;
+      }
+      if (cur() == '|' && i_ + 1 < text_.size() && text_[i_ + 1] == '|') {
+        bump();
+        bump();
+        continue;
+      }
+      if (cur() == '|') {
+        saw_or = true;
+        bump();
+        continue;
+      }
+      bool high = false;
+      if (take_high_constant(high)) {
+        if (high)
+          saw_high = true;
+        continue;
+      }
+      bump();
+    }
+    if (saw_or && saw_high)
+      add_note(line, kHighByte);
+  }
+
   void check_store(const AbsType& dest, int line, bool comma_stops)
   {
     if (is_int(dest) && rhs_is_pointer())
       add_note(line, kPointer);
-    skip_rest(comma_stops);
+    if (model_ == CModel::Macintosh && is_pointer_value(dest))
+      note_high_byte(line, comma_stops, false);
+    else
+      skip_rest(comma_stops);
   }
 
   void parse_block(const std::vector<Param>& params)
@@ -913,6 +1014,18 @@ class Parser {
       const std::string name = read_word();
       if (eat(':'))
         return;
+      if (eat('|')) {
+        if (!eat('=')) {
+          skip_rest(false);
+          return;
+        }
+        const AbsType dest = lookup(name);
+        if (model_ == CModel::Macintosh && is_pointer_value(dest))
+          note_high_byte(line, false, true);
+        else
+          skip_rest(false);
+        return;
+      }
       if (eat('=')) {
         check_store(lookup(name), line, false);
         return;

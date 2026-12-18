@@ -7,9 +7,11 @@
 
 namespace codeit {
 
-/* 8086 small Lattice, Atari ST Alcyon and Megamax, Amiga SAS/C. The pin
-   selects which vendor words are legal. Sizes are compared across all three. */
-enum class CModel { Intel8086, AtariSt, Amiga };
+/* 8086 small Lattice, Atari ST Alcyon and Megamax, Amiga SAS/C, and
+   Macintosh 128/512. The pin selects which vendor words are legal, and the
+   high byte of a pointer is reported on the Macintosh pin. Sizes are compared
+   across all four. */
+enum class CModel { Intel8086, AtariSt, Amiga, Macintosh };
 
 struct C89Note {
   int line = 0;
@@ -20,6 +22,7 @@ struct C89Size {
   int intel8086 = 0;
   int atari_st = 0;
   int amiga = 0;
+  int macintosh = 0;
 };
 
 struct C89Struct {

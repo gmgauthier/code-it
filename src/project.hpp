@@ -49,6 +49,7 @@ struct ToolResult {
   bool started = false;
   int status = 0;
   std::string output;
+  std::string stdout_text;
 };
 
 ProjectFile read_project_file(const std::string& path);

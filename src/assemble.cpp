@@ -15,11 +15,21 @@ bool plan_assemble(AssembleFormat format, const std::string& source, AssembleCom
   if (stem.empty())
     return false;
   const std::filesystem::path parent = path.parent_path();
-  const char* extension = format == AssembleFormat::Tos ? ".tos" : ".o";
-  const std::filesystem::path output =
-      parent.empty() ? std::filesystem::path(stem + extension) : parent / (stem + extension);
   command.directory = parent.empty() ? std::string(".") : parent.string();
-  command.output = output.string();
+  command.macbinary.clear();
+  command.image.clear();
+  const auto beside = [&](const std::string& name) {
+    return parent.empty() ? std::filesystem::path(name) : parent / name;
+  };
+  if (format == AssembleFormat::MacBinary) {
+    command.image = beside(stem + ".binraw").string();
+    command.output = beside(stem + ".bin").string();
+    command.argv = {"vasmm68k_mot", "-Fbin", "-o", command.image, path.string()};
+    command.macbinary = {"macstream", "-d", command.image};
+    return true;
+  }
+  const char* extension = format == AssembleFormat::Tos ? ".tos" : ".o";
+  command.output = beside(stem + extension).string();
   const char* flag = format == AssembleFormat::Tos ? "-Ftos" : "-Fhunk";
   command.argv = {"vasmm68k_mot", flag, "-o", command.output, path.string()};
   return true;

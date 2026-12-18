@@ -1,0 +1,7 @@
+; Macintosh 128/512 program. Assemble writes name.bin.
+; vasmm68k_mot writes a raw image. macstream -d wraps it as MacBinary.
+; Mini vMac imports that file. Neither tool is in the package.
+        move.l  ThePort(A5),a0
+        _GetNewWindow
+        rts
+ThePort ds.l    1

@@ -1,0 +1,9 @@
+; Not a trap on the Macintosh pin, the Atari ST, or the Amiga.
+; Each instruction is Unknown mnemonic.
+        $9FFF           d0
+        $B000           d0
+        $A00            d0
+        $A0000          d0
+        $A000.W         d0
+        GetNewWindow    d0
+        _GetNewWindow.L d0
