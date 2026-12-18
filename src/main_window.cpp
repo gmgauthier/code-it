@@ -314,6 +314,8 @@ void MainWindow::build_menu()
       add_item(*language_menu, "_RMaker", sigc::mem_fun(*this, &MainWindow::on_rmaker), false);
   cbm2_item_ =
       add_item(*language_menu, "C_64 BASIC", sigc::mem_fun(*this, &MainWindow::on_cbm2), false);
+  applesoft_item_ = add_item(*language_menu, "A_pplesoft",
+                             sigc::mem_fun(*this, &MainWindow::on_applesoft), false);
   add_menu("_Language", *language_menu);
 
   auto* project = Gtk::manage(new Gtk::Menu());
@@ -1159,6 +1161,8 @@ void MainWindow::refresh_actions()
     rmaker_item_->set_sensitive(have);
   if (cbm2_item_ != nullptr)
     cbm2_item_->set_sensitive(have);
+  if (applesoft_item_ != nullptr)
+    applesoft_item_->set_sensitive(have);
   const bool project_open = !project_root_.empty();
   if (close_project_item_ != nullptr)
     close_project_item_->set_sensitive(project_open);
@@ -1637,6 +1641,16 @@ void MainWindow::on_cbm2()
     return;
   buffer->language = Language::Cbm2;
   buffer->editor->set_language(Language::Cbm2);
+  refresh_actions();
+}
+
+void MainWindow::on_applesoft()
+{
+  Buffer* buffer = current();
+  if (buffer == nullptr)
+    return;
+  buffer->language = Language::Applesoft;
+  buffer->editor->set_language(Language::Applesoft);
   refresh_actions();
 }
 

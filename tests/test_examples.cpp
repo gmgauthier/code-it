@@ -141,6 +141,11 @@ int main(int argc, char** argv)
   expect_clean(codeit::check_basic(cbm, codeit::BasicDialect::Cbm2), "hello.cb2");
   expect_style(cbm, codeit::Language::Cbm2, "PRINT", codeit::kStyleKeyword, "hello.cb2");
 
+  const auto aps = read_file(root / "eight-bit" / "hello.aps");
+  expect_language(root / "eight-bit" / "hello.aps", codeit::Language::Applesoft, "Applesoft");
+  expect_clean(codeit::check_basic(aps, codeit::BasicDialect::Applesoft), "hello.aps");
+  expect_style(aps, codeit::Language::Applesoft, "PRINT", codeit::kStyleKeyword, "hello.aps");
+
   const auto dow = read_file(root / "eight-bit" / "dow.act");
   expect_language(root / "eight-bit" / "dow.act", codeit::Language::Action, "Action!");
   expect_clean(codeit::check_action(dow), "dow.act");

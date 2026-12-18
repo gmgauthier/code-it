@@ -10,11 +10,12 @@
 
 namespace codeit {
 
-enum class BasicDialect { Cbm2 };
+enum class BasicDialect { Cbm2, Applesoft };
 
 /* ASCII listing. Notes use editor lines, starting at 1.
  * Commodore BASIC 2.0 allows 80 characters. A one-letter abbreviation is
- * accepted when only one statement starts with that letter. */
+ * accepted when only one statement starts with that letter.
+ * Applesoft allows 239 characters. Integer BASIC stays out. There is no ELSE. */
 std::vector<BasicNote> check_basic(const std::string& text, BasicDialect dialect);
 std::vector<unsigned char> highlight_basic(const std::string& text, BasicDialect dialect);
 

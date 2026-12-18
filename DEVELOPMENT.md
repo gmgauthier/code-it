@@ -286,7 +286,7 @@ Apple II high-bit text sets bit 7 on `$20`–`$7E`. A line break is `$8D` on dis
 
 M1 is Commodore BASIC 2.0. A `.cb2` file opens as that language. `.CB2` stays Plain. The sentences stay `Unknown keyword.`, `Broken statement.`, `FOR without NEXT.`, `No such line.`, and `That line is too long.` A logical line of 80 is allowed. 81 is too long. Keywords are case-insensitive. An abbreviation is the keyword's first letter, not an Atari period form. `?` is `PRINT`. There is no `ELSE`. One statement parser uses a dialect table. The buffer is an ASCII listing.
 
-M2 is Applesoft. Integer BASIC stays out. M3 is Turbo-BASIC XL, the Atari dialect people write, and it does not replace Atari BASIC. M4 and M5 extend the Commodore table. Tag `v6.0.0` at M5.
+M2 is Applesoft. A `.aps` file opens as that language. `.APS` stays Plain. Integer BASIC stays out, so `MOD` and `CLR` are `Unknown keyword.`. There is no `ELSE`. A logical line of 239 is allowed. 240 is too long. A one-letter abbreviation is not accepted. `?` is `PRINT`. `COLOR=`, `HIMEM:`, and `&` are statements. M3 is Turbo-BASIC XL, the Atari dialect people write, and it does not replace Atari BASIC. M4 and M5 extend the Commodore table. Tag `v6.0.0` at M5.
 
 ### 7.0 — Tokenized BASIC
 

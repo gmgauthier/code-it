@@ -84,6 +84,7 @@ class MainWindow : public Gtk::Window {
   void on_m68000();
   void on_rmaker();
   void on_cbm2();
+  void on_applesoft();
   void on_check();
   void on_column_select();
   void on_toggle_bookmark();
@@ -275,6 +276,7 @@ class MainWindow : public Gtk::Window {
   Gtk::MenuItem* m68000_item_ = nullptr;
   Gtk::MenuItem* rmaker_item_ = nullptr;
   Gtk::MenuItem* cbm2_item_ = nullptr;
+  Gtk::MenuItem* applesoft_item_ = nullptr;
   Gtk::MenuItem* build_item_ = nullptr;
   Gtk::MenuItem* options_item_ = nullptr;
   std::vector<Gtk::MenuItem*> tool_items_;

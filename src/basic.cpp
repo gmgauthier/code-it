@@ -5,6 +5,7 @@
 #include "highlight.hpp"
 
 #include <cstring>
+#include <iterator>
 #include <string>
 #include <unordered_set>
 #include <vector>
@@ -33,6 +34,24 @@ const char* kCbm2Functions[] = {
 
 const char* kCbm2Glue[] = {"AND", "OR", "NOT", "TO", "STEP", "THEN"};
 
+const char* kApsStatements[] = {
+    "CALL",    "CLEAR",   "COLOR=", "CONT",   "DATA",   "DEF",  "DEL",   "DIM",     "DRAW",
+    "END",     "FLASH",   "FOR",    "GET",    "GOSUB",  "GOTO", "GR",    "HCOLOR=", "HGR",
+    "HGR2",    "HIMEM:",  "HLIN",   "HOME",   "HPLOT",  "HTAB", "IF",    "IN#",     "INPUT",
+    "INVERSE", "LET",     "LIST",   "LOAD",   "LOMEM:", "NEW",  "NEXT",  "NORMAL",  "NOTRACE",
+    "ON",      "ONERR",   "PLOT",   "POKE",   "POP",    "PR#",  "PRINT", "READ",    "RECALL",
+    "REM",     "RESTORE", "RESUME", "RETURN", "ROT=",   "RUN",  "SAVE",  "SCALE=",  "SHLOAD",
+    "SPEED=",  "STOP",    "STORE",  "TEXT",   "TRACE",  "VLIN", "VTAB",  "WAIT",    "XDRAW",
+};
+
+const char* kApsFunctions[] = {
+    "ABS", "ASC", "ATN",  "CHR$", "COS",  "EXP", "FN",     "FRE", "INT",  "LEFT$",
+    "LEN", "LOG", "MID$", "PDL",  "PEEK", "POS", "RIGHT$", "RND", "SCRN", "SGN",
+    "SIN", "SPC", "SQR",  "STR$", "TAB",  "TAN", "USR",    "VAL",
+};
+
+const char* kApsGlue[] = {"AND", "OR", "NOT", "TO", "STEP", "THEN", "AT"};
+
 enum class Kind { None, Statement, Function, Glue };
 
 struct Table {
@@ -45,22 +64,44 @@ struct Table {
   int line_max;
   bool question;
   bool letter_abbrev;
+  bool ampersand;
 };
+
+int count_of(const char* const* begin, const char* const* end)
+{
+  return static_cast<int>(end - begin);
+}
+
+Table make_table(const char* const* statements, int statement_count, const char* const* functions,
+                 int function_count, const char* const* glue, int glue_count, int line_max,
+                 bool question, bool letter_abbrev, bool ampersand)
+{
+  Table table{};
+  table.statements = statements;
+  table.statement_count = statement_count;
+  table.functions = functions;
+  table.function_count = function_count;
+  table.glue = glue;
+  table.glue_count = glue_count;
+  table.line_max = line_max;
+  table.question = question;
+  table.letter_abbrev = letter_abbrev;
+  table.ampersand = ampersand;
+  return table;
+}
 
 Table table_for(BasicDialect dialect)
 {
-  Table table{};
-  table.statements = kCbm2Statements;
-  table.statement_count = static_cast<int>(sizeof kCbm2Statements / sizeof kCbm2Statements[0]);
-  table.functions = kCbm2Functions;
-  table.function_count = static_cast<int>(sizeof kCbm2Functions / sizeof kCbm2Functions[0]);
-  table.glue = kCbm2Glue;
-  table.glue_count = static_cast<int>(sizeof kCbm2Glue / sizeof kCbm2Glue[0]);
-  table.line_max = 80;
-  table.question = true;
-  table.letter_abbrev = true;
-  (void)dialect;
-  return table;
+  if (dialect == BasicDialect::Applesoft) {
+    return make_table(kApsStatements,
+                      count_of(std::begin(kApsStatements), std::end(kApsStatements)), kApsFunctions,
+                      count_of(std::begin(kApsFunctions), std::end(kApsFunctions)), kApsGlue,
+                      count_of(std::begin(kApsGlue), std::end(kApsGlue)), 239, true, false, true);
+  }
+  return make_table(
+      kCbm2Statements, count_of(std::begin(kCbm2Statements), std::end(kCbm2Statements)),
+      kCbm2Functions, count_of(std::begin(kCbm2Functions), std::end(kCbm2Functions)), kCbm2Glue,
+      count_of(std::begin(kCbm2Glue), std::end(kCbm2Glue)), 80, true, true, false);
 }
 
 bool is_letter(unsigned char c)
@@ -145,7 +186,7 @@ void skip_space(const std::string& text, std::size_t& i, std::size_t end)
     ++i;
 }
 
-std::string read_word(const std::string& text, std::size_t& i, std::size_t end)
+std::string read_word(const Table& table, const std::string& text, std::size_t& i, std::size_t end)
 {
   if (i >= end || !is_letter(static_cast<unsigned char>(text[i])))
     return {};
@@ -157,7 +198,15 @@ std::string read_word(const std::string& text, std::size_t& i, std::size_t end)
     ++i;
   if (i < end && text[i] == '#')
     ++i;
-  return upper_copy(text.substr(begin, i - begin));
+  std::string word = upper_copy(text.substr(begin, i - begin));
+  if (i < end && (text[i] == '=' || text[i] == ':')) {
+    const std::string with = word + text[i];
+    if (find_word_text(table.statements, table.statement_count, with) != nullptr) {
+      ++i;
+      word = with;
+    }
+  }
+  return word;
 }
 
 bool read_number(const std::string& text, std::size_t& i, std::size_t end, int& out)
@@ -177,7 +226,25 @@ bool read_number(const std::string& text, std::size_t& i, std::size_t end, int& 
   return true;
 }
 
-std::size_t statement_end(const std::string& text, std::size_t begin, std::size_t end)
+bool colon_binds_keyword(const Table& table, const std::string& text, std::size_t colon)
+{
+  if (colon == 0)
+    return false;
+  std::size_t begin = colon;
+  while (begin > 0) {
+    const unsigned char c = static_cast<unsigned char>(text[begin - 1]);
+    if (!is_letter(c) && !is_digit(c))
+      break;
+    --begin;
+  }
+  if (begin == colon)
+    return false;
+  const std::string word = upper_copy(text.substr(begin, colon - begin)) + ":";
+  return find_word_text(table.statements, table.statement_count, word) != nullptr;
+}
+
+std::size_t statement_end(const Table& table, const std::string& text, std::size_t begin,
+                          std::size_t end)
 {
   bool quote = false;
   for (std::size_t i = begin; i < end; ++i) {
@@ -188,7 +255,7 @@ std::size_t statement_end(const std::string& text, std::size_t begin, std::size_
     }
     if (text[i] == '"')
       quote = true;
-    else if (text[i] == ':')
+    else if (text[i] == ':' && !colon_binds_keyword(table, text, i))
       return i;
   }
   return end;
@@ -217,8 +284,8 @@ bool balanced(const std::string& text, std::size_t begin, std::size_t end)
   return !quote && paren == 0;
 }
 
-bool find_word(const std::string& text, std::size_t begin, std::size_t end, const char* word,
-               std::size_t& at)
+bool find_word(const Table& table, const std::string& text, std::size_t begin, std::size_t end,
+               const char* word, std::size_t& at)
 {
   bool quote = false;
   std::size_t i = begin;
@@ -236,7 +303,7 @@ bool find_word(const std::string& text, std::size_t begin, std::size_t end, cons
     }
     if (is_letter(static_cast<unsigned char>(text[i]))) {
       const std::size_t word_at = i;
-      const std::string got = read_word(text, i, end);
+      const std::string got = read_word(table, text, i, end);
       if (got == word) {
         at = word_at;
         return true;
@@ -294,14 +361,20 @@ Head read_head(const Table& table, const std::string& text, std::size_t i, std::
     head.after = i + 1;
     return head;
   }
-  const std::string word = read_word(text, i, end);
+  if (table.ampersand && text[i] == '&') {
+    head.kind = Kind::Statement;
+    head.means = "&";
+    head.after = i + 1;
+    return head;
+  }
+  const std::string word = read_word(table, text, i, end);
   if (word.empty())
     return head;
   if (word == "GO") {
     std::size_t next = i;
     skip_space(text, next, end);
     std::size_t to_at = next;
-    const std::string second = read_word(text, to_at, end);
+    const std::string second = read_word(table, text, to_at, end);
     if (second == "TO") {
       head.kind = Kind::Statement;
       head.means = "GOTO";
@@ -337,12 +410,13 @@ void add_note(std::vector<BasicNote>& notes, int line, const char* message)
 
 bool is_basic(Language language)
 {
-  return language == Language::Cbm2;
+  return language == Language::Cbm2 || language == Language::Applesoft;
 }
 
 BasicDialect basic_dialect(Language language)
 {
-  (void)language;
+  if (language == Language::Applesoft)
+    return BasicDialect::Applesoft;
   return BasicDialect::Cbm2;
 }
 
@@ -390,7 +464,7 @@ std::vector<BasicNote> check_basic(const std::string& text, BasicDialect dialect
             i = end;
             break;
           }
-          const std::size_t stmt_end = statement_end(line, i, end);
+          const std::size_t stmt_end = statement_end(table, line, i, end);
           if (head.kind == Kind::None && head.after == i) {
             add_note(notes, editor_line, kBroken);
           } else if (!balanced(line, i, stmt_end)) {
@@ -404,11 +478,11 @@ std::vector<BasicNote> check_basic(const std::string& text, BasicDialect dialect
           } else if (is_means(head.means, "FOR")) {
             std::size_t at = head.after;
             skip_space(line, at, stmt_end);
-            const std::string name = read_word(line, at, stmt_end);
+            const std::string name = read_word(table, line, at, stmt_end);
             skip_space(line, at, stmt_end);
             std::size_t to_at = 0;
             if (!name_ok(table, name) || at >= stmt_end || line[at] != '=' ||
-                !find_word(line, at + 1, stmt_end, "TO", to_at)) {
+                !find_word(table, line, at + 1, stmt_end, "TO", to_at)) {
               add_note(notes, editor_line, kBroken);
             } else {
               OpenFor loop;
@@ -419,7 +493,7 @@ std::vector<BasicNote> check_basic(const std::string& text, BasicDialect dialect
           } else if (is_means(head.means, "NEXT")) {
             std::size_t at = head.after;
             skip_space(line, at, stmt_end);
-            const std::string name = read_word(line, at, stmt_end);
+            const std::string name = read_word(table, line, at, stmt_end);
             if (!name_ok(table, name) || loops.empty() || loops.back().name != name)
               add_note(notes, editor_line, kBroken);
             else
@@ -433,7 +507,7 @@ std::vector<BasicNote> check_basic(const std::string& text, BasicDialect dialect
               jumps.push_back(Jump{editor_line, target});
           } else if (is_means(head.means, "IF")) {
             std::size_t then_at = 0;
-            if (!find_word(line, head.after, stmt_end, "THEN", then_at)) {
+            if (!find_word(table, line, head.after, stmt_end, "THEN", then_at)) {
               add_note(notes, editor_line, kBroken);
             } else {
               std::size_t at = then_at + 4;
@@ -504,6 +578,11 @@ std::vector<unsigned char> highlight_basic(const std::string& text, BasicDialect
       ++i;
       continue;
     }
+    if (table.ampersand && ch == '&') {
+      styles[i] = kStyleKeyword;
+      ++i;
+      continue;
+    }
     if (is_digit(ch)) {
       while (i < n && is_digit(static_cast<unsigned char>(text[i]))) {
         styles[i] = kStyleNumber;
@@ -514,7 +593,7 @@ std::vector<unsigned char> highlight_basic(const std::string& text, BasicDialect
     if (is_letter(ch)) {
       const std::size_t begin = i;
       std::size_t cursor = i;
-      const std::string word = read_word(text, cursor, n);
+      const std::string word = read_word(table, text, cursor, n);
       const char* means = nullptr;
       const Kind kind = lookup(table, word, means);
       if (kind != Kind::None) {
