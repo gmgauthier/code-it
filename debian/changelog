@@ -1,3 +1,9 @@
+code-it (14.0.1-1) unstable; urgency=medium
+
+  * The minimap is narrower and follows a CR line, a project tool sits between Build and Options, menu mnemonics are unique, and a catalog keeps an open project's file list.
+
+ -- Greg Gauthier <gmgauthier@protonmail.com>  Fri, 18 Dec 2026 21:57:00 +0000
+
 code-it (14.0.0-1) unstable; urgency=medium
 
   * The editor holds more than one caret. A minimap in the margin draws one mark for every eight columns.

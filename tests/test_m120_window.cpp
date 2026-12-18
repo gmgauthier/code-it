@@ -248,6 +248,23 @@ int main(int argc, char** argv)
   CHECK(probe.pages() == before + 1);
   expect_text(probe.language_label(), "C89", "opened from folder");
 
+  probe.open_path((proj / "demo.bin").string());
+  flush();
+  CHECK(probe.file_count() == 7);
+  expect_text(probe.status(), "4 resources.", "project catalog");
+  expect_text(probe.file_name(0), "catalog.dsk", "project kept");
+  expect_resources(probe, 1, "project bin");
+  CHECK(probe.pages() == before + 1);
+
+  probe.open_path(sample.string());
+  flush();
+  CHECK(probe.file_count() == 8);
+  expect_text(probe.file_name(0), "catalog.dsk", "external keeps project");
+  expect_text(probe.file_name(7), "demo.bin", "appended catalog");
+  expect_resources(probe, 7, "appended");
+  expect_text(probe.status(), "4 resources.", "external catalog");
+  CHECK(probe.pages() == before + 1);
+
   flush();
   const int result = suite_test::done("m120-window");
   window.reset();

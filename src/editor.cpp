@@ -20,6 +20,8 @@ namespace {
 const int kBookmark = 1;
 const int kBookmarkMask = 1 << kBookmark;
 const int kMinimapMargin = 2;
+const int kMinimapStyle = 40;
+const int kMinimapPointSize = 6;
 
 int eol_mode(LineEnding ending)
 {
@@ -509,6 +511,10 @@ void Editor::setup()
   colour(kStylePreprocessor, 0x800080, false);
   colour(kStyleHeading, 0x000080, true);
   colour(kStyleCode, 0x404040, false);
+  send(SCI_STYLESETFONT, kMinimapStyle, reinterpret_cast<std::intptr_t>("Monospace"));
+  send(SCI_STYLESETSIZE, kMinimapStyle, kMinimapPointSize);
+  send(SCI_STYLESETFORE, kMinimapStyle, 0x404040);
+  send(SCI_STYLESETBACK, kMinimapStyle, 0xE0E0E0);
 
   send(SCI_SETMARGINTYPEN, 0, SC_MARGIN_SYMBOL);
   send(SCI_SETMARGINWIDTHN, 0, 16);
@@ -592,10 +598,12 @@ void Editor::fit_line_margin()
 void Editor::fit_minimap()
 {
   const std::string sample(static_cast<std::size_t>(kMinimapColumns), '#');
-  int width = static_cast<int>(
-      send(SCI_TEXTWIDTH, STYLE_DEFAULT, reinterpret_cast<std::intptr_t>(sample.c_str())));
+  int width = static_cast<int>(send(SCI_TEXTWIDTH, static_cast<std::uintptr_t>(kMinimapStyle),
+                                    reinterpret_cast<std::intptr_t>(sample.c_str())));
   if (width < 8)
-    width = kMinimapColumns * 8;
+    width = kMinimapColumns * 3;
+  else
+    width += 2;
   send(SCI_SETMARGINWIDTHN, kMinimapMargin, width);
 }
 
@@ -606,16 +614,21 @@ void Editor::paint_minimap()
   painting_ = true;
   const std::string body = text();
   const int lines = line_count();
-  std::size_t at = 0;
   for (int line = 0; line < lines; ++line) {
-    const std::size_t stop = body.find('\n', at);
-    const std::size_t count = stop == std::string::npos ? std::string::npos : stop - at;
-    const std::string bar = minimap_bar(std::string_view(body).substr(at, count));
+    const int start = position_of_line(line);
+    const int end = end_of_line(line);
+    std::string_view slice;
+    if (start >= 0 && end >= start && static_cast<std::size_t>(start) <= body.size()) {
+      const auto from = static_cast<std::size_t>(start);
+      auto count = static_cast<std::size_t>(end - start);
+      if (from + count > body.size())
+        count = body.size() - from;
+      slice = std::string_view(body).substr(from, count);
+    }
+    const std::string bar = minimap_bar(slice);
+    send(SCI_MARGINSETSTYLE, static_cast<std::uintptr_t>(line), kMinimapStyle);
     send(SCI_MARGINSETTEXT, static_cast<std::uintptr_t>(line),
          reinterpret_cast<std::intptr_t>(bar.c_str()));
-    if (stop == std::string::npos)
-      break;
-    at = stop + 1;
   }
   painting_ = false;
 }
