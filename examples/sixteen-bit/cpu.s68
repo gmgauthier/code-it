@@ -1,0 +1,4 @@
+; The 68010 ask covers this whole listing.
+        movec   d0,vbr
+        opt     p=68010
+        rtd     #4

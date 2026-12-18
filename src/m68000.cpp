@@ -1275,7 +1275,7 @@ void set_cpu(const std::string& token, int& cpu)
     cpu = 2;
 }
 
-void apply_opt(const std::string& operand, int& cpu)
+void apply_opt(const std::string& operand, int& cpu, int* peak)
 {
   const std::string text = upper_copy(operand);
   for (std::size_t i = 0; i + 2 < text.size(); ++i) {
@@ -1287,6 +1287,8 @@ void apply_opt(const std::string& operand, int& cpu)
     while (j < text.size() && is_word(static_cast<unsigned char>(text[j])))
       ++j;
     set_cpu(text.substr(begin, j - begin), cpu);
+    if (peak != nullptr && cpu > *peak)
+      *peak = cpu;
     i = j;
   }
 }
@@ -1462,9 +1464,21 @@ std::vector<std::string> a5_names(const std::string& text)
   return names;
 }
 
-void check_line(const std::string& text, int& cpu, int& depth, std::vector<std::string>& macros,
-                const std::vector<std::string>& a5, M68kPin pin, int line,
-                std::vector<M68kNote>& notes)
+void read_cpu(const Parsed& parsed, int& cpu, int* peak)
+{
+  if (parsed.name == "OPT")
+    apply_opt(parsed.operand, cpu, peak);
+  else if (parsed.name == "MACHINE")
+    apply_machine(parsed.operand, cpu);
+  else
+    set_cpu(parsed.name, cpu);
+  if (peak != nullptr && cpu > *peak)
+    *peak = cpu;
+}
+
+void check_line(const std::string& text, int& cpu, int floor, int& depth,
+                std::vector<std::string>& macros, const std::vector<std::string>& a5, M68kPin pin,
+                int line, std::vector<M68kNote>& notes)
 {
   const Parsed parsed = parse_line(text);
   if (depth > 0) {
@@ -1482,12 +1496,9 @@ void check_line(const std::string& text, int& cpu, int& depth, std::vector<std::
     return;
   }
   if (parsed.kind == Word::Dir) {
-    if (parsed.name == "OPT")
-      apply_opt(parsed.operand, cpu);
-    else if (parsed.name == "MACHINE")
-      apply_machine(parsed.operand, cpu);
-    else
-      set_cpu(parsed.name, cpu);
+    read_cpu(parsed, cpu, nullptr);
+    if (cpu < floor)
+      cpu = floor;
     if (parsed.name == "MACRO") {
       std::string macro = parsed.label;
       if (macro.empty()) {
@@ -1619,6 +1630,40 @@ void paint_line(const std::string& text, std::size_t begin, std::size_t end,
   }
 }
 
+int file_cpu(const std::string& text)
+{
+  int cpu = 0;
+  int peak = 0;
+  int depth = 0;
+  std::size_t start = 0;
+  while (start <= text.size()) {
+    std::size_t stop = text.find('\n', start);
+    if (stop == std::string::npos)
+      stop = text.size();
+    std::string line = text.substr(start, stop - start);
+    if (!line.empty() && line.back() == '\r')
+      line.pop_back();
+    const bool trailing = stop == text.size() && line.empty() && start != 0;
+    if (!trailing) {
+      const Parsed parsed = parse_line(line);
+      if (depth > 0) {
+        if (parsed.name == "MACRO")
+          ++depth;
+        else if (parsed.name == "ENDM" && depth > 0)
+          --depth;
+      } else if (!parsed.blank && !parsed.equate && parsed.kind == Word::Dir) {
+        read_cpu(parsed, cpu, &peak);
+        if (parsed.name == "MACRO")
+          ++depth;
+      }
+    }
+    if (stop == text.size())
+      break;
+    start = stop + 1;
+  }
+  return peak;
+}
+
 }  // namespace
 
 std::vector<M68kNote> check_m68000(const std::string& text, M68kPin pin)
@@ -1627,7 +1672,8 @@ std::vector<M68kNote> check_m68000(const std::string& text, M68kPin pin)
   std::vector<std::string> macros;
   const std::vector<std::string> a5 =
       pin == M68kPin::Macintosh ? a5_names(text) : std::vector<std::string>();
-  int cpu = 0;
+  const int floor = file_cpu(text);
+  int cpu = floor;
   int depth = 0;
   std::size_t start = 0;
   int editor_line = 1;
@@ -1640,7 +1686,7 @@ std::vector<M68kNote> check_m68000(const std::string& text, M68kPin pin)
       line.pop_back();
     const bool trailing = stop == text.size() && line.empty() && start != 0;
     if (!trailing)
-      check_line(line, cpu, depth, macros, a5, pin, editor_line, notes);
+      check_line(line, cpu, floor, depth, macros, a5, pin, editor_line, notes);
     if (stop == text.size())
       break;
     start = stop + 1;

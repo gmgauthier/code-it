@@ -23,6 +23,7 @@ These files are UTF-8 with LF line endings, except `hello.prg`, `hello.apt`, `he
 | [eight-bit/hello.cb35](eight-bit/hello.cb35) | 8-bit | BASIC 3.5 |
 | [eight-bit/hello.cb7](eight-bit/hello.cb7) | 8-bit | BASIC 7.0 |
 | [sixteen-bit/hello.s68](sixteen-bit/hello.s68) | 16-bit | 68000 |
+| [sixteen-bit/cpu.s68](sixteen-bit/cpu.s68) | 16-bit | 68000 |
 | [sixteen-bit/mac.s68](sixteen-bit/mac.s68) | 16-bit, Macintosh | 68000 |
 | [sixteen-bit/mac-traps.s68](sixteen-bit/mac-traps.s68) | 16-bit | 68000 |
 | [sixteen-bit/mac-a5.s68](sixteen-bit/mac-a5.s68) | 16-bit, Macintosh | 68000 |
@@ -48,7 +49,7 @@ Tools → Check is clean on `hello.c`, the Atari BASIC, 6502, and Action! listin
 
 `hello.abt` is an Atari BASIC SAVE file. Opening it shows `10 PRINT "HI"`. `hello.tbt` is a Turbo-BASIC XL SAVE file and shows `WHILE`, `I = I + 1`, and `WEND`. Saving writes that text. `.ABT` and `.TBT` stay Plain. A `.aba` file stays the text listing.
 
-`greet.aba` asks for a name. `vblank.s65` waits for a scanline. `directives.m65` is MAC/65, with line numbers and `.BYTE`. `dow.act` names the day of the week. `hello.act` is a short Action! procedure. On the 8-bit Atari pin, Tools → Assemble runs `effectus name.act -o:xex -target:a8` and Effectus writes `name.xex` beside the source. Commodore and Apple II leave Assemble off. Effectus is not in the package. `hello.s68` prints through GEMDOS. `MOVEQ` holds the function number 9. `ADDQ` adds 6. In 16-bit, Tools → Assemble runs `vasmm68k_mot` on that file when the program is on `PATH`.
+`greet.aba` asks for a name. `vblank.s65` waits for a scanline. `directives.m65` is MAC/65, with line numbers and `.BYTE`. `dow.act` names the day of the week. `hello.act` is a short Action! procedure. On the 8-bit Atari pin, Tools → Assemble runs `effectus name.act -o:xex -target:a8` and Effectus writes `name.xex` beside the source. Commodore and Apple II leave Assemble off. Effectus is not in the package. `cpu.s68` is a 68010 listing. `MOVEC` is above `OPT P=68010`, and that ask covers the whole file. A file that never asks still reports `That needs the 68010.` 68010 and 68020 stay out of the Mode menu. `hello.s68` prints through GEMDOS. `MOVEQ` holds the function number 9. `ADDQ` adds 6. In 16-bit, Tools → Assemble runs `vasmm68k_mot` on that file when the program is on `PATH`.
 
 `mac.s68` is a Macintosh listing: trap words `$A000`, `$AFFF`, and `$A9BD`, names such as `_GetNewWindow`, and `DS` storage used as `Name(A5)`. On the Atari ST and the Amiga those trap lines are `Unknown mnemonic.` `mac-traps.s68` is `Unknown mnemonic.` on every pin: `$9FFF`, `$B000`, a short or long hex word, a sized `$A000.W`, and a name with no leading underscore. `mac-a5.s68` is `That needs A5.` on the Macintosh pin, once per instruction, and clean on the Atari ST and the Amiga. `mac-macro.s68` keeps a `DS` name inside a macro, so the use is ordinary storage. The `MACRO` line is `Unchecked.`
 

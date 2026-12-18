@@ -152,9 +152,7 @@ int main()
   const auto from_ccr = codeit::check_m68000(" move.w ccr,d0\n");
   CHECK(note_at(from_ccr, 1, "That needs the 68010."));
 
-  const auto later010 = codeit::check_m68000(" movec d0,vbr\n opt p=68010\n movec d0,vbr\n");
-  CHECK(later010.size() == 1);
-  CHECK(note_at(later010, 1, "That needs the 68010."));
+  expect_clean(" movec d0,vbr\n opt p=68010\n movec d0,vbr\n", "ask covers the line above");
 
   expect_clean(" machine mc68010\n movec d0,vbr\n move.w ccr,d0\n rtd #4\n", "cpu10");
 
