@@ -251,6 +251,7 @@ int main(int argc, char** argv)
 
   const Sample samples[] = {
       {"traditional/hello.c", "C89", codeit::Language::C89, true, "int", codeit::kStyleKeyword},
+      {"traditional/debug.c", "C89", codeit::Language::C89, true, "int", codeit::kStyleKeyword},
       {"traditional/Makefile", "Make", codeit::Language::Make, false, "hello",
        codeit::kStyleHeading},
       {"eight-bit/greet.aba", "Atari BASIC", codeit::Language::AtariBasic, true, "PRINT",

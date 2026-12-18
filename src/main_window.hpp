@@ -115,6 +115,7 @@ class MainWindow : public Gtk::Window {
   void open_folder(const std::string& path);
   void close_project();
   void on_assemble();
+  void on_debug();
   void on_build();
   void run_tool(const std::string& name);
   void run_project_tool(const std::string& command, const std::string& directory,
@@ -276,6 +277,7 @@ class MainWindow : public Gtk::Window {
   Gtk::MenuItem* close_project_item_ = nullptr;
   Gtk::MenuItem* check_item_ = nullptr;
   Gtk::MenuItem* assemble_item_ = nullptr;
+  Gtk::MenuItem* debug_item_ = nullptr;
   Gtk::MenuItem* atari_basic_item_ = nullptr;
   Gtk::MenuItem* mos6502_item_ = nullptr;
   Gtk::MenuItem* action_item_ = nullptr;

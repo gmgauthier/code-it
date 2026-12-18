@@ -8,6 +8,7 @@
 #include "atari_basic.hpp"
 #include "basic.hpp"
 #include "c89.hpp"
+#include "debug.hpp"
 #include "highlight.hpp"
 #include "m68000.hpp"
 #include "mos6502.hpp"
@@ -337,6 +338,8 @@ void MainWindow::build_menu()
       add_item(*tools_menu_, "_Check", sigc::mem_fun(*this, &MainWindow::on_check), false);
   assemble_item_ =
       add_item(*tools_menu_, "_Assemble", sigc::mem_fun(*this, &MainWindow::on_assemble), false);
+  debug_item_ =
+      add_item(*tools_menu_, "_Debug", sigc::mem_fun(*this, &MainWindow::on_debug), false);
   build_item_ =
       add_item(*tools_menu_, "_Build", sigc::mem_fun(*this, &MainWindow::on_build), false);
   options_item_ = add_item(*tools_menu_, "_Options…", kIdle, false);
@@ -1179,6 +1182,9 @@ void MainWindow::refresh_actions()
         buffer->language == Language::Action));
   if (assemble_item_ != nullptr)
     assemble_item_->set_sensitive(can_assemble);
+  const bool can_debug = have && !buffer->path.empty();
+  if (debug_item_ != nullptr)
+    debug_item_->set_sensitive(can_debug);
   if (atari_basic_item_ != nullptr)
     atari_basic_item_->set_sensitive(have);
   if (mos6502_item_ != nullptr)
@@ -1887,6 +1893,52 @@ void MainWindow::on_assemble()
     return;
   }
   show_notes(result.output);
+}
+
+void MainWindow::on_debug()
+{
+  Buffer* buffer = current();
+  if (buffer == nullptr || buffer->path.empty())
+    return;
+  DebugCommand command;
+  if (!plan_debug(buffer->path, command) || !is_dir(command.directory)) {
+    set_status("That tool could not be run.");
+    return;
+  }
+  const ToolResult result = run_tool_command(shell_command(command.argv), command.directory);
+  if (!result.started) {
+    set_status("That tool could not be run.");
+    return;
+  }
+  const auto parsed = notes_from_output(result.output, std::string());
+  if (notes_)
+    notes_->clear();
+  int located = 0;
+  for (const auto& note : parsed) {
+    if (!notes_)
+      break;
+    auto row = *notes_->append();
+    const bool hit = note.line >= 1 && !note.file.empty();
+    row[hit_columns_.file] = hit ? utf8_text(note.file) : "";
+    row[hit_columns_.line] = hit ? note.line : 0;
+    row[hit_columns_.text] = utf8_text(note.text);
+    const std::string resolved =
+        hit ? resolve_note_path(note.file, command.directory) : std::string();
+    if (hit && g_utf8_validate(resolved.data(), static_cast<gssize>(resolved.size()), nullptr))
+      row[hit_columns_.path] = resolved;
+    else
+      row[hit_columns_.path] = "";
+    if (hit)
+      ++located;
+  }
+  if (utility_.get_n_pages() > 0)
+    utility_.set_current_page(0);
+  if (located == 1)
+    set_status("1 note.");
+  else if (located > 1)
+    set_status(std::to_string(located) + " notes.");
+  else
+    set_status("Done.");
 }
 
 void MainWindow::on_build()

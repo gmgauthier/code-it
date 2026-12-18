@@ -26,6 +26,7 @@ License: The Unlicense (`UNLICENSE`)
 | 16-bit default | Atari ST. Motorola / Devpac syntax. The Amiga is the second machine. The Macintosh 128/512 is the third |
 | Check | A checker inside Code-It. It does not run the program |
 | Assemble | A tool on `PATH`. vasm, a C compiler, and emulators are not in the package |
+| Debug | A tool on `PATH`. The command is `gdb -batch -ex quit` on the saved file. gdb is not in the package, and it does not listen on a socket |
 | High-level language | ANSI C (C89), after the 68000 table. GFA Basic, Amiga E, AMOS, Blitz, and Pascal stay out |
 | Init | No systemd. Config `~/.config/code-it/code-it.ini` |
 | License | The Unlicense |
@@ -364,6 +365,8 @@ Check still does not run the program. The debugger is a tool on `PATH`, not a pr
 | Milestone | Done when |
 |---|---|
 | **M0 — Debug** | Tools → Debug runs that tool. A missing tool says `That tool could not be run.` |
+
+M0 runs `gdb -batch -ex quit` on the saved file. Debug is available for any saved buffer. An untitled buffer leaves it off. gdb exits after `quit`. The argv has no remote target and no port. A `file:line` line in the output is a note. A missing `gdb` says `That tool could not be run.` Check still runs, and it does not start gdb. gdb is not in the package. `examples/traditional/debug.c` is the listing.
 
 ### 14.0 — Carets and a minimap
 
