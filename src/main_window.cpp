@@ -1161,9 +1161,12 @@ void MainWindow::refresh_actions()
                buffer->language == Language::C89 || is_basic(buffer->language));
   if (check_item_ != nullptr)
     check_item_->set_sensitive(can_check);
-  const bool can_assemble = have && mode_ == EditorMode::SixteenBit &&
-                            machine_ != Machine::Intel8086 &&
-                            buffer->language == Language::M68000 && !buffer->path.empty();
+  const bool can_assemble =
+      have && !buffer->path.empty() &&
+      ((mode_ == EditorMode::SixteenBit && machine_ != Machine::Intel8086 &&
+        buffer->language == Language::M68000) ||
+       (mode_ == EditorMode::EightBit && eight_machine_ == EightMachine::Atari &&
+        buffer->language == Language::Action));
   if (assemble_item_ != nullptr)
     assemble_item_->set_sensitive(can_assemble);
   if (atari_basic_item_ != nullptr)
@@ -1778,12 +1781,18 @@ void MainWindow::on_check()
 void MainWindow::on_assemble()
 {
   Buffer* buffer = current();
-  if (buffer == nullptr || buffer->path.empty() || buffer->language != Language::M68000 ||
-      mode_ != EditorMode::SixteenBit || machine_ == Machine::Intel8086)
+  const bool effectus = buffer != nullptr && mode_ == EditorMode::EightBit &&
+                        eight_machine_ == EightMachine::Atari &&
+                        buffer->language == Language::Action;
+  const bool vasm = buffer != nullptr && mode_ == EditorMode::SixteenBit &&
+                    machine_ != Machine::Intel8086 && buffer->language == Language::M68000;
+  if (buffer == nullptr || buffer->path.empty() || (!effectus && !vasm))
     return;
   AssembleCommand command;
   AssembleFormat format = AssembleFormat::Tos;
-  if (machine_ == Machine::Amiga)
+  if (effectus)
+    format = AssembleFormat::Effectus;
+  else if (machine_ == Machine::Amiga)
     format = AssembleFormat::Hunk;
   else if (machine_ == Machine::Macintosh)
     format = AssembleFormat::MacBinary;

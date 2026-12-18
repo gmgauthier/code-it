@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Unlicense */
 
 #include "action.hpp"
+#include "assemble.hpp"
 #include "atari_basic.hpp"
 #include "basic.hpp"
 #include "c89.hpp"
@@ -204,6 +205,20 @@ int main(int argc, char** argv)
   expect_language(root / "eight-bit" / "dow.act", codeit::Language::Action, "Action!");
   expect_clean(codeit::check_action(dow), "dow.act");
   expect_style(dow, codeit::Language::Action, "PROC", codeit::kStyleKeyword, "dow.act");
+
+  const auto hello_act = read_file(root / "eight-bit" / "hello.act");
+  const auto hello_act_path = (root / "eight-bit" / "hello.act").string();
+  expect_language(hello_act_path, codeit::Language::Action, "Action!");
+  expect_clean(codeit::check_action(hello_act), "hello.act");
+  expect_style(hello_act, codeit::Language::Action, "PROC", codeit::kStyleKeyword, "hello.act");
+  codeit::AssembleCommand effectus;
+  CHECK(codeit::plan_assemble(codeit::AssembleFormat::Effectus, hello_act_path, effectus));
+  CHECK(effectus.argv.size() == 4);
+  CHECK(effectus.argv[0] == "effectus");
+  CHECK(effectus.argv[1] == hello_act_path);
+  CHECK(effectus.argv[2] == "-o:xex");
+  CHECK(effectus.argv[3] == "-target:a8");
+  CHECK(effectus.output == (root / "eight-bit" / "hello.xex").string());
 
   const auto tos = read_file(root / "sixteen-bit" / "hello.s68");
   expect_language(root / "sixteen-bit" / "hello.s68", codeit::Language::M68000, "68000");
