@@ -37,3 +37,4 @@ Description: Programmer's editor for The Lunduke Computer Operating System
  13.0 runs gdb -batch -ex quit on a saved file.
  14.0 holds more than one caret, and draws a minimap in the margin.
  14.0.1 narrows the minimap, puts a project tool between Build and Options, and keeps a project's file list when a catalog opens.
+ 14.1.0 colours the editor from the Theme menu. The programmer's guide and the external-tools how-to are in the package.
