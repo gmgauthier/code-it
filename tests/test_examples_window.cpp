@@ -239,6 +239,8 @@ int main(int argc, char** argv)
        codeit::kStyleKeyword},
       {"eight-bit/hello.cb2", "Commodore BASIC", codeit::Language::Cbm2, true, "PRINT",
        codeit::kStyleKeyword},
+      {"eight-bit/hello.prg", "Commodore BASIC", codeit::Language::Cbm2, true, "PRINT",
+       codeit::kStyleKeyword},
       {"eight-bit/hello.aps", "Applesoft", codeit::Language::Applesoft, true, "PRINT",
        codeit::kStyleKeyword},
       {"eight-bit/hello.tbx", "Turbo-BASIC XL", codeit::Language::TurboBasic, true, "WHILE",

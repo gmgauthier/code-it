@@ -9,6 +9,7 @@
 #include "language.hpp"
 #include "m68000.hpp"
 #include "mos6502.hpp"
+#include "tokens.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -140,6 +141,15 @@ int main(int argc, char** argv)
   expect_language(root / "eight-bit" / "hello.cb2", codeit::Language::Cbm2, "Commodore BASIC");
   expect_clean(codeit::check_basic(cbm, codeit::BasicDialect::Cbm2), "hello.cb2");
   expect_style(cbm, codeit::Language::Cbm2, "PRINT", codeit::kStyleKeyword, "hello.cb2");
+
+  const auto prg = read_file(root / "eight-bit" / "hello.prg");
+  expect_language(root / "eight-bit" / "hello.prg", codeit::Language::Cbm2, "Commodore BASIC");
+  codeit::TokenKind prg_kind = codeit::TokenKind::Cbm2;
+  CHECK(codeit::token_kind((root / "eight-bit" / "hello.prg").string(), prg_kind));
+  std::string prg_list;
+  CHECK(codeit::detokenize(prg_kind, prg, prg_list));
+  expect_clean(codeit::check_basic(prg_list, codeit::BasicDialect::Cbm2), "hello.prg");
+  expect_style(prg_list, codeit::Language::Cbm2, "PRINT", codeit::kStyleKeyword, "hello.prg");
 
   const auto aps = read_file(root / "eight-bit" / "hello.aps");
   expect_language(root / "eight-bit" / "hello.aps", codeit::Language::Applesoft, "Applesoft");

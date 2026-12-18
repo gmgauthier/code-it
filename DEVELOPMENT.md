@@ -298,6 +298,8 @@ Opening a tokenized file shows the listing. The buffer is that listing. Saving w
 | **M1 — Applesoft** | An Applesoft token file opens as a listing. |
 | **M2 — Atari** | An Atari BASIC token file opens as a listing. Turbo-BASIC XL tokens use that listing. |
 
+M0 reads a `.prg` file. The load address and the link words stay out of the buffer. Each token becomes the BASIC word, and the buffer is that ASCII listing. `.PRG` stays Plain. A `.prg` that is already text opens as that text. Saving writes the listing. Code-It does not write tokens.
+
 ### 8.0 — Action! assemble
 
 Effectus stays on `PATH`. It is close to Action!, and it is not the same language. It is not in the package.

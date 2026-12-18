@@ -11,6 +11,7 @@
 #include "highlight.hpp"
 #include "m68000.hpp"
 #include "mos6502.hpp"
+#include "tokens.hpp"
 
 #include <glibmm/markup.h>
 #include <glibmm/miscutils.h>
@@ -855,7 +856,17 @@ void MainWindow::open_path(const std::string& requested)
     tell("That file could not be read.");
     return;
   }
-  add_buffer(TextFile::from_bytes(bytes), path, Glib::path_get_basename(path));
+  TextFile file;
+  TokenKind kind = TokenKind::Cbm2;
+  std::string listing;
+  if (token_kind(path, kind) && detokenize(kind, bytes, listing)) {
+    file.text = std::move(listing);
+    file.encoding = Encoding::Utf8;
+    file.ending = LineEnding::Lf;
+  } else {
+    file = TextFile::from_bytes(bytes);
+  }
+  add_buffer(file, path, Glib::path_get_basename(path));
   remember(path);
 }
 

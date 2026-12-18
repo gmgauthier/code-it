@@ -112,8 +112,9 @@ const Ext kExtensions[] = {
     {".m65", Language::Mos6502},    {".act", Language::Action},
     {".action", Language::Action},  {".s68", Language::M68000},
     {".r", Language::RMaker},       {".cb2", Language::Cbm2},
-    {".aps", Language::Applesoft},  {".tbx", Language::TurboBasic},
-    {".cb35", Language::Cbm35},     {".cb7", Language::Cbm7},
+    {".prg", Language::Cbm2},       {".aps", Language::Applesoft},
+    {".tbx", Language::TurboBasic}, {".cb35", Language::Cbm35},
+    {".cb7", Language::Cbm7},
 };
 
 Language match_text(const Ext* table, std::size_t count, const std::string& text)
