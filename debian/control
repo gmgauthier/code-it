@@ -26,3 +26,4 @@ Description: Programmer's editor for The Lunduke Computer Operating System
  a build command. 8-bit mode checks Atari BASIC, 6502, and Action!.
  16-bit mode checks 68000 and assembles with vasm.
  C89 Check compares the 8086, Atari ST, and Amiga.
+ Macintosh 128/512 adds traps, RMaker, MacBinary, and a 32-bit C model.
