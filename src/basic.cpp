@@ -34,6 +34,25 @@ const char* kCbm2Functions[] = {
 
 const char* kCbm2Glue[] = {"AND", "OR", "NOT", "TO", "STEP", "THEN"};
 
+const char* kCbm35Statements[] = {
+    "CLOSE",    "CLR",    "CMD",   "CONT",   "DATA",    "DEF",     "DIM",    "END",     "FOR",
+    "GET",      "GOSUB",  "GOTO",  "IF",     "INPUT",   "INPUT#",  "LET",    "LIST",    "LOAD",
+    "NEW",      "NEXT",   "ON",    "OPEN",   "POKE",    "PRINT",   "PRINT#", "READ",    "REM",
+    "RESTORE",  "RETURN", "RUN",   "SAVE",   "STOP",    "SYS",     "VERIFY", "WAIT",    "AUTO",
+    "BACKUP",   "BOX",    "CHAR",  "CIRCLE", "COLLECT", "COLOR",   "COPY",   "DELETE",  "DIRECTORY",
+    "DISPOSE",  "DLOAD",  "DO",    "DRAW",   "DSAVE",   "ELSE",    "EXIT",   "GRAPHIC", "GSHAPE",
+    "HEADER",   "HELP",   "KEY",   "LOCATE", "LOOP",    "MONITOR", "PAINT",  "PUDEF",   "RENAME",
+    "RENUMBER", "RESUME", "SCALE", "SCNCLR", "SCRATCH", "SSHAPE",  "TRAP",   "USING",   "VOL",
+};
+
+const char* kCbm35Functions[] = {
+    "ABS",  "ASC",  "ATN", "CHR$",   "COS",  "EXP",   "FN",  "FRE",  "INT",  "LEFT$", "LEN",  "LOG",
+    "MID$", "PEEK", "POS", "RIGHT$", "RND",  "SGN",   "SIN", "SPC",  "SQR",  "STR$",  "TAB",  "TAN",
+    "USR",  "VAL",  "DEC", "ERR$",   "HEX$", "INSTR", "JOY", "RCLR", "RDOT", "RGR",   "RLUM",
+};
+
+const char* kCbm35Glue[] = {"AND", "OR", "NOT", "TO", "STEP", "THEN", "WHILE", "UNTIL"};
+
 const char* kApsStatements[] = {
     "CALL",    "CLEAR",   "COLOR=", "CONT",   "DATA",   "DEF",  "DEL",   "DIM",     "DRAW",
     "END",     "FLASH",   "FOR",    "GET",    "GOSUB",  "GOTO", "GR",    "HCOLOR=", "HGR",
@@ -134,6 +153,12 @@ Table table_for(BasicDialect dialect)
                       count_of(std::begin(kApsStatements), std::end(kApsStatements)), kApsFunctions,
                       count_of(std::begin(kApsFunctions), std::end(kApsFunctions)), kApsGlue,
                       count_of(std::begin(kApsGlue), std::end(kApsGlue)), 239, true, false, true);
+  }
+  if (dialect == BasicDialect::Cbm35) {
+    return make_table(
+        kCbm35Statements, count_of(std::begin(kCbm35Statements), std::end(kCbm35Statements)),
+        kCbm35Functions, count_of(std::begin(kCbm35Functions), std::end(kCbm35Functions)),
+        kCbm35Glue, count_of(std::begin(kCbm35Glue), std::end(kCbm35Glue)), 80, true, true, false);
   }
   if (dialect == BasicDialect::Turbo) {
     Table table = make_table(
@@ -487,7 +512,7 @@ void add_note(std::vector<BasicNote>& notes, int line, const char* message)
 bool is_basic(Language language)
 {
   return language == Language::Cbm2 || language == Language::Applesoft ||
-         language == Language::TurboBasic;
+         language == Language::TurboBasic || language == Language::Cbm35;
 }
 
 BasicDialect basic_dialect(Language language)
@@ -496,6 +521,8 @@ BasicDialect basic_dialect(Language language)
     return BasicDialect::Applesoft;
   if (language == Language::TurboBasic)
     return BasicDialect::Turbo;
+  if (language == Language::Cbm35)
+    return BasicDialect::Cbm35;
   return BasicDialect::Cbm2;
 }
 
@@ -598,8 +625,10 @@ std::vector<BasicNote> check_basic(const std::string& text, BasicDialect dialect
                   jumps.push_back(Jump{editor_line, target});
               }
             }
-          } else if (is_means(head.means, "WHILE") || is_means(head.means, "DO") ||
-                     is_means(head.means, "REPEAT") || is_means(head.means, "PROC")) {
+          } else if ((is_means(head.means, "WHILE") &&
+                      find_word_text(table.statements, table.statement_count, "WEND") != nullptr) ||
+                     is_means(head.means, "DO") || is_means(head.means, "REPEAT") ||
+                     is_means(head.means, "PROC")) {
             OpenBlock block;
             block.line = editor_line;
             block.means = head.means;

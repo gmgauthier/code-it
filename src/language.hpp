@@ -41,7 +41,8 @@ enum class Language {
   RMaker,
   Cbm2,
   Applesoft,
-  TurboBasic
+  TurboBasic,
+  Cbm35
 };
 
 const char* language_name(Language language);

@@ -951,3 +951,53 @@ test(
   depends: m63_window,
   timeout: 60,
 )
+
+m64_basic = executable(
+  'code-it-m64-basic',
+  'tests/test_m64_basic.cpp',
+  'src/basic.cpp',
+  'src/atari_basic.cpp',
+  'src/mos6502.cpp',
+  'src/action.cpp',
+  'src/m68000.cpp',
+  'src/c89.cpp',
+  'src/assemble.cpp',
+  'src/language.cpp',
+  'src/highlight.cpp',
+  'src/source_highlight.cpp',
+  include_directories: include_directories('src', 'tests'),
+)
+test('m64-basic', m64_basic)
+
+m64_window = executable(
+  'code-it-m64-window',
+  'tests/test_m64_window.cpp',
+  'src/main_window.cpp',
+  'src/about_dialog.cpp',
+  'src/settings.cpp',
+  'src/text_file.cpp',
+  'src/editor.cpp',
+  'src/find_files.cpp',
+  'src/language.cpp',
+  'src/highlight.cpp',
+  'src/source_highlight.cpp',
+  'src/atari_basic.cpp',
+  'src/basic.cpp',
+  'src/mos6502.cpp',
+  'src/action.cpp',
+  'src/m68000.cpp',
+  'src/c89.cpp',
+  'src/assemble.cpp',
+  'src/symbols.cpp',
+  'src/clips.cpp',
+  'src/project.cpp',
+  include_directories: inc,
+  dependencies: [gtkmm, glibmm, scintilla_dep],
+)
+test(
+  'm64-window',
+  xvfb,
+  args: ['-a', m64_window.full_path()],
+  depends: m64_window,
+  timeout: 60,
+)

@@ -151,6 +151,11 @@ int main(int argc, char** argv)
   expect_clean(codeit::check_basic(tbx, codeit::BasicDialect::Turbo), "hello.tbx");
   expect_style(tbx, codeit::Language::TurboBasic, "WHILE", codeit::kStyleKeyword, "hello.tbx");
 
+  const auto cb35 = read_file(root / "eight-bit" / "hello.cb35");
+  expect_language(root / "eight-bit" / "hello.cb35", codeit::Language::Cbm35, "BASIC 3.5");
+  expect_clean(codeit::check_basic(cb35, codeit::BasicDialect::Cbm35), "hello.cb35");
+  expect_style(cb35, codeit::Language::Cbm35, "ELSE", codeit::kStyleKeyword, "hello.cb35");
+
   const auto dow = read_file(root / "eight-bit" / "dow.act");
   expect_language(root / "eight-bit" / "dow.act", codeit::Language::Action, "Action!");
   expect_clean(codeit::check_action(dow), "dow.act");
