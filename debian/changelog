@@ -1,3 +1,9 @@
+code-it (6.0.0-1) unstable; urgency=medium
+
+  * Commodore and Apple II, and Check for Commodore BASIC, Applesoft, Turbo-BASIC XL, BASIC 3.5, and BASIC 7.0.
+
+ -- Greg Gauthier <gmgauthier@protonmail.com>  Fri, 18 Dec 2026 17:12:00 +0000
+
 code-it (5.0.0-1) unstable; urgency=medium
 
   * Macintosh 128/512: traps, A5 storage, RMaker, MacBinary, and the C model.
