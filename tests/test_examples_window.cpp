@@ -241,6 +241,8 @@ int main(int argc, char** argv)
        codeit::kStyleKeyword},
       {"eight-bit/hello.aps", "Applesoft", codeit::Language::Applesoft, true, "PRINT",
        codeit::kStyleKeyword},
+      {"eight-bit/hello.tbx", "Turbo-BASIC XL", codeit::Language::TurboBasic, true, "WHILE",
+       codeit::kStyleKeyword},
       {"sixteen-bit/hello.s68", "68000", codeit::Language::M68000, true, "move.l",
        codeit::kStyleKeyword},
       {"sixteen-bit/mac-flags.c", "C89", codeit::Language::C89, true, "char",

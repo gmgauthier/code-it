@@ -146,6 +146,11 @@ int main(int argc, char** argv)
   expect_clean(codeit::check_basic(aps, codeit::BasicDialect::Applesoft), "hello.aps");
   expect_style(aps, codeit::Language::Applesoft, "PRINT", codeit::kStyleKeyword, "hello.aps");
 
+  const auto tbx = read_file(root / "eight-bit" / "hello.tbx");
+  expect_language(root / "eight-bit" / "hello.tbx", codeit::Language::TurboBasic, "Turbo-BASIC XL");
+  expect_clean(codeit::check_basic(tbx, codeit::BasicDialect::Turbo), "hello.tbx");
+  expect_style(tbx, codeit::Language::TurboBasic, "WHILE", codeit::kStyleKeyword, "hello.tbx");
+
   const auto dow = read_file(root / "eight-bit" / "dow.act");
   expect_language(root / "eight-bit" / "dow.act", codeit::Language::Action, "Action!");
   expect_clean(codeit::check_action(dow), "dow.act");

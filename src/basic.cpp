@@ -52,6 +52,40 @@ const char* kApsFunctions[] = {
 
 const char* kApsGlue[] = {"AND", "OR", "NOT", "TO", "STEP", "THEN", "AT"};
 
+const char* kTbxStatements[] = {
+    "BYE",      "CLOAD",    "CLOSE", "CLR",    "COLOR", "COM",     "CONT",    "CSAVE",  "DATA",
+    "DEG",      "DIM",      "DOS",   "DRAWTO", "END",   "ENTER",   "FOR",     "GET",    "GOSUB",
+    "GOTO",     "GRAPHICS", "IF",    "INPUT",  "LET",   "LIST",    "LOAD",    "LOCATE", "LPRINT",
+    "NEW",      "NEXT",     "NOTE",  "ON",     "OPEN",  "PLOT",    "POINT",   "POKE",   "POP",
+    "POSITION", "PRINT",    "PUT",   "RAD",    "READ",  "REM",     "RESTORE", "RETURN", "RUN",
+    "SAVE",     "SETCOLOR", "SOUND", "STATUS", "STOP",  "TRAP",    "XIO",     "ELSE",   "ENDIF",
+    "WHILE",    "WEND",     "DO",    "LOOP",   "PROC",  "ENDPROC", "REPEAT",  "UNTIL",
+};
+
+const char* kTbxFunctions[] = {
+    "ABS",    "ADR",  "ASC",   "ATN", "CHR$", "CLOG", "COS", "EXP",   "FRE",  "INT",   "LEN", "LOG",
+    "PADDLE", "PEEK", "PTRIG", "RND", "SGN",  "SIN",  "SQR", "STICK", "STR$", "STRIG", "USR", "VAL",
+};
+
+const char* kTbxGlue[] = {"AND", "OR", "NOT", "TO", "STEP", "THEN"};
+
+struct Abbrev {
+  const char* text;
+  const char* means;
+};
+
+const Abbrev kTbxAbbrevs[] = {
+    {"B.", "BYE"},       {"CLOA.", "CLOAD"}, {"CL.", "CLOSE"},  {"CON.", "CONT"},
+    {"D.", "DATA"},      {"DE.", "DEG"},     {"DI.", "DIM"},    {"DO.", "DOS"},
+    {"DR.", "DRAWTO"},   {"GE.", "GET"},     {"GOS.", "GOSUB"}, {"G.", "GOTO"},
+    {"GR.", "GRAPHICS"}, {"LE.", "LET"},     {"L.", "LIST"},    {"LO.", "LOAD"},
+    {"LOC.", "LOCATE"},  {"LP.", "LPRINT"},  {"N.", "NEXT"},    {"NO.", "NOTE"},
+    {"PL.", "PLOT"},     {"P.", "POINT"},    {"POK.", "POKE"},  {"POS.", "POSITION"},
+    {"PR.", "PRINT"},    {"PU.", "PUT"},     {"REA.", "READ"},  {"R.", "REM"},
+    {"RES.", "RESTORE"}, {"RET.", "RETURN"}, {"RU.", "RUN"},    {"S.", "SAVE"},
+    {"SE.", "SETCOLOR"}, {"SO.", "SOUND"},   {"ST.", "STATUS"}, {"STO.", "STOP"},
+};
+
 enum class Kind { None, Statement, Function, Glue };
 
 struct Table {
@@ -61,10 +95,13 @@ struct Table {
   int function_count;
   const char* const* glue;
   int glue_count;
+  const Abbrev* abbrevs;
+  int abbrev_count;
   int line_max;
   bool question;
   bool letter_abbrev;
   bool ampersand;
+  bool period;
 };
 
 int count_of(const char* const* begin, const char* const* end)
@@ -97,6 +134,16 @@ Table table_for(BasicDialect dialect)
                       count_of(std::begin(kApsStatements), std::end(kApsStatements)), kApsFunctions,
                       count_of(std::begin(kApsFunctions), std::end(kApsFunctions)), kApsGlue,
                       count_of(std::begin(kApsGlue), std::end(kApsGlue)), 239, true, false, true);
+  }
+  if (dialect == BasicDialect::Turbo) {
+    Table table = make_table(
+        kTbxStatements, count_of(std::begin(kTbxStatements), std::end(kTbxStatements)),
+        kTbxFunctions, count_of(std::begin(kTbxFunctions), std::end(kTbxFunctions)), kTbxGlue,
+        count_of(std::begin(kTbxGlue), std::end(kTbxGlue)), 120, true, false, false);
+    table.period = true;
+    table.abbrevs = kTbxAbbrevs;
+    table.abbrev_count = static_cast<int>(sizeof kTbxAbbrevs / sizeof kTbxAbbrevs[0]);
+    return table;
   }
   return make_table(
       kCbm2Statements, count_of(std::begin(kCbm2Statements), std::end(kCbm2Statements)),
@@ -161,6 +208,14 @@ Kind lookup(const Table& table, const std::string& word, const char*& means)
     if (const char* full = unique_letter(table, word[0])) {
       means = full;
       return Kind::Statement;
+    }
+  }
+  if (table.period) {
+    for (int i = 0; i < table.abbrev_count; ++i) {
+      if (word == table.abbrevs[i].text) {
+        means = table.abbrevs[i].means;
+        return Kind::Statement;
+      }
     }
   }
   if (find_word_text(table.functions, table.function_count, word) != nullptr) {
@@ -337,6 +392,11 @@ struct OpenFor {
   std::string name;
 };
 
+struct OpenBlock {
+  int line = 0;
+  const char* means = nullptr;
+};
+
 struct Jump {
   int line = 0;
   int target = 0;
@@ -367,9 +427,25 @@ Head read_head(const Table& table, const std::string& text, std::size_t i, std::
     head.after = i + 1;
     return head;
   }
+  if (table.period && text[i] == '.') {
+    head.kind = Kind::Statement;
+    head.means = "REM";
+    head.remark = true;
+    head.after = end;
+    return head;
+  }
   const std::string word = read_word(table, text, i, end);
   if (word.empty())
     return head;
+  if (table.period && i < end && text[i] == '.') {
+    ++i;
+    const char* means = nullptr;
+    head.kind = lookup(table, word + ".", means);
+    head.means = means;
+    head.after = i;
+    head.remark = is_means(means, "REM");
+    return head;
+  }
   if (word == "GO") {
     std::size_t next = i;
     skip_space(text, next, end);
@@ -410,13 +486,16 @@ void add_note(std::vector<BasicNote>& notes, int line, const char* message)
 
 bool is_basic(Language language)
 {
-  return language == Language::Cbm2 || language == Language::Applesoft;
+  return language == Language::Cbm2 || language == Language::Applesoft ||
+         language == Language::TurboBasic;
 }
 
 BasicDialect basic_dialect(Language language)
 {
   if (language == Language::Applesoft)
     return BasicDialect::Applesoft;
+  if (language == Language::TurboBasic)
+    return BasicDialect::Turbo;
   return BasicDialect::Cbm2;
 }
 
@@ -425,6 +504,7 @@ std::vector<BasicNote> check_basic(const std::string& text, BasicDialect dialect
   const Table table = table_for(dialect);
   std::vector<BasicNote> notes;
   std::vector<OpenFor> loops;
+  std::vector<OpenBlock> blocks;
   std::vector<Jump> jumps;
   std::unordered_set<int> lines;
   std::size_t start = 0;
@@ -518,6 +598,25 @@ std::vector<BasicNote> check_basic(const std::string& text, BasicDialect dialect
                   jumps.push_back(Jump{editor_line, target});
               }
             }
+          } else if (is_means(head.means, "WHILE") || is_means(head.means, "DO") ||
+                     is_means(head.means, "REPEAT") || is_means(head.means, "PROC")) {
+            OpenBlock block;
+            block.line = editor_line;
+            block.means = head.means;
+            blocks.push_back(block);
+          } else if (is_means(head.means, "WEND") || is_means(head.means, "LOOP") ||
+                     is_means(head.means, "UNTIL") || is_means(head.means, "ENDPROC")) {
+            const char* opener = "WHILE";
+            if (is_means(head.means, "LOOP"))
+              opener = "DO";
+            else if (is_means(head.means, "UNTIL"))
+              opener = "REPEAT";
+            else if (is_means(head.means, "ENDPROC"))
+              opener = "PROC";
+            if (blocks.empty() || !is_means(blocks.back().means, opener))
+              add_note(notes, editor_line, kBroken);
+            else
+              blocks.pop_back();
           }
           i = stmt_end;
           if (i < end && line[i] == ':')
@@ -532,6 +631,8 @@ std::vector<BasicNote> check_basic(const std::string& text, BasicDialect dialect
   }
   for (const OpenFor& loop : loops)
     add_note(notes, loop.line, kFor);
+  for (const OpenBlock& block : blocks)
+    add_note(notes, block.line, kBroken);
   for (const Jump& jump : jumps) {
     if (lines.find(jump.target) == lines.end())
       add_note(notes, jump.line, kNoLine);
@@ -593,7 +694,11 @@ std::vector<unsigned char> highlight_basic(const std::string& text, BasicDialect
     if (is_letter(ch)) {
       const std::size_t begin = i;
       std::size_t cursor = i;
-      const std::string word = read_word(table, text, cursor, n);
+      std::string word = read_word(table, text, cursor, n);
+      if (table.period && cursor < n && text[cursor] == '.') {
+        word.push_back('.');
+        ++cursor;
+      }
       const char* means = nullptr;
       const Kind kind = lookup(table, word, means);
       if (kind != Kind::None) {
@@ -606,6 +711,14 @@ std::vector<unsigned char> highlight_basic(const std::string& text, BasicDialect
           styles[at] = kStyleComment;
       }
       i = cursor;
+      continue;
+    }
+    if (table.period && ch == '.') {
+      comment = true;
+      while (i < n && text[i] != '\n') {
+        styles[i] = kStyleComment;
+        ++i;
+      }
       continue;
     }
     ++i;

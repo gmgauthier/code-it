@@ -1,0 +1,8 @@
+10 REM Turbo-BASIC XL
+20 FOR I=1 TO 3
+30 PR. "HI"
+40 NEXT I
+50 WHILE I<3
+60 I=I+1
+70 WEND
+80 . remark

@@ -316,6 +316,8 @@ void MainWindow::build_menu()
       add_item(*language_menu, "C_64 BASIC", sigc::mem_fun(*this, &MainWindow::on_cbm2), false);
   applesoft_item_ = add_item(*language_menu, "A_pplesoft",
                              sigc::mem_fun(*this, &MainWindow::on_applesoft), false);
+  turbo_item_ = add_item(*language_menu, "_Turbo-BASIC XL",
+                         sigc::mem_fun(*this, &MainWindow::on_turbo), false);
   add_menu("_Language", *language_menu);
 
   auto* project = Gtk::manage(new Gtk::Menu());
@@ -1163,6 +1165,8 @@ void MainWindow::refresh_actions()
     cbm2_item_->set_sensitive(have);
   if (applesoft_item_ != nullptr)
     applesoft_item_->set_sensitive(have);
+  if (turbo_item_ != nullptr)
+    turbo_item_->set_sensitive(have);
   const bool project_open = !project_root_.empty();
   if (close_project_item_ != nullptr)
     close_project_item_->set_sensitive(project_open);
@@ -1651,6 +1655,16 @@ void MainWindow::on_applesoft()
     return;
   buffer->language = Language::Applesoft;
   buffer->editor->set_language(Language::Applesoft);
+  refresh_actions();
+}
+
+void MainWindow::on_turbo()
+{
+  Buffer* buffer = current();
+  if (buffer == nullptr)
+    return;
+  buffer->language = Language::TurboBasic;
+  buffer->editor->set_language(Language::TurboBasic);
   refresh_actions();
 }
 
