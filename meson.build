@@ -1125,3 +1125,55 @@ test(
   depends: m70_window,
   timeout: 60,
 )
+
+m71_basic = executable(
+  'code-it-m71-basic',
+  'tests/test_m71_basic.cpp',
+  'src/basic.cpp',
+  'src/tokens.cpp',
+  'src/atari_basic.cpp',
+  'src/mos6502.cpp',
+  'src/action.cpp',
+  'src/m68000.cpp',
+  'src/c89.cpp',
+  'src/assemble.cpp',
+  'src/language.cpp',
+  'src/highlight.cpp',
+  'src/source_highlight.cpp',
+  include_directories: include_directories('src', 'tests'),
+)
+test('m71-basic', m71_basic)
+
+m71_window = executable(
+  'code-it-m71-window',
+  'tests/test_m71_window.cpp',
+  'src/main_window.cpp',
+  'src/about_dialog.cpp',
+  'src/settings.cpp',
+  'src/text_file.cpp',
+  'src/tokens.cpp',
+  'src/editor.cpp',
+  'src/find_files.cpp',
+  'src/language.cpp',
+  'src/highlight.cpp',
+  'src/source_highlight.cpp',
+  'src/atari_basic.cpp',
+  'src/basic.cpp',
+  'src/mos6502.cpp',
+  'src/action.cpp',
+  'src/m68000.cpp',
+  'src/c89.cpp',
+  'src/assemble.cpp',
+  'src/symbols.cpp',
+  'src/clips.cpp',
+  'src/project.cpp',
+  include_directories: inc,
+  dependencies: [gtkmm, glibmm, scintilla_dep],
+)
+test(
+  'm71-window',
+  xvfb,
+  args: ['-a', m71_window.full_path()],
+  depends: m71_window,
+  timeout: 60,
+)

@@ -2,7 +2,7 @@
 
 Listings for a demo of the three modes, and for the front-end test that opens each file.
 
-These files are UTF-8 with LF line endings, except `hello.prg`, which is a Commodore BASIC 2.0 token file. Opening one leaves the Mode menu where it is. A text file stays UTF-8. Opening `hello.prg` shows the listing and that buffer is UTF-8. A new untitled file in 8-bit mode is still ATASCII.
+These files are UTF-8 with LF line endings, except `hello.prg` and `hello.apt`, which are token files. Opening one leaves the Mode menu where it is. A text file stays UTF-8. Opening a token file shows the listing and that buffer is UTF-8. A new untitled file in 8-bit mode is still ATASCII.
 
 | File | Mode it shows | Language |
 |---|---|---|
@@ -15,6 +15,7 @@ These files are UTF-8 with LF line endings, except `hello.prg`, which is a Commo
 | [eight-bit/hello.cb2](eight-bit/hello.cb2) | 8-bit | Commodore BASIC |
 | [eight-bit/hello.prg](eight-bit/hello.prg) | 8-bit | Commodore BASIC |
 | [eight-bit/hello.aps](eight-bit/hello.aps) | 8-bit | Applesoft |
+| [eight-bit/hello.apt](eight-bit/hello.apt) | 8-bit | Applesoft |
 | [eight-bit/hello.tbx](eight-bit/hello.tbx) | 8-bit | Turbo-BASIC XL |
 | [eight-bit/hello.cb35](eight-bit/hello.cb35) | 8-bit | BASIC 3.5 |
 | [eight-bit/hello.cb7](eight-bit/hello.cb7) | 8-bit | BASIC 7.0 |
@@ -38,6 +39,8 @@ Tools → Check is clean on `hello.c`, the Atari BASIC, 6502, and Action! listin
 `hello.cb7` is BASIC 7.0. `SPRITE` and `SLEEP` are statements. A `.cb35` file rejects both.
 
 `hello.prg` is a Commodore BASIC 2.0 token file. Opening it shows the listing `10 REM HELLO` and `20 PRINT "HI"`. Saving writes that text. `.PRG` stays Plain.
+
+`hello.apt` is an Applesoft token file. Opening it shows `10 REM APPLE`, `20 PRINT "HI"`, and `30 COLOR=1`. Saving writes that text. `.APT` stays Plain. Integer BASIC stays out.
 
 `greet.aba` asks for a name. `vblank.s65` waits for a scanline. `directives.m65` is MAC/65, with line numbers and `.BYTE`. `dow.act` names the day of the week. `hello.s68` prints through GEMDOS. `MOVEQ` holds the function number 9. `ADDQ` adds 6. In 16-bit, Tools → Assemble runs `vasmm68k_mot` on that file when the program is on `PATH`.
 

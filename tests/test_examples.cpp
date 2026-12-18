@@ -156,6 +156,16 @@ int main(int argc, char** argv)
   expect_clean(codeit::check_basic(aps, codeit::BasicDialect::Applesoft), "hello.aps");
   expect_style(aps, codeit::Language::Applesoft, "PRINT", codeit::kStyleKeyword, "hello.aps");
 
+  const auto apt = read_file(root / "eight-bit" / "hello.apt");
+  expect_language(root / "eight-bit" / "hello.apt", codeit::Language::Applesoft, "Applesoft");
+  codeit::TokenKind apt_kind = codeit::TokenKind::Cbm2;
+  CHECK(codeit::token_kind((root / "eight-bit" / "hello.apt").string(), apt_kind));
+  CHECK(apt_kind == codeit::TokenKind::Applesoft);
+  std::string apt_list;
+  CHECK(codeit::detokenize(apt_kind, apt, apt_list));
+  expect_clean(codeit::check_basic(apt_list, codeit::BasicDialect::Applesoft), "hello.apt");
+  expect_style(apt_list, codeit::Language::Applesoft, "COLOR=", codeit::kStyleKeyword, "hello.apt");
+
   const auto tbx = read_file(root / "eight-bit" / "hello.tbx");
   expect_language(root / "eight-bit" / "hello.tbx", codeit::Language::TurboBasic, "Turbo-BASIC XL");
   expect_clean(codeit::check_basic(tbx, codeit::BasicDialect::Turbo), "hello.tbx");
