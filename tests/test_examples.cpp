@@ -2,6 +2,7 @@
 
 #include "action.hpp"
 #include "atari_basic.hpp"
+#include "basic.hpp"
 #include "c89.hpp"
 #include "check.hpp"
 #include "highlight.hpp"
@@ -134,6 +135,11 @@ int main(int argc, char** argv)
   expect_clean(codeit::check_mos6502(directives), "directives.m65");
   expect_style(directives, codeit::Language::Mos6502, "LDA", codeit::kStyleKeyword,
                "directives.m65");
+
+  const auto cbm = read_file(root / "eight-bit" / "hello.cb2");
+  expect_language(root / "eight-bit" / "hello.cb2", codeit::Language::Cbm2, "Commodore BASIC");
+  expect_clean(codeit::check_basic(cbm, codeit::BasicDialect::Cbm2), "hello.cb2");
+  expect_style(cbm, codeit::Language::Cbm2, "PRINT", codeit::kStyleKeyword, "hello.cb2");
 
   const auto dow = read_file(root / "eight-bit" / "dow.act");
   expect_language(root / "eight-bit" / "dow.act", codeit::Language::Action, "Action!");

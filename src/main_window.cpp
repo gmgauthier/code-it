@@ -6,6 +6,7 @@
 #include "action.hpp"
 #include "assemble.hpp"
 #include "atari_basic.hpp"
+#include "basic.hpp"
 #include "c89.hpp"
 #include "highlight.hpp"
 #include "m68000.hpp"
@@ -311,6 +312,8 @@ void MainWindow::build_menu()
       add_item(*language_menu, "680_00", sigc::mem_fun(*this, &MainWindow::on_m68000), false);
   rmaker_item_ =
       add_item(*language_menu, "_RMaker", sigc::mem_fun(*this, &MainWindow::on_rmaker), false);
+  cbm2_item_ =
+      add_item(*language_menu, "C_64 BASIC", sigc::mem_fun(*this, &MainWindow::on_cbm2), false);
   add_menu("_Language", *language_menu);
 
   auto* project = Gtk::manage(new Gtk::Menu());
@@ -1136,7 +1139,7 @@ void MainWindow::refresh_actions()
   const bool can_check =
       have && (buffer->language == Language::AtariBasic || buffer->language == Language::Mos6502 ||
                buffer->language == Language::Action || buffer->language == Language::M68000 ||
-               buffer->language == Language::C89);
+               buffer->language == Language::C89 || is_basic(buffer->language));
   if (check_item_ != nullptr)
     check_item_->set_sensitive(can_check);
   const bool can_assemble = have && mode_ == EditorMode::SixteenBit &&
@@ -1154,6 +1157,8 @@ void MainWindow::refresh_actions()
     m68000_item_->set_sensitive(have);
   if (rmaker_item_ != nullptr)
     rmaker_item_->set_sensitive(have);
+  if (cbm2_item_ != nullptr)
+    cbm2_item_->set_sensitive(have);
   const bool project_open = !project_root_.empty();
   if (close_project_item_ != nullptr)
     close_project_item_->set_sensitive(project_open);
@@ -1625,6 +1630,16 @@ void MainWindow::on_rmaker()
   refresh_actions();
 }
 
+void MainWindow::on_cbm2()
+{
+  Buffer* buffer = current();
+  if (buffer == nullptr)
+    return;
+  buffer->language = Language::Cbm2;
+  buffer->editor->set_language(Language::Cbm2);
+  refresh_actions();
+}
+
 void MainWindow::on_check()
 {
   Buffer* buffer = current();
@@ -1649,6 +1664,9 @@ void MainWindow::on_check()
     const M68kPin pin = machine_ == Machine::Macintosh ? M68kPin::Macintosh : M68kPin::Plain;
     const std::vector<M68kNote> notes = check_m68000(text, pin);
     for (const auto& note : notes)
+      found.push_back(Found{note.line, note.message});
+  } else if (is_basic(buffer->language)) {
+    for (const auto& note : check_basic(text, basic_dialect(buffer->language)))
       found.push_back(Found{note.line, note.message});
   } else if (buffer->language == Language::C89) {
     CModel model = CModel::AtariSt;

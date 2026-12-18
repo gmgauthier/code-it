@@ -38,7 +38,8 @@ enum class Language {
   Mos6502,
   Action,
   M68000,
-  RMaker
+  RMaker,
+  Cbm2
 };
 
 const char* language_name(Language language);

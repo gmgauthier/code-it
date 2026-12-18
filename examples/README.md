@@ -12,6 +12,7 @@ These files are UTF-8 with LF line endings. Opening one leaves the Mode menu whe
 | [eight-bit/vblank.s65](eight-bit/vblank.s65) | 8-bit | 6502 |
 | [eight-bit/directives.m65](eight-bit/directives.m65) | 8-bit | 6502 |
 | [eight-bit/dow.act](eight-bit/dow.act) | 8-bit | Action! |
+| [eight-bit/hello.cb2](eight-bit/hello.cb2) | 8-bit | Commodore BASIC |
 | [sixteen-bit/hello.s68](sixteen-bit/hello.s68) | 16-bit | 68000 |
 | [sixteen-bit/mac.s68](sixteen-bit/mac.s68) | 16-bit, Macintosh | 68000 |
 | [sixteen-bit/mac-traps.s68](sixteen-bit/mac-traps.s68) | 16-bit | 68000 |
