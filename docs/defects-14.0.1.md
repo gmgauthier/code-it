@@ -10,7 +10,7 @@ The minimap margin is the width of eight `#` characters in the editor font. At 1
 
 The marks are one `#` for every eight columns, up to eight marks. They do not need a full editor character each.
 
-## D2. A project tool is inserted before Build
+## D2. A project tool is inserted before Build — fixed
 
 `rebuild_tools` inserts at menu index 3. The Tools menu is Check, Assemble, Debug, Build, Options. Index 3 is Build, so a project tool lands between Debug and Build. The project ini says a tool sits between Build and Options.
 

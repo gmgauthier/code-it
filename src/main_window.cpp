@@ -2098,7 +2098,8 @@ void MainWindow::rebuild_tools()
   clear_tool_items();
   if (tools_menu_ == nullptr)
     return;
-  int position = 3;
+  /* Check, Assemble, Debug, then Build. A project tool sits between Build and Options. */
+  int position = 4;
   for (const auto& tool : project_.tools) {
     auto* item = Gtk::manage(new Gtk::MenuItem(tool.name));
     const std::string name = tool.name;

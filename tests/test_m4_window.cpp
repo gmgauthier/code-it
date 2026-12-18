@@ -16,7 +16,10 @@ namespace codeit {
 
 class UiProbe {
  public:
-  explicit UiProbe(MainWindow& window) : window_(window) {}
+  explicit UiProbe(MainWindow& window)
+      : window_(window)
+  {
+  }
 
   Editor& editor()
   {
@@ -73,6 +76,17 @@ class UiProbe {
   std::string tool_label(int index) const
   {
     return window_.tool_items_[static_cast<std::size_t>(index)]->get_label();
+  }
+  std::vector<std::string> tools_menu_labels() const
+  {
+    std::vector<std::string> labels;
+    for (auto* child : window_.tools_menu_->get_children()) {
+      auto* item = dynamic_cast<Gtk::MenuItem*>(child);
+      if (item == nullptr)
+        continue;
+      labels.push_back(item->get_label());
+    }
+    return labels;
   }
   std::vector<std::string> file_names() const
   {
@@ -254,6 +268,21 @@ int main(int argc, char** argv)
   CHECK(probe.tool_count() == 1);
   if (probe.tool_count() == 1)
     expect_text(probe.tool_label(0), "lint", "lint");
+  const auto menu = probe.tools_menu_labels();
+  int build_at = -1;
+  int lint_at = -1;
+  int options_at = -1;
+  for (int i = 0; i < static_cast<int>(menu.size()); ++i) {
+    if (menu[static_cast<std::size_t>(i)] == "_Build")
+      build_at = i;
+    if (menu[static_cast<std::size_t>(i)] == "lint")
+      lint_at = i;
+    if (menu[static_cast<std::size_t>(i)] == "_Options…")
+      options_at = i;
+  }
+  CHECK(build_at >= 0);
+  CHECK(lint_at == build_at + 1);
+  CHECK(options_at == lint_at + 1);
   CHECK(probe.build_sensitive());
   CHECK(probe.build_tool_sensitive());
   CHECK(probe.close_sensitive());
