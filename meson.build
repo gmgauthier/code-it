@@ -1602,3 +1602,46 @@ test(
   depends: m140_window,
   timeout: 60,
 )
+
+m141_minimap = executable(
+  'code-it-m141-minimap',
+  'tests/test_m141_minimap.cpp',
+  include_directories: include_directories('src', 'tests'),
+)
+test('m141-minimap', m141_minimap)
+
+m141_window = executable(
+  'code-it-m141-window',
+  'tests/test_m141_window.cpp',
+  'src/main_window.cpp',
+  'src/about_dialog.cpp',
+  'src/settings.cpp',
+  'src/text_file.cpp',
+  'src/tokens.cpp',
+  'src/editor.cpp',
+  'src/find_files.cpp',
+  'src/language.cpp',
+  'src/highlight.cpp',
+  'src/source_highlight.cpp',
+  'src/atari_basic.cpp',
+  'src/basic.cpp',
+  'src/mos6502.cpp',
+  'src/action.cpp',
+  'src/m68000.cpp',
+  'src/c89.cpp',
+  'src/assemble.cpp',
+  'src/debug.cpp',
+  'src/symbols.cpp',
+  'src/clips.cpp',
+  'src/project.cpp',
+  'src/catalog.cpp',
+  include_directories: inc,
+  dependencies: [gtkmm, glibmm, scintilla_dep],
+)
+test(
+  'm141-window',
+  xvfb,
+  args: ['-a', m141_window.full_path()],
+  depends: m141_window,
+  timeout: 60,
+)

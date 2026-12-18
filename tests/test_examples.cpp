@@ -12,6 +12,7 @@
 #include "highlight.hpp"
 #include "language.hpp"
 #include "m68000.hpp"
+#include "minimap.hpp"
 #include "mos6502.hpp"
 #include "tokens.hpp"
 
@@ -134,6 +135,16 @@ int main(int argc, char** argv)
   CHECK(caret_lines > 1);
   CHECK(codeit::extra_caret_line(1, caret_lines) == 2);
   CHECK(codeit::extra_caret_line(caret_lines, caret_lines) == 1);
+
+  const auto minimap = read_file(root / "traditional" / "minimap.c");
+  expect_language(root / "traditional" / "minimap.c", codeit::Language::C89, "C89");
+  expect_clean(codeit::check_c89(minimap).notes, "minimap.c");
+  expect_style(minimap, codeit::Language::C89, "int", codeit::kStyleKeyword, "minimap.c");
+  const auto short_bar = codeit::minimap_bar("int a;");
+  const auto long_bar = codeit::minimap_bar("int longer_name(void)");
+  CHECK(minimap.find("int a;") != std::string::npos);
+  CHECK(short_bar.size() < long_bar.size());
+  CHECK(codeit::minimap_bar("").empty());
 
   const auto flags = read_file(root / "sixteen-bit" / "mac-flags.c");
   expect_language(root / "sixteen-bit" / "mac-flags.c", codeit::Language::C89, "C89");

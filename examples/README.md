@@ -9,6 +9,7 @@ These files are UTF-8 with LF line endings, except `hello.prg`, `hello.apt`, `he
 | [traditional/hello.c](traditional/hello.c) | Traditional | C89 |
 | [traditional/debug.c](traditional/debug.c) | Traditional | C89 |
 | [traditional/carets.c](traditional/carets.c) | Traditional | C89 |
+| [traditional/minimap.c](traditional/minimap.c) | Traditional | C89 |
 | [traditional/Makefile](traditional/Makefile) | Traditional | Make |
 | [eight-bit/greet.aba](eight-bit/greet.aba) | 8-bit | Atari BASIC |
 | [eight-bit/vblank.s65](eight-bit/vblank.s65) | 8-bit | 6502 |
@@ -40,7 +41,7 @@ These files are UTF-8 with LF line endings, except `hello.prg`, `hello.apt`, `he
 | [sixteen-bit/demo.r](sixteen-bit/demo.r) | 16-bit | RMaker |
 | [sixteen-bit/demo.bin](sixteen-bit/demo.bin) | 16-bit | MacBinary |
 
-Tools → Check is clean on `hello.c`, `debug.c`, `carets.c`, the Atari BASIC, 6502, and Action! listings, and on `hello.s68`. Check is clean on `mac.s68` and `mac-app.s68` when the pin is Macintosh. `mac-flags.c` is clean on the Atari ST, the Amiga, and the 8086. Check is off for the Makefile and for `demo.r`.
+Tools → Check is clean on `hello.c`, `debug.c`, `carets.c`, `minimap.c`, the Atari BASIC, 6502, and Action! listings, and on `hello.s68`. Check is clean on `mac.s68` and `mac-app.s68` when the pin is Macintosh. `mac-flags.c` is clean on the Atari ST, the Amiga, and the 8086. Check is off for the Makefile and for `demo.r`.
 
 `hello.aps` is Applesoft. `COLOR=` and `HIMEM:` are statements. Integer BASIC stays out.
 
@@ -73,5 +74,7 @@ Tools → Check is clean on `hello.c`, `debug.c`, `carets.c`, the Atari BASIC, 6
 `debug.c` is a C89 listing. Tools → Debug runs `gdb -batch -ex quit` on that saved file. gdb is not in the package. The command does not listen on a socket. Check still runs, and it does not start gdb.
 
 `carets.c` is a C89 listing with two functions. Edit → Add Caret puts a second caret on the next line. On the last line it puts that caret on line 1.
+
+`minimap.c` is a C89 listing. The margin beside the line numbers draws one mark for every eight columns, up to eight marks. A blank line has none.
 
 `demo.r` is an RMaker script. A star comment, the resource file name, `Type`, a type name such as `MENU` or `STR#`, `GNRL`, and the data directives `.B`, `.W`, `.L`, `.H`, `.P`, `.S`, `.I`, and `.C` are highlighted. `.P` and `.S` paint the rest of their line as a string. Resource text such as `About Demo` stays plain. `.R` is not RMaker.
