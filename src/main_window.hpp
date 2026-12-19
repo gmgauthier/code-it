@@ -27,6 +27,7 @@ class UiProbe;
 class MainWindow : public Gtk::Window {
  public:
   MainWindow();
+  ~MainWindow() override;
 
  private:
   friend class UiProbe;

@@ -9,6 +9,7 @@
 #include <glibmm/miscutils.h>
 
 #include <sys/stat.h>
+#include <unistd.h>
 
 #include <algorithm>
 #include <exception>
@@ -36,6 +37,40 @@ std::string config_path()
 std::string file_of(const std::string& path)
 {
   return path.empty() ? config_path() : path;
+}
+
+std::string theme_sidecar(const std::string& path)
+{
+  return file_of(path) + ".theme";
+}
+
+std::string read_sidecar(const std::string& path)
+{
+  gchar* text = nullptr;
+  gsize length = 0;
+  if (!g_file_get_contents(theme_sidecar(path).c_str(), &text, &length, nullptr) || text == nullptr)
+    return {};
+  std::string line(text, text + length);
+  g_free(text);
+  const auto cut = line.find_first_of("\r\n");
+  if (cut != std::string::npos)
+    line.resize(cut);
+  return line;
+}
+
+void write_sidecar(const std::string& path, const std::string& theme)
+{
+  const std::string file = theme_sidecar(path);
+  if (theme.empty() || theme == "Paper" || !known_theme_name(theme)) {
+    ::unlink(file.c_str());
+    return;
+  }
+  if (path.empty())
+    g_mkdir_with_parents(config_dir().c_str(), 0700);
+  const std::string body = theme + "\n";
+  if (g_file_set_contents(file.c_str(), body.data(), static_cast<gssize>(body.size()), nullptr) &&
+      path.empty())
+    ::chmod(file.c_str(), 0600);
 }
 
 std::string get_str(Glib::KeyFile& kf, const char* key)
@@ -117,6 +152,11 @@ void Settings::load(const std::string& path)
   const std::string stored = get_str(kf, "theme");
   if (stored != "Paper" && known_theme_name(stored))
     theme = stored;
+  if (theme.empty()) {
+    const std::string kept = read_sidecar(path);
+    if (kept != "Paper" && known_theme_name(kept))
+      theme = kept;
+  }
 }
 
 void Settings::save(const std::string& path) const
@@ -144,6 +184,7 @@ void Settings::save(const std::string& path) const
     kf.set_string(kGroup, "last-dir", last_dir);
   if (!theme.empty() && theme != "Paper" && known_theme_name(theme))
     kf.set_string(kGroup, "theme", theme);
+  write_sidecar(path, theme);
 
   try {
     kf.save_to_file(file);

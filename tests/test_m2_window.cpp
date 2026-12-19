@@ -185,6 +185,20 @@ class UiProbe {
     if (item != nullptr)
       item->set_active(on);
   }
+  bool radio_active(const char* label) const
+  {
+    auto* radio = dynamic_cast<Gtk::RadioMenuItem*>(find_item(window_.menubar_, label));
+    return radio != nullptr && radio->get_active();
+  }
+  void show_menu(const char* label)
+  {
+    Gtk::MenuItem* item = find_item(window_.menubar_, label);
+    CHECK(item != nullptr);
+    if (item == nullptr)
+      return;
+    if (Gtk::Menu* sub = item->get_submenu())
+      sub->show_all();
+  }
 
  private:
   static Gtk::MenuItem* find_item(Gtk::MenuShell& shell, const char* label)
@@ -253,6 +267,14 @@ void flush()
 {
   while (gtk_events_pending())
     gtk_main_iteration_do(FALSE);
+}
+
+void pump(int milliseconds)
+{
+  const gint64 start = g_get_monotonic_time();
+  const gint64 budget = static_cast<gint64>(milliseconds) * 1000;
+  while (g_get_monotonic_time() - start < budget)
+    gtk_main_iteration_do(TRUE);
 }
 
 void set_text(codeit::Editor& editor, const std::string& text)
@@ -438,6 +460,13 @@ int main(int argc, char** argv)
   probe.set_page(phosphor_page);
   CHECK(probe.editor().style_back(codeit::kStyleDefault) == 0x000800);
   const auto ini = root / "code-it" / "code-it.ini";
+  CHECK(read_bytes(ini).find("theme=Phosphor") != std::string::npos);
+  CHECK(probe.radio_active("P_hosphor"));
+  CHECK(!probe.radio_active("_Paper"));
+  pump(700);
+  CHECK(probe.radio_active("P_hosphor"));
+  CHECK(!probe.radio_active("_Paper"));
+  CHECK(probe.editor().style_back(codeit::kStyleDefault) == 0x000800);
   CHECK(read_bytes(ini).find("theme=Phosphor") != std::string::npos);
   probe.choose_theme("_Paper");
   CHECK(probe.editor().style_back(codeit::kStyleDefault) == 0xFFFFFF);
@@ -626,6 +655,37 @@ int main(int argc, char** argv)
   CHECK(probe.hit_count() == 2);
 
   flush();
+  window.reset();
+  {
+    std::ofstream(ini) << "[code-it]\ntheme=Phosphor\n";
+    window = std::make_unique<codeit::MainWindow>();
+    codeit::UiProbe again(*window);
+    flush();
+    CHECK(again.editor().style_back(codeit::kStyleDefault) == 0x000800);
+    CHECK(again.radio_active("P_hosphor"));
+    CHECK(!again.radio_active("_Paper"));
+    again.show_menu("The_me");
+    flush();
+    pump(700);
+    CHECK(again.radio_active("P_hosphor"));
+    CHECK(again.editor().style_back(codeit::kStyleDefault) == 0x000800);
+    const std::string saved = read_bytes(ini);
+    if (saved.find("theme=Phosphor") == std::string::npos)
+      std::cerr << "theme ini lost:\n" << saved << "\n";
+    CHECK(saved.find("theme=Phosphor") != std::string::npos);
+  }
+  window.reset();
+  {
+    std::ofstream(ini) << "[code-it]\nwindow-width=960\nwindow-height=700\n";
+    std::ofstream(ini.string() + ".theme") << "Phosphor\n";
+    window = std::make_unique<codeit::MainWindow>();
+    codeit::UiProbe restored(*window);
+    flush();
+    CHECK(restored.editor().style_back(codeit::kStyleDefault) == 0x000800);
+    CHECK(restored.radio_active("P_hosphor"));
+    CHECK(!restored.radio_active("_Paper"));
+  }
+
   const int result = suite_test::done("m2-window");
   window.reset();
   std::filesystem::remove_all(root);
