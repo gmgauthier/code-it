@@ -40,3 +40,4 @@ Description: Programmer's editor for The Lunduke Computer Operating System
  14.1.0 colours the editor from the Theme menu. The programmer's guide and the external-tools how-to are in the package.
  14.1.1 lets the View checks show or hide the toolbar, the file list, the utility panel, and the status bar.
  14.1.2 keeps the editor theme beside the ini, so an older Code-It does not drop it.
+ 14.2.0 collapses the file list from the Name button when no file is open.

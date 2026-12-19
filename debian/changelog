@@ -1,3 +1,9 @@
+code-it (14.2.0-1) unstable; urgency=medium
+
+  * The Name button collapses the file list. It starts collapsed when no file is open.
+
+ -- Greg Gauthier <gmgauthier@protonmail.com>  Sat, 19 Dec 2026 12:52:00 +0000
+
 code-it (14.1.2-1) unstable; urgency=medium
 
   * The editor theme is kept beside the ini, so an older Code-It does not drop it.
