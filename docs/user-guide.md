@@ -6,7 +6,7 @@ Code-It is a programmer's editor. Lunduke-Notepad stays the plain-text editor. T
 
 One window holds a toolbar, a file list, the editor tabs, a utility panel, and a status bar. The utility panel has four pages: Output, Find, Symbols, and Clips.
 
-View → Toolbar, File List, Utility Panel, and Status Bar stay checked. Those panes stay visible. Tools → Options stays idle.
+View → Toolbar, File List, Utility Panel, and Status Bar show or hide that part of the window. Each one starts checked. Tools → Options stays idle.
 
 The title is `Code-It -` and the file name. A trailing `*` means the buffer has unsaved edits. The status bar names the language on the left side of the mode. The mode reads `Traditional`, `8-bit · Atari`, `8-bit · Commodore`, `8-bit · Apple II`, `16-bit · Atari ST`, `16-bit · Amiga`, `16-bit · Macintosh`, or `16-bit · 8086`.
 

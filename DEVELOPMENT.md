@@ -85,7 +85,7 @@ Mnemonics: **F**ile, **E**dit, **S**earch, **V**iew, **P**roject, **T**ools, **H
 
 **Search.** Find… (Ctrl+F), Replace… (Ctrl+H), Find in Files… (Ctrl+Shift+F), Go to Line… (Ctrl+G).
 
-**View.** Toolbar, File List, Utility Panel, Status Bar. Checks. On, and insensitive. Theme is a submenu of radios: Paper, Warm, Draft, Green bar, Ink, Night, Phosphor, and Amber. Paper is the default. A missing or unknown name is Paper. The choice is kept in the user ini and is not a project setting.
+**View.** Toolbar, File List, Utility Panel, Status Bar. Each check starts on and shows or hides that pane. The status check hides the status line and the rule above it. Theme is a submenu of radios: Paper, Warm, Draft, Green bar, Ink, Night, Phosphor, and Amber. Paper is the default. A missing or unknown name is Paper. The choice is kept in the user ini and is not a project setting.
 
 **Project.** Open Folder…, Close Project.
 

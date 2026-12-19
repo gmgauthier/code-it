@@ -182,10 +182,11 @@ void MainWindow::build_menu()
     top->set_submenu(menu);
     menubar_.append(*top);
   };
-  auto add_check = [](Gtk::Menu& menu, const Glib::ustring& label) {
+  auto add_check = [](Gtk::Menu& menu, const Glib::ustring& label,
+                      const sigc::slot<void(bool)>& apply) {
     auto* item = Gtk::manage(new Gtk::CheckMenuItem(label, true));
     item->set_active(true);
-    item->set_sensitive(false);
+    item->signal_toggled().connect([item, apply] { apply(item->get_active()); });
     menu.append(*item);
   };
   const auto ctrl = Gdk::CONTROL_MASK;
@@ -260,10 +261,33 @@ void MainWindow::build_menu()
   add_menu("_Search", *search);
 
   auto* view = Gtk::manage(new Gtk::Menu());
-  add_check(*view, "_Toolbar");
-  add_check(*view, "_File List");
-  add_check(*view, "_Utility Panel");
-  add_check(*view, "_Status Bar");
+  add_check(*view, "_Toolbar", [this](bool on) {
+    if (on)
+      toolbar_.show();
+    else
+      toolbar_.hide();
+  });
+  add_check(*view, "_File List", [this](bool on) {
+    if (on)
+      file_scroll_.show();
+    else
+      file_scroll_.hide();
+  });
+  add_check(*view, "_Utility Panel", [this](bool on) {
+    if (on)
+      utility_.show();
+    else
+      utility_.hide();
+  });
+  add_check(*view, "_Status Bar", [this](bool on) {
+    if (on) {
+      status_rule_.show();
+      status_.show();
+    } else {
+      status_rule_.hide();
+      status_.hide();
+    }
+  });
   view->append(*Gtk::manage(new Gtk::SeparatorMenuItem()));
   auto* theme_menu = Gtk::manage(new Gtk::Menu());
   auto* theme_top = Gtk::manage(new Gtk::MenuItem("The_me", true));
