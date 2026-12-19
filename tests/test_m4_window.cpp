@@ -61,6 +61,10 @@ class UiProbe {
   {
     return window_.file_scroll_.get_visible();
   }
+  std::string title() const
+  {
+    return window_.get_title();
+  }
   bool options_sensitive() const
   {
     return window_.options_item_->get_sensitive();
@@ -346,6 +350,7 @@ int main(int argc, char** argv)
     flush();
     expect_name(restored.file_names(), "main.c", true);
     CHECK(restored.file_rows_visible());
+    expect_text(restored.title(), "Code-It - main.c", "restored editor");
     CHECK(restored.build_sensitive());
     CHECK(restored.close_sensitive());
     restored.close_project();

@@ -54,18 +54,43 @@ std::string project_sidecar(const std::string& path)
   return file_of(path) + ".project";
 }
 
-std::string read_line_file(const std::string& file)
+std::string read_text_file(const std::string& file)
 {
   gchar* text = nullptr;
   gsize length = 0;
   if (!g_file_get_contents(file.c_str(), &text, &length, nullptr) || text == nullptr)
     return {};
-  std::string line(text, text + length);
+  std::string body(text, text + length);
   g_free(text);
+  return body;
+}
+
+std::string read_line_file(const std::string& file)
+{
+  std::string line = read_text_file(file);
   const auto cut = line.find_first_of("\r\n");
   if (cut != std::string::npos)
     line.resize(cut);
   return line;
+}
+
+std::vector<std::string> read_text_lines(const std::string& file)
+{
+  const std::string body = read_text_file(file);
+  std::vector<std::string> lines;
+  std::string line;
+  for (char ch : body) {
+    if (ch == '\n' || ch == '\r') {
+      if (!line.empty())
+        lines.push_back(line);
+      line.clear();
+      continue;
+    }
+    line.push_back(ch);
+  }
+  if (!line.empty())
+    lines.push_back(line);
+  return lines;
 }
 
 void write_line_file(const std::string& path, const std::string& file, const std::string& line)
@@ -129,7 +154,8 @@ void Settings::load(const std::string& path)
   recent.clear();
   last_dir.clear();
   theme.clear();
-  open_path.clear();
+  open_paths.clear();
+  open_current.clear();
   project_path.clear();
 
   Glib::KeyFile kf;
@@ -174,15 +200,27 @@ void Settings::load(const std::string& path)
     if (kept != "Paper" && known_theme_name(kept))
       theme = kept;
   }
-  if (loaded) {
-    const std::string opened = get_str(kf, "open");
-    if (!opened.empty())
-      open_path = opened;
+  if (loaded && kf.has_key(kGroup, "open")) {
+    try {
+      for (const auto& item : kf.get_string_list(kGroup, "open")) {
+        const std::string entry = item;
+        if (!entry.empty())
+          open_paths.push_back(entry);
+      }
+    } catch (const Glib::Error&) {
+    }
+    open_current = get_str(kf, "open-current");
   }
-  if (open_path.empty()) {
-    const std::string kept = read_line_file(open_sidecar(path));
-    if (!kept.empty())
-      open_path = kept;
+  if (open_paths.empty()) {
+    const std::vector<std::string> kept = read_text_lines(open_sidecar(path));
+    if (kept.size() > 1) {
+      open_current = kept.front();
+      open_paths.assign(kept.begin() + 1, kept.end());
+    } else {
+      open_paths = kept;
+      if (!kept.empty() && kept.front() != "None")
+        open_current = kept.front();
+    }
   }
   if (loaded) {
     const std::string folder = get_str(kf, "project");
@@ -222,10 +260,29 @@ void Settings::save(const std::string& path) const
   if (!theme.empty() && theme != "Paper" && known_theme_name(theme))
     kf.set_string(kGroup, "theme", theme);
   write_sidecar(path, theme);
-  const std::string opened =
-      open_path.empty() || open_path == "None" ? std::string("None") : open_path;
-  kf.set_string(kGroup, "open", opened);
-  write_line_file(path, open_sidecar(path), opened);
+  std::vector<std::string> opened;
+  for (const auto& entry : open_paths) {
+    if (!entry.empty() && entry != "None")
+      opened.push_back(entry);
+  }
+  std::string side;
+  if (opened.empty()) {
+    kf.set_string(kGroup, "open", "None");
+    side = "None\n";
+  } else {
+    std::vector<Glib::ustring> list;
+    list.reserve(opened.size());
+    for (const auto& entry : opened)
+      list.emplace_back(entry);
+    kf.set_string_list(kGroup, "open", list);
+    const std::string selected =
+        !open_current.empty() && open_current != "None" ? open_current : opened.back();
+    kf.set_string(kGroup, "open-current", selected);
+    side = selected + "\n";
+    for (const auto& entry : opened)
+      side += entry + "\n";
+  }
+  write_line_file(path, open_sidecar(path), side);
   const std::string folder =
       project_path.empty() || project_path == "None" ? std::string("None") : project_path;
   kf.set_string(kGroup, "project", folder);
