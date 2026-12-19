@@ -44,11 +44,16 @@ std::string theme_sidecar(const std::string& path)
   return file_of(path) + ".theme";
 }
 
-std::string read_sidecar(const std::string& path)
+std::string open_sidecar(const std::string& path)
+{
+  return file_of(path) + ".open";
+}
+
+std::string read_line_file(const std::string& file)
 {
   gchar* text = nullptr;
   gsize length = 0;
-  if (!g_file_get_contents(theme_sidecar(path).c_str(), &text, &length, nullptr) || text == nullptr)
+  if (!g_file_get_contents(file.c_str(), &text, &length, nullptr) || text == nullptr)
     return {};
   std::string line(text, text + length);
   g_free(text);
@@ -58,6 +63,16 @@ std::string read_sidecar(const std::string& path)
   return line;
 }
 
+void write_line_file(const std::string& path, const std::string& file, const std::string& line)
+{
+  if (path.empty())
+    g_mkdir_with_parents(config_dir().c_str(), 0700);
+  const std::string body = line + "\n";
+  if (g_file_set_contents(file.c_str(), body.data(), static_cast<gssize>(body.size()), nullptr) &&
+      path.empty())
+    ::chmod(file.c_str(), 0600);
+}
+
 void write_sidecar(const std::string& path, const std::string& theme)
 {
   const std::string file = theme_sidecar(path);
@@ -65,12 +80,7 @@ void write_sidecar(const std::string& path, const std::string& theme)
     ::unlink(file.c_str());
     return;
   }
-  if (path.empty())
-    g_mkdir_with_parents(config_dir().c_str(), 0700);
-  const std::string body = theme + "\n";
-  if (g_file_set_contents(file.c_str(), body.data(), static_cast<gssize>(body.size()), nullptr) &&
-      path.empty())
-    ::chmod(file.c_str(), 0600);
+  write_line_file(path, file, theme);
 }
 
 std::string get_str(Glib::KeyFile& kf, const char* key)
@@ -114,48 +124,59 @@ void Settings::load(const std::string& path)
   recent.clear();
   last_dir.clear();
   theme.clear();
+  open_path.clear();
 
   Glib::KeyFile kf;
+  bool loaded = false;
   try {
     kf.load_from_file(file_of(path));
+    loaded = kf.has_group(kGroup);
   } catch (const Glib::Error&) {
-    return;
   }
-  if (!kf.has_group(kGroup))
-    return;
-
-  int wide = 0;
-  int high = 0;
-  if (parse_int(get_str(kf, "window-width"), wide) &&
-      parse_int(get_str(kf, "window-height"), high) && size_ok(wide, high)) {
-    have_size = true;
-    width = wide;
-    height = high;
-  }
-
-  try {
-    if (kf.has_key(kGroup, "recent")) {
-      for (const auto& item : kf.get_string_list(kGroup, "recent")) {
-        const std::string entry = item;
-        if (entry.empty())
-          continue;
-        if (std::find(recent.begin(), recent.end(), entry) != recent.end())
-          continue;
-        recent.push_back(entry);
-        if (recent.size() == kRecentMax)
-          break;
-      }
+  if (loaded) {
+    int wide = 0;
+    int high = 0;
+    if (parse_int(get_str(kf, "window-width"), wide) &&
+        parse_int(get_str(kf, "window-height"), high) && size_ok(wide, high)) {
+      have_size = true;
+      width = wide;
+      height = high;
     }
-  } catch (const Glib::Error&) {
+
+    try {
+      if (kf.has_key(kGroup, "recent")) {
+        for (const auto& item : kf.get_string_list(kGroup, "recent")) {
+          const std::string entry = item;
+          if (entry.empty())
+            continue;
+          if (std::find(recent.begin(), recent.end(), entry) != recent.end())
+            continue;
+          recent.push_back(entry);
+          if (recent.size() == kRecentMax)
+            break;
+        }
+      }
+    } catch (const Glib::Error&) {
+    }
+    last_dir = get_str(kf, "last-dir");
+    const std::string stored = get_str(kf, "theme");
+    if (stored != "Paper" && known_theme_name(stored))
+      theme = stored;
   }
-  last_dir = get_str(kf, "last-dir");
-  const std::string stored = get_str(kf, "theme");
-  if (stored != "Paper" && known_theme_name(stored))
-    theme = stored;
   if (theme.empty()) {
-    const std::string kept = read_sidecar(path);
+    const std::string kept = read_line_file(theme_sidecar(path));
     if (kept != "Paper" && known_theme_name(kept))
       theme = kept;
+  }
+  if (loaded) {
+    const std::string opened = get_str(kf, "open");
+    if (!opened.empty())
+      open_path = opened;
+  }
+  if (open_path.empty()) {
+    const std::string kept = read_line_file(open_sidecar(path));
+    if (!kept.empty())
+      open_path = kept;
   }
 }
 
@@ -185,6 +206,10 @@ void Settings::save(const std::string& path) const
   if (!theme.empty() && theme != "Paper" && known_theme_name(theme))
     kf.set_string(kGroup, "theme", theme);
   write_sidecar(path, theme);
+  const std::string opened =
+      open_path.empty() || open_path == "None" ? std::string("None") : open_path;
+  kf.set_string(kGroup, "open", opened);
+  write_line_file(path, open_sidecar(path), opened);
 
   try {
     kf.save_to_file(file);

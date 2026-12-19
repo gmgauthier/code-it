@@ -162,5 +162,27 @@ int main()
   CHECK(again.last_dir == "/tmp");
   ::unlink(remembered.c_str());
 
+  const std::string opened = temp_path("open");
+  codeit::Settings file;
+  file.open_path = "/tmp/hello.txt";
+  file.save(opened);
+  codeit::Settings got_open;
+  got_open.load(opened);
+  CHECK(got_open.open_path == "/tmp/hello.txt");
+  write_file(opened,
+             "[code-it]\n"
+             "window-width=960\n"
+             "window-height=700\n");
+  codeit::Settings from_side;
+  from_side.load(opened);
+  CHECK(from_side.open_path == "/tmp/hello.txt");
+  from_side.open_path = "None";
+  from_side.save(opened);
+  codeit::Settings none;
+  none.load(opened);
+  CHECK(none.open_path == "None");
+  ::unlink(opened.c_str());
+  ::unlink((opened + ".open").c_str());
+
   return suite_test::done("m0-settings");
 }

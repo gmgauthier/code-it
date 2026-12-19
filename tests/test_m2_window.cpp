@@ -709,6 +709,37 @@ int main(int argc, char** argv)
     CHECK(!restored.radio_active("_Paper"));
   }
 
+  window.reset();
+  const auto sample = root / "hello.txt";
+  std::ofstream(sample) << "hi\n";
+  {
+    std::ofstream(ini) << "[code-it]\nopen=" << sample.string() << "\n";
+    window = std::make_unique<codeit::MainWindow>();
+    codeit::UiProbe opened(*window);
+    flush();
+    expect_text(opened.title(), "Code-It - hello.txt", "restored file");
+    CHECK(opened.file_rows_visible());
+  }
+  window.reset();
+  {
+    std::ofstream(ini) << "[code-it]\nopen=None\n";
+    window = std::make_unique<codeit::MainWindow>();
+    codeit::UiProbe closed(*window);
+    flush();
+    expect_text(closed.title(), "Code-It - Untitled", "nothing open");
+    CHECK(!closed.file_rows_visible());
+  }
+  window.reset();
+  {
+    std::ofstream(ini) << "[code-it]\nwindow-width=960\nwindow-height=700\n";
+    std::ofstream(ini.string() + ".open") << sample.string() << "\n";
+    window = std::make_unique<codeit::MainWindow>();
+    codeit::UiProbe sided(*window);
+    flush();
+    expect_text(sided.title(), "Code-It - hello.txt", "restored from the copy");
+    CHECK(sided.file_rows_visible());
+  }
+
   const int result = suite_test::done("m2-window");
   window.reset();
   std::filesystem::remove_all(root);

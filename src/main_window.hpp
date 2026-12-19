@@ -55,6 +55,9 @@ class MainWindow : public Gtk::Window {
   void place_panes();
   void set_file_list_open(bool open);
   bool any_open_file() const;
+  void restore_open();
+  void note_open();
+  void save_settings();
   void remember_size();
   void save_size();
   void on_about();
