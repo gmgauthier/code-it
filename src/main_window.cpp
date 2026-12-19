@@ -165,7 +165,7 @@ MainWindow::MainWindow()
   root_.pack_start(status_, Gtk::PACK_SHRINK);
   add(root_);
   show_all();
-  on_new();
+  restore_open();
   set_file_list_open(any_open_file());
 }
 
@@ -624,6 +624,42 @@ bool MainWindow::any_open_file() const
   return false;
 }
 
+void MainWindow::restore_open()
+{
+  const std::string path = settings_.open_path;
+  if (path.empty() || path == "None") {
+    on_new();
+    return;
+  }
+  open_path(path);
+  if (!any_open_file())
+    on_new();
+}
+
+void MainWindow::note_open()
+{
+  std::string path;
+  if (Buffer* buffer = current()) {
+    if (!buffer->path.empty())
+      path = buffer->path;
+  }
+  if (path.empty()) {
+    for (auto it = buffers_.rbegin(); it != buffers_.rend(); ++it) {
+      if (*it && !(*it)->path.empty()) {
+        path = (*it)->path;
+        break;
+      }
+    }
+  }
+  settings_.open_path = path.empty() ? "None" : path;
+}
+
+void MainWindow::save_settings()
+{
+  note_open();
+  settings_.save();
+}
+
 void MainWindow::place_panes()
 {
   set_file_list_open(file_list_open_);
@@ -658,7 +694,7 @@ void MainWindow::remember_size()
 void MainWindow::save_size()
 {
   remember_size();
-  settings_.save();
+  save_settings();
 }
 
 bool MainWindow::on_configure_event(GdkEventConfigure* event)
@@ -669,7 +705,7 @@ bool MainWindow::on_configure_event(GdkEventConfigure* event)
     place_timer_.disconnect();
   place_timer_ = Glib::signal_timeout().connect(
       [this] {
-        settings_.save();
+        save_settings();
         return false;
       },
       400);
@@ -936,7 +972,7 @@ void MainWindow::open_path(const std::string& requested)
     settings_.forget_file(requested);
     settings_.forget_file(path);
     if (settings_.recent.size() != before) {
-      settings_.save();
+      save_settings();
       rebuild_recent();
     }
     return;
@@ -1154,7 +1190,7 @@ bool MainWindow::confirm_quit()
 void MainWindow::remember(const std::string& path)
 {
   settings_.note_file(path);
-  settings_.save();
+  save_settings();
   rebuild_recent();
 }
 
@@ -1205,7 +1241,7 @@ void MainWindow::choose_theme(const char* name)
       paint_theme(*buffer->editor);
   }
   settings_.theme = theme_name_ == "Paper" ? std::string() : theme_name_;
-  settings_.save();
+  save_settings();
 }
 
 void MainWindow::paint_theme(Editor& editor)
@@ -1737,7 +1773,7 @@ void MainWindow::open_folder(const std::string& requested)
     notes_->clear();
   rebuild_tools();
   settings_.last_dir = project_root_;
-  settings_.save();
+  save_settings();
   refresh_actions();
   set_status("Ready");
 }
