@@ -49,6 +49,11 @@ std::string open_sidecar(const std::string& path)
   return file_of(path) + ".open";
 }
 
+std::string project_sidecar(const std::string& path)
+{
+  return file_of(path) + ".project";
+}
+
 std::string read_line_file(const std::string& file)
 {
   gchar* text = nullptr;
@@ -125,6 +130,7 @@ void Settings::load(const std::string& path)
   last_dir.clear();
   theme.clear();
   open_path.clear();
+  project_path.clear();
 
   Glib::KeyFile kf;
   bool loaded = false;
@@ -178,6 +184,16 @@ void Settings::load(const std::string& path)
     if (!kept.empty())
       open_path = kept;
   }
+  if (loaded) {
+    const std::string folder = get_str(kf, "project");
+    if (!folder.empty())
+      project_path = folder;
+  }
+  if (project_path.empty()) {
+    const std::string kept = read_line_file(project_sidecar(path));
+    if (!kept.empty())
+      project_path = kept;
+  }
 }
 
 void Settings::save(const std::string& path) const
@@ -210,6 +226,10 @@ void Settings::save(const std::string& path) const
       open_path.empty() || open_path == "None" ? std::string("None") : open_path;
   kf.set_string(kGroup, "open", opened);
   write_line_file(path, open_sidecar(path), opened);
+  const std::string folder =
+      project_path.empty() || project_path == "None" ? std::string("None") : project_path;
+  kf.set_string(kGroup, "project", folder);
+  write_line_file(path, project_sidecar(path), folder);
 
   try {
     kf.save_to_file(file);

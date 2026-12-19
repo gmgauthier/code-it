@@ -184,5 +184,27 @@ int main()
   ::unlink(opened.c_str());
   ::unlink((opened + ".open").c_str());
 
+  const std::string project = temp_path("project");
+  codeit::Settings folder;
+  folder.project_path = "/tmp/proj";
+  folder.save(project);
+  codeit::Settings got_project;
+  got_project.load(project);
+  CHECK(got_project.project_path == "/tmp/proj");
+  write_file(project,
+             "[code-it]\n"
+             "window-width=960\n"
+             "window-height=700\n");
+  codeit::Settings from_project_side;
+  from_project_side.load(project);
+  CHECK(from_project_side.project_path == "/tmp/proj");
+  from_project_side.project_path = "None";
+  from_project_side.save(project);
+  codeit::Settings no_project;
+  no_project.load(project);
+  CHECK(no_project.project_path == "None");
+  ::unlink(project.c_str());
+  ::unlink((project + ".project").c_str());
+
   return suite_test::done("m0-settings");
 }

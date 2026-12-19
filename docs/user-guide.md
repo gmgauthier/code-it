@@ -6,7 +6,7 @@ Code-It is a programmer's editor. Lunduke-Notepad stays the plain-text editor. T
 
 One window holds a toolbar, a file list, the editor tabs, a utility panel, and a status bar. The utility panel has four pages: Output, Find, Symbols, and Clips.
 
-View → Toolbar, File List, Utility Panel, and Status Bar show or hide that part of the window. Each one starts checked. The Name button on the file list collapses and expands the names. It starts collapsed when no file is open. Tools → Options stays idle.
+View → Toolbar, File List, Utility Panel, and Status Bar show or hide that part of the window. Each one starts checked. The Name button on the file list collapses and expands the names. Collapsed, the well is only the caret. It starts collapsed when no file is open and no project folder is open. Tools → Options stays idle.
 
 The title is `Code-It -` and the file name. A trailing `*` means the buffer has unsaved edits. The status bar names the language on the left side of the mode. The mode reads `Traditional`, `8-bit · Atari`, `8-bit · Commodore`, `8-bit · Apple II`, `16-bit · Atari ST`, `16-bit · Amiga`, `16-bit · Macintosh`, or `16-bit · 8086`.
 
@@ -76,11 +76,11 @@ View → Theme is a set of radios. The choice colours every open editor, and a b
 
 Paper is the default. The name is stored in `~/.config/code-it/code-it.ini` as `theme`. Paper is left out of that file. The same name is also written to `code-it.ini.theme` beside it. An older Code-It rewrites the ini and drops `theme`, and the copy is what the next launch reads. A missing name, or a name the editor does not know, is Paper. The match is case-sensitive. Mode is still not stored, and a project file does not choose a theme.
 
-The same file remembers the window size, up to eight recent paths, the last directory used by the file dialogs, and the open file. The key is `open`. `None` means every file was closed. That line is also kept in `code-it.ini.open` beside the ini, so an older Code-It does not drop it. A launch with a path reopens that file and expands the file list. `None` starts on an untitled buffer, and the file list stays collapsed. A size outside 640×480 through 8000×8000 is ignored, and the window opens at 960×700.
+The same file remembers the window size, up to eight recent paths, the last directory used by the file dialogs, and the open file. The key is `open`. `None` means every file was closed. That line is also kept in `code-it.ini.open` beside the ini, so an older Code-It does not drop it. A launch with a path reopens that file and expands the file list. `None` starts on an untitled buffer, and the file list stays collapsed. The project folder is `project`. `None` means the project was closed. That line is also kept in `code-it.ini.project`. A path reopens that folder and expands the file list. A size outside 640×480 through 8000×8000 is ignored, and the window opens at 960×700.
 
 ## Projects, clips, and symbols
 
-Project → Open Folder fills the file list from that folder. Names that start with `.` are hidden, a directory named `build` is hidden, and a symlink is hidden. Close Project clears the list and the extra tools. The editor buffers stay open.
+Project → Open Folder fills the file list from that folder. Names that start with `.` are hidden, a directory named `build` is hidden, and a symlink is hidden. Close Project clears the list and the extra tools, and stores `None`. The editor buffers stay open. The next launch opens the folder again when a path was stored.
 
 Clips are UTF-8 files in `~/.config/code-it/clips`. Choosing one inserts it at the caret. A name that starts with `.` is hidden.
 

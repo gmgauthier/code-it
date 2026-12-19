@@ -57,6 +57,10 @@ class UiProbe {
   {
     return window_.close_project_item_->get_sensitive();
   }
+  bool file_rows_visible() const
+  {
+    return window_.file_scroll_.get_visible();
+  }
   bool options_sensitive() const
   {
     return window_.options_item_->get_sensitive();
@@ -332,6 +336,42 @@ int main(int argc, char** argv)
   flush();
   expect_text(probe.status(), "That folder is missing.", "missing folder");
   CHECK(probe.file_names().empty());
+
+  probe.open_folder(proj.string());
+  flush();
+  window.reset();
+  {
+    window = std::make_unique<codeit::MainWindow>();
+    codeit::UiProbe restored(*window);
+    flush();
+    expect_name(restored.file_names(), "main.c", true);
+    CHECK(restored.file_rows_visible());
+    CHECK(restored.build_sensitive());
+    CHECK(restored.close_sensitive());
+    restored.close_project();
+    flush();
+    CHECK(restored.file_names().empty());
+  }
+  window.reset();
+  {
+    window = std::make_unique<codeit::MainWindow>();
+    codeit::UiProbe closed(*window);
+    flush();
+    CHECK(closed.file_names().empty());
+    CHECK(!closed.close_sensitive());
+  }
+  window.reset();
+  {
+    const auto ini = root / "code-it" / "code-it.ini";
+    std::ofstream(ini) << "[code-it]\nwindow-width=960\nwindow-height=700\n";
+    std::ofstream(ini.string() + ".project") << proj.string() << "\n";
+    window = std::make_unique<codeit::MainWindow>();
+    codeit::UiProbe sided(*window);
+    flush();
+    expect_name(sided.file_names(), "main.c", true);
+    CHECK(sided.file_rows_visible());
+    CHECK(sided.build_sensitive());
+  }
 
   flush();
   const int result = suite_test::done("m4-window");
