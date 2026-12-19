@@ -168,7 +168,19 @@ class UiProbe {
   }
   bool file_list_visible() const
   {
+    return window_.file_pane_.get_visible();
+  }
+  bool file_rows_visible() const
+  {
     return window_.file_scroll_.get_visible();
+  }
+  std::string file_list_label() const
+  {
+    return window_.file_list_toggle_.get_label();
+  }
+  void toggle_file_list()
+  {
+    window_.file_list_toggle_.clicked();
   }
   bool utility_visible() const
   {
@@ -423,6 +435,17 @@ int main(int argc, char** argv)
   CHECK(probe.file_list_visible());
   CHECK(probe.utility_visible());
   CHECK(probe.status_visible());
+  CHECK(!probe.file_rows_visible());
+  expect_text(probe.file_list_label(), "▸ Name", "file list collapsed");
+  probe.toggle_file_list();
+  flush();
+  CHECK(probe.file_rows_visible());
+  expect_text(probe.file_list_label(), "▾ Name", "file list expanded");
+  probe.toggle_file_list();
+  flush();
+  CHECK(probe.file_list_visible());
+  CHECK(!probe.file_rows_visible());
+  expect_text(probe.file_list_label(), "▸ Name", "file list collapsed again");
 
   expect_text(probe.title(), "Code-It - Untitled", "title");
   CHECK(probe.editor().margin_width(0) > 0);

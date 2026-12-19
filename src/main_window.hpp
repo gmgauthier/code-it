@@ -53,6 +53,8 @@ class MainWindow : public Gtk::Window {
                             bool sensitive);
   void add_separator();
   void place_panes();
+  void set_file_list_open(bool open);
+  bool any_open_file() const;
   void remember_size();
   void save_size();
   void on_about();
@@ -211,7 +213,11 @@ class MainWindow : public Gtk::Window {
   Gtk::Toolbar toolbar_;
   Gtk::Paned file_split_{Gtk::ORIENTATION_HORIZONTAL};
   Gtk::Paned edit_split_{Gtk::ORIENTATION_VERTICAL};
+  Gtk::Box file_pane_{Gtk::ORIENTATION_VERTICAL, 0};
+  Gtk::Button file_list_toggle_;
   Gtk::ScrolledWindow file_scroll_;
+  bool file_list_open_ = false;
+  int file_list_width_ = 220;
   FileColumns file_columns_;
   Glib::RefPtr<Gtk::TreeStore> files_;
   Gtk::TreeView file_list_;

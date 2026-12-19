@@ -166,6 +166,7 @@ MainWindow::MainWindow()
   add(root_);
   show_all();
   on_new();
+  set_file_list_open(any_open_file());
 }
 
 Gtk::MenuItem* MainWindow::add_item(Gtk::Menu& menu, const Glib::ustring& label,
@@ -274,10 +275,12 @@ void MainWindow::build_menu()
       toolbar_.hide();
   });
   add_check(*view, "_File List", [this](bool on) {
-    if (on)
-      file_scroll_.show();
-    else
-      file_scroll_.hide();
+    if (on) {
+      file_pane_.show();
+      set_file_list_open(file_list_open_);
+    } else {
+      file_pane_.hide();
+    }
   });
   add_check(*view, "_Utility Panel", [this](bool on) {
     if (on)
@@ -448,7 +451,12 @@ void MainWindow::build_panes()
   files_ = Gtk::TreeStore::create(file_columns_);
   file_list_.set_model(files_);
   file_list_.append_column("Name", file_columns_.name);
-  file_list_.set_headers_visible(true);
+  file_list_.set_headers_visible(false);
+  file_list_toggle_.set_label("▸ Name");
+  file_list_toggle_.set_relief(Gtk::RELIEF_NONE);
+  file_list_toggle_.set_halign(Gtk::ALIGN_FILL);
+  file_list_toggle_.set_tooltip_text("Show or hide the file list");
+  file_list_toggle_.signal_clicked().connect([this] { set_file_list_open(!file_list_open_); });
   file_list_.set_enable_search(false);
   file_list_.set_tooltip_column(file_columns_.path.index());
   file_list_.signal_row_activated().connect(
@@ -578,15 +586,47 @@ void MainWindow::build_panes()
   refresh_clips();
   utility_.set_size_request(-1, 120);
 
-  file_split_.pack1(file_scroll_, false, false);
+  file_pane_.pack_start(file_list_toggle_, Gtk::PACK_SHRINK);
+  file_pane_.pack_start(file_scroll_, Gtk::PACK_EXPAND_WIDGET);
+  file_split_.pack1(file_pane_, false, false);
   file_split_.pack2(edit_split_, true, false);
   edit_split_.pack1(editor_book_, true, false);
   edit_split_.pack2(utility_, false, false);
 }
 
+void MainWindow::set_file_list_open(bool open)
+{
+  if (!open) {
+    const int position = file_split_.get_position();
+    if (position > 120)
+      file_list_width_ = position;
+  }
+  file_list_open_ = open;
+  file_list_toggle_.set_label(open ? "▾ Name" : "▸ Name");
+  if (open) {
+    file_scroll_.show();
+    file_split_.set_position(file_list_width_);
+  } else {
+    file_scroll_.hide();
+    int minimum = 0;
+    int natural = 0;
+    file_list_toggle_.get_preferred_width(minimum, natural);
+    file_split_.set_position(natural > 0 ? natural + 8 : 88);
+  }
+}
+
+bool MainWindow::any_open_file() const
+{
+  for (const auto& buffer : buffers_) {
+    if (buffer && !buffer->path.empty())
+      return true;
+  }
+  return false;
+}
+
 void MainWindow::place_panes()
 {
-  file_split_.set_position(220);
+  set_file_list_open(file_list_open_);
   const int height = get_allocated_height();
   if (height > 280)
     edit_split_.set_position(height - 220);
