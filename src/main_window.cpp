@@ -115,6 +115,12 @@ std::string resolve_note_path(const std::string& file, const std::string& root)
 
 }  // namespace
 
+MainWindow::~MainWindow()
+{
+  if (place_timer_.connected())
+    place_timer_.disconnect();
+}
+
 MainWindow::MainWindow()
 {
   set_title("Code-It - Untitled");

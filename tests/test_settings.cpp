@@ -97,7 +97,24 @@ int main()
     const std::string body((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     CHECK(body.find("theme=Night") != std::string::npos);
   }
+  write_file(themed,
+             "[code-it]\n"
+             "window-width=960\n"
+             "window-height=700\n");
+  codeit::Settings kept;
+  kept.load(themed);
+  CHECK(kept.theme == "Night");
+  kept.theme.clear();
+  kept.save(themed);
+  {
+    std::ifstream side(themed + ".theme");
+    CHECK(!side.good());
+  }
+  codeit::Settings cleared;
+  cleared.load(themed);
+  CHECK(cleared.theme.empty());
   ::unlink(themed.c_str());
+  ::unlink((themed + ".theme").c_str());
 
   const std::string junk = temp_path("junk-theme");
   write_file(junk,

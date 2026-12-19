@@ -74,7 +74,7 @@ View → Theme is a set of radios. The choice colours every open editor, and a b
 | Phosphor | Green on black. |
 | Amber | Amber on black. |
 
-Paper is the default. The name is stored in `~/.config/code-it/code-it.ini` as `theme`. Paper is left out of that file. A missing name, or a name the editor does not know, is Paper. The match is case-sensitive. Mode is still not stored, and a project file does not choose a theme.
+Paper is the default. The name is stored in `~/.config/code-it/code-it.ini` as `theme`. Paper is left out of that file. The same name is also written to `code-it.ini.theme` beside it. An older Code-It rewrites the ini and drops `theme`, and the copy is what the next launch reads. A missing name, or a name the editor does not know, is Paper. The match is case-sensitive. Mode is still not stored, and a project file does not choose a theme.
 
 The same file remembers the window size, up to eight recent paths, and the last directory used by the file dialogs. A size outside 640×480 through 8000×8000 is ignored, and the window opens at 960×700.
 
