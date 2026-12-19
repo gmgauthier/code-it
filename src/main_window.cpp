@@ -18,6 +18,7 @@
 #include <glibmm/miscutils.h>
 #include <glibmm/shell.h>
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -657,12 +658,32 @@ bool MainWindow::any_open_file() const
 
 void MainWindow::restore_open()
 {
-  const std::string path = settings_.open_path;
-  if (path.empty() || path == "None") {
+  std::vector<std::string> paths;
+  for (const auto& path : settings_.open_paths) {
+    if (!path.empty() && path != "None")
+      paths.push_back(path);
+  }
+  if (paths.empty()) {
     on_new();
     return;
   }
-  open_path(path);
+  const std::string selected = settings_.open_current;
+  const std::string selected_full = canonical_path(selected);
+  for (const auto& path : paths)
+    open_path(path);
+  if (!selected.empty() && selected != "None") {
+    for (int i = 0; i < static_cast<int>(buffers_.size()); ++i) {
+      const auto& buffer = buffers_[static_cast<std::size_t>(i)];
+      if (!buffer)
+        continue;
+      if (buffer->path == selected || buffer->path == selected_full) {
+        editor_book_.set_current_page(i);
+        break;
+      }
+    }
+  }
+  if (Buffer* buffer = current())
+    paint(*buffer);
   if (!any_open_file())
     on_new();
 }
@@ -677,20 +698,25 @@ void MainWindow::restore_project()
 
 void MainWindow::note_open()
 {
-  std::string path;
-  if (Buffer* buffer = current()) {
-    if (!buffer->path.empty())
-      path = buffer->path;
+  if (buffers_.empty())
+    return;
+  std::vector<std::string> paths;
+  for (const auto& buffer : buffers_) {
+    if (!buffer || buffer->path.empty())
+      continue;
+    if (std::find(paths.begin(), paths.end(), buffer->path) != paths.end())
+      continue;
+    paths.push_back(buffer->path);
   }
-  if (path.empty()) {
-    for (auto it = buffers_.rbegin(); it != buffers_.rend(); ++it) {
-      if (*it && !(*it)->path.empty()) {
-        path = (*it)->path;
-        break;
-      }
-    }
+  if (paths.empty()) {
+    settings_.open_paths = {"None"};
+    settings_.open_current.clear();
+    return;
   }
-  settings_.open_path = path.empty() ? "None" : path;
+  settings_.open_paths = paths;
+  settings_.open_current.clear();
+  if (Buffer* buffer = current())
+    settings_.open_current = buffer->path;
 }
 
 void MainWindow::note_project()

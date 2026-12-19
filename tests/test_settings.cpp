@@ -164,25 +164,41 @@ int main()
 
   const std::string opened = temp_path("open");
   codeit::Settings file;
-  file.open_path = "/tmp/hello.txt";
+  file.open_paths = {"/tmp/hello.txt", "/tmp/other.txt"};
+  file.open_current = "/tmp/other.txt";
   file.save(opened);
   codeit::Settings got_open;
   got_open.load(opened);
-  CHECK(got_open.open_path == "/tmp/hello.txt");
+  CHECK(got_open.open_paths.size() == 2);
+  CHECK(got_open.open_paths[0] == "/tmp/hello.txt");
+  CHECK(got_open.open_paths[1] == "/tmp/other.txt");
+  CHECK(got_open.open_current == "/tmp/other.txt");
   write_file(opened,
              "[code-it]\n"
              "window-width=960\n"
              "window-height=700\n");
   codeit::Settings from_side;
   from_side.load(opened);
-  CHECK(from_side.open_path == "/tmp/hello.txt");
-  from_side.open_path = "None";
+  CHECK(from_side.open_paths.size() == 2);
+  CHECK(from_side.open_paths[1] == "/tmp/other.txt");
+  CHECK(from_side.open_current == "/tmp/other.txt");
+  write_file(opened + ".open", "/tmp/hello.txt\n");
+  codeit::Settings old_side;
+  old_side.load(temp_path("absent-open"));
+  write_file(temp_path("absent-open") + ".open", "/tmp/hello.txt\n");
+  old_side.load(temp_path("absent-open"));
+  CHECK(old_side.open_paths.size() == 1);
+  CHECK(old_side.open_paths[0] == "/tmp/hello.txt");
+  from_side.open_paths = {"None"};
+  from_side.open_current.clear();
   from_side.save(opened);
   codeit::Settings none;
   none.load(opened);
-  CHECK(none.open_path == "None");
+  CHECK(none.open_paths.size() == 1);
+  CHECK(none.open_paths[0] == "None");
   ::unlink(opened.c_str());
   ::unlink((opened + ".open").c_str());
+  ::unlink((temp_path("absent-open") + ".open").c_str());
 
   const std::string project = temp_path("project");
   codeit::Settings folder;

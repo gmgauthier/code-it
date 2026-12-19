@@ -53,6 +53,14 @@ class UiProbe {
   {
     return window_.editor_book_.get_current_page();
   }
+  int pages() const
+  {
+    return window_.editor_book_.get_n_pages();
+  }
+  std::string buffer_name(int index) const
+  {
+    return window_.buffers_[static_cast<std::size_t>(index)]->name;
+  }
   void set_page(int index)
   {
     window_.editor_book_.set_current_page(index);
@@ -750,6 +758,40 @@ int main(int argc, char** argv)
     flush();
     expect_text(sided.title(), "Code-It - hello.txt", "restored from the copy");
     CHECK(sided.file_rows_visible());
+  }
+  window.reset();
+  const auto other = root / "other.txt";
+  std::ofstream(other) << "yo\n";
+  {
+    std::ofstream(ini) << "[code-it]\nopen=" << sample.string() << ";" << other.string()
+                       << ";\nopen-current=" << sample.string() << "\n";
+    window = std::make_unique<codeit::MainWindow>();
+    codeit::UiProbe both(*window);
+    flush();
+    CHECK(both.pages() == 2);
+    expect_text(both.buffer_name(0), "hello.txt", "first file");
+    expect_text(both.buffer_name(1), "other.txt", "second file");
+    expect_text(both.title(), "Code-It - hello.txt", "selected file");
+  }
+  window.reset();
+  {
+    window = std::make_unique<codeit::MainWindow>();
+    codeit::UiProbe live(*window);
+    flush();
+    live.open_path(sample.string());
+    live.open_path(other.string());
+    flush();
+    CHECK(live.pages() == 2);
+  }
+  window.reset();
+  {
+    window = std::make_unique<codeit::MainWindow>();
+    codeit::UiProbe again(*window);
+    flush();
+    CHECK(again.pages() == 2);
+    expect_text(again.buffer_name(0), "hello.txt", "kept first file");
+    expect_text(again.buffer_name(1), "other.txt", "kept second file");
+    expect_text(again.title(), "Code-It - other.txt", "kept the selected file");
   }
 
   const int result = suite_test::done("m2-window");
