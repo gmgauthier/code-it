@@ -43,3 +43,4 @@ Description: Programmer's editor for The Lunduke Computer Operating System
  14.2.0 collapses the file list from the Name button when no file is open.
  14.2.1 reopens the last file. None means every file was closed.
  14.2.2 shrinks the collapsed file list to the caret, and reopens the last project folder.
+ 14.2.3 restores every file that was open, and keeps the selected file selected.

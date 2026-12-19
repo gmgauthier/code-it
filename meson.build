@@ -2,7 +2,7 @@ project(
   'code-it',
   'cpp',
   'c',
-  version: '14.2.2',
+  version: '14.2.3',
   license: 'Unlicense',
   meson_version: '>=0.56',
   default_options: [
