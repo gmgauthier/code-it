@@ -1111,6 +1111,10 @@ void MainWindow::add_buffer(const TextFile& file, const std::string& path, const
   buffer->label->set_margin_end(2);
   buffer->label->set_ellipsize(Pango::ELLIPSIZE_END);
   buffer->label->set_max_width_chars(24);
+  /* An ellipsized label's minimum width is one character, so the tab
+   * collapsed to an ellipsis. Ask for the name, and stop at 24. */
+  const int shown = static_cast<int>(std::min<std::size_t>(name.size(), 24));
+  buffer->label->set_width_chars(shown > 0 ? shown : 1);
   auto* close = Gtk::manage(new Gtk::Button());
   close->set_relief(Gtk::RELIEF_NONE);
   close->set_focus_on_click(false);

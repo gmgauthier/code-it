@@ -61,6 +61,10 @@ class UiProbe {
   {
     return window_.buffers_[static_cast<std::size_t>(index)]->name;
   }
+  int tab_width_chars(int index) const
+  {
+    return window_.buffers_[static_cast<std::size_t>(index)]->label->get_width_chars();
+  }
   void set_page(int index)
   {
     window_.editor_book_.set_current_page(index);
@@ -738,6 +742,7 @@ int main(int argc, char** argv)
     codeit::UiProbe opened(*window);
     flush();
     expect_text(opened.title(), "Code-It - hello.txt", "restored file");
+    CHECK(opened.tab_width_chars(0) == static_cast<int>(std::string("hello.txt").size()));
     CHECK(opened.file_rows_visible());
   }
   window.reset();
