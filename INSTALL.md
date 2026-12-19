@@ -7,7 +7,7 @@
 | **AppImage** | Distros that do not install `.deb` files. gtkmm only. |
 | **Git build** | Developers. See below. |
 
-Version comes from `meson.build` (currently `14.1.0`).
+Version comes from `meson.build` (currently `14.1.1`).
 
 ## Runtime needs
 
@@ -22,7 +22,7 @@ sudo apt install libgtkmm-3.0-1t64
 ## 1. Debian package
 
 ```
-sudo apt install ./dist/code-it_14.1.0-1_amd64.deb
+sudo apt install ./dist/code-it_14.1.1-1_amd64.deb
 ```
 
 From this tree:
@@ -35,8 +35,8 @@ From this tree:
 
 ```
 ./scripts/release.sh tarball
-tar -xf dist/code-it-14.1.0.tar.xz
-cd code-it-14.1.0
+tar -xf dist/code-it-14.1.1.tar.xz
+cd code-it-14.1.1
 meson setup build
 meson compile -C build
 sudo meson install -C build

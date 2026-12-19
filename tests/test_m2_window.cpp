@@ -162,6 +162,29 @@ class UiProbe {
     if (radio != nullptr)
       radio->set_active(true);
   }
+  bool toolbar_visible() const
+  {
+    return window_.toolbar_.get_visible();
+  }
+  bool file_list_visible() const
+  {
+    return window_.file_scroll_.get_visible();
+  }
+  bool utility_visible() const
+  {
+    return window_.utility_.get_visible();
+  }
+  bool status_visible() const
+  {
+    return window_.status_.get_visible() && window_.status_rule_.get_visible();
+  }
+  void set_view(const char* label, bool on)
+  {
+    auto* item = dynamic_cast<Gtk::CheckMenuItem*>(find_item(window_.menubar_, label));
+    CHECK(item != nullptr && item->get_sensitive());
+    if (item != nullptr)
+      item->set_active(on);
+  }
 
  private:
   static Gtk::MenuItem* find_item(Gtk::MenuShell& shell, const char* label)
@@ -341,6 +364,43 @@ int main(int argc, char** argv)
   codeit::UiProbe probe(*window);
   flush();
   probe.check_mnemonics();
+
+  probe.set_view("_Toolbar", true);
+  probe.set_view("_File List", true);
+  probe.set_view("_Utility Panel", true);
+  probe.set_view("_Status Bar", true);
+  CHECK(probe.toolbar_visible());
+  CHECK(probe.file_list_visible());
+  CHECK(probe.utility_visible());
+  CHECK(probe.status_visible());
+  probe.set_view("_Toolbar", false);
+  flush();
+  CHECK(!probe.toolbar_visible());
+  CHECK(probe.file_list_visible());
+  CHECK(probe.utility_visible());
+  CHECK(probe.status_visible());
+  probe.set_view("_Toolbar", true);
+  probe.set_view("_File List", false);
+  flush();
+  CHECK(probe.toolbar_visible());
+  CHECK(!probe.file_list_visible());
+  probe.set_view("_File List", true);
+  probe.set_view("_Utility Panel", false);
+  flush();
+  CHECK(probe.file_list_visible());
+  CHECK(!probe.utility_visible());
+  CHECK(probe.status_visible());
+  probe.set_view("_Utility Panel", true);
+  probe.set_view("_Status Bar", false);
+  flush();
+  CHECK(probe.utility_visible());
+  CHECK(!probe.status_visible());
+  probe.set_view("_Status Bar", true);
+  flush();
+  CHECK(probe.toolbar_visible());
+  CHECK(probe.file_list_visible());
+  CHECK(probe.utility_visible());
+  CHECK(probe.status_visible());
 
   expect_text(probe.title(), "Code-It - Untitled", "title");
   CHECK(probe.editor().margin_width(0) > 0);
