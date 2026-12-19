@@ -165,8 +165,9 @@ MainWindow::MainWindow()
   root_.pack_start(status_, Gtk::PACK_SHRINK);
   add(root_);
   show_all();
+  restore_project();
   restore_open();
-  set_file_list_open(any_open_file());
+  set_file_list_open(any_open_file() || !project_root_.empty());
 }
 
 Gtk::MenuItem* MainWindow::add_item(Gtk::Menu& menu, const Glib::ustring& label,
@@ -452,9 +453,18 @@ void MainWindow::build_panes()
   file_list_.set_model(files_);
   file_list_.append_column("Name", file_columns_.name);
   file_list_.set_headers_visible(false);
-  file_list_toggle_.set_label("▸ Name");
+  file_caret_css_ = Gtk::CssProvider::create();
+  try {
+    file_caret_css_->load_from_data(
+        "button.file-caret, button.file-caret label {"
+        " padding: 0; margin: 0; min-width: 0; min-height: 0; border: none; }");
+  } catch (const Glib::Error&) {
+  }
+  file_list_toggle_.get_style_context()->add_provider(file_caret_css_,
+                                                      GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+  file_list_toggle_.set_label("▸");
   file_list_toggle_.set_relief(Gtk::RELIEF_NONE);
-  file_list_toggle_.set_halign(Gtk::ALIGN_FILL);
+  file_list_toggle_.set_halign(Gtk::ALIGN_START);
   file_list_toggle_.set_tooltip_text("Show or hide the file list");
   file_list_toggle_.signal_clicked().connect([this] { set_file_list_open(!file_list_open_); });
   file_list_.set_enable_search(false);
@@ -588,10 +598,22 @@ void MainWindow::build_panes()
 
   file_pane_.pack_start(file_list_toggle_, Gtk::PACK_SHRINK);
   file_pane_.pack_start(file_scroll_, Gtk::PACK_EXPAND_WIDGET);
-  file_split_.pack1(file_pane_, false, false);
+  file_split_.pack1(file_pane_, false, true);
   file_split_.pack2(edit_split_, true, false);
   edit_split_.pack1(editor_book_, true, false);
   edit_split_.pack2(utility_, false, false);
+}
+
+int MainWindow::file_caret_width()
+{
+  const auto layout = file_list_toggle_.create_pango_layout("▸");
+  int width = 0;
+  int height = 0;
+  if (layout)
+    layout->get_pixel_size(width, height);
+  if (width < 1)
+    width = 8;
+  return width;
 }
 
 void MainWindow::set_file_list_open(bool open)
@@ -602,17 +624,26 @@ void MainWindow::set_file_list_open(bool open)
       file_list_width_ = position;
   }
   file_list_open_ = open;
-  file_list_toggle_.set_label(open ? "▾ Name" : "▸ Name");
+  auto context = file_list_toggle_.get_style_context();
   if (open) {
+    context->remove_class("file-caret");
+    file_list_toggle_.set_label("▾ Name");
+    file_list_toggle_.set_halign(Gtk::ALIGN_FILL);
+    file_list_toggle_.set_size_request(-1, -1);
+    file_scroll_.set_size_request(160, -1);
     file_scroll_.show();
     file_split_.set_position(file_list_width_);
   } else {
+    context->add_class("file-caret");
+    file_list_toggle_.set_label("▸");
+    file_list_toggle_.set_halign(Gtk::ALIGN_START);
     file_scroll_.hide();
-    int minimum = 0;
-    int natural = 0;
-    file_list_toggle_.get_preferred_width(minimum, natural);
-    file_split_.set_position(natural > 0 ? natural + 8 : 88);
+    file_scroll_.set_size_request(-1, -1);
+    const int width = file_caret_width();
+    file_list_toggle_.set_size_request(width, -1);
+    file_split_.set_position(width);
   }
+  file_split_.queue_resize();
 }
 
 bool MainWindow::any_open_file() const
@@ -636,6 +667,14 @@ void MainWindow::restore_open()
     on_new();
 }
 
+void MainWindow::restore_project()
+{
+  const std::string path = settings_.project_path;
+  if (path.empty() || path == "None")
+    return;
+  open_folder(path);
+}
+
 void MainWindow::note_open()
 {
   std::string path;
@@ -654,9 +693,15 @@ void MainWindow::note_open()
   settings_.open_path = path.empty() ? "None" : path;
 }
 
+void MainWindow::note_project()
+{
+  settings_.project_path = project_root_.empty() ? "None" : project_root_;
+}
+
 void MainWindow::save_settings()
 {
   note_open();
+  note_project();
   settings_.save();
 }
 
@@ -1788,6 +1833,7 @@ void MainWindow::close_project()
     notes_->clear();
   clear_tool_items();
   refresh_actions();
+  save_settings();
   set_status("Ready");
 }
 

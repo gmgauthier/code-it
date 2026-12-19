@@ -56,8 +56,11 @@ class MainWindow : public Gtk::Window {
   void set_file_list_open(bool open);
   bool any_open_file() const;
   void restore_open();
+  void restore_project();
   void note_open();
+  void note_project();
   void save_settings();
+  int file_caret_width();
   void remember_size();
   void save_size();
   void on_about();
@@ -218,6 +221,7 @@ class MainWindow : public Gtk::Window {
   Gtk::Paned edit_split_{Gtk::ORIENTATION_VERTICAL};
   Gtk::Box file_pane_{Gtk::ORIENTATION_VERTICAL, 0};
   Gtk::Button file_list_toggle_;
+  Glib::RefPtr<Gtk::CssProvider> file_caret_css_;
   Gtk::ScrolledWindow file_scroll_;
   bool file_list_open_ = false;
   int file_list_width_ = 220;

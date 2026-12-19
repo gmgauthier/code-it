@@ -178,6 +178,10 @@ class UiProbe {
   {
     return window_.file_list_toggle_.get_label();
   }
+  int file_list_width() const
+  {
+    return window_.file_pane_.get_allocated_width();
+  }
   void toggle_file_list()
   {
     window_.file_list_toggle_.clicked();
@@ -436,16 +440,24 @@ int main(int argc, char** argv)
   CHECK(probe.utility_visible());
   CHECK(probe.status_visible());
   CHECK(!probe.file_rows_visible());
-  expect_text(probe.file_list_label(), "▸ Name", "file list collapsed");
+  expect_text(probe.file_list_label(), "▸", "file list collapsed");
+  pump(50);
+  const int collapsed = probe.file_list_width();
+  CHECK(collapsed >= 6);
+  CHECK(collapsed <= 24);
   probe.toggle_file_list();
   flush();
+  pump(50);
   CHECK(probe.file_rows_visible());
   expect_text(probe.file_list_label(), "▾ Name", "file list expanded");
+  CHECK(probe.file_list_width() > collapsed);
   probe.toggle_file_list();
   flush();
+  pump(50);
   CHECK(probe.file_list_visible());
   CHECK(!probe.file_rows_visible());
-  expect_text(probe.file_list_label(), "▸ Name", "file list collapsed again");
+  expect_text(probe.file_list_label(), "▸", "file list collapsed again");
+  CHECK(probe.file_list_width() <= 24);
 
   expect_text(probe.title(), "Code-It - Untitled", "title");
   CHECK(probe.editor().margin_width(0) > 0);
